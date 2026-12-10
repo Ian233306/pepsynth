@@ -1,0 +1,282 @@
+version: "2026-12-10.1"
+
+# 合成策略模板。applies_when 的键由 strategy.py 解析，语义固定：
+#   c_term_form          允许的 C 端形式列表（acid / amide / ester / any）
+#   length_min/length_max 长度区间
+#   requires_cyclization 是否要求环化上下文
+#   requires_label       是否要求标记/偶联上下文
+#   requires_non_natural 是否要求含非天然残基
+#   min_cys              至少含多少个 Cys
+# priority 越大越靠前。fallbacks 为「备选/不推荐」条目，
+# 在候选不足 2 条时补入，用于满足 US-2「2–5 条候选」。
+strategies:
+  - id: STR-FMOC-RINK
+    name: Fmoc-SPPS（Rink Amide 树脂）
+    method: Fmoc-SPPS
+    priority: 100
+    applies_when:
+      c_term_form: [amide]
+      length_max: 40
+    resin_linker: Rink Amide MBHA 或 Rink Amide ChemMatrix（PEG 基质，溶胀好）
+    protection: Fmoc/tBu 正交；Cys 用 Trt 或 Acm；His 用 Trt；Arg 用 Pbf；Trp 用 Boc 或不保护
+    fragmentation: 不片段化，全长度逐残基合成
+    coupling_plan: 默认单偶联；位阻残基与疏水热点双偶联；Asp-Gly 位点避免碱性长时间暴露
+    rationale: >
+      Fmoc/tBu 策略条件温和、试剂成熟，是 C 端酰胺肽的默认选择；
+      Rink Amide linker 经 TFA 裂解直接得到 C 端酰胺。
+    caveats:
+      - 长度接近 40 残基时需评估聚集与偶联累积
+      - 含多个 Cys 或长疏水段时应同时准备片段化备选
+    evidence:
+      - type: rule
+        ref: STR-FMOC-RINK
+        boundary: 通用工程实践，未针对本序列验证；最终选择取决于设备、规模与工艺兼容性
+        confidence: medium
+    to_verify:
+      - 企业现有工艺与该树脂/linker 的兼容性
+      - 树脂载量与批间差异
+
+  - id: STR-FMOC-WANG
+    name: Fmoc-SPPS（Wang 树脂）
+    method: Fmoc-SPPS
+    priority: 100
+    applies_when:
+      c_term_form: [acid]
+      length_max: 40
+    resin_linker: Wang 树脂（聚苯乙烯或 PEG 基质）
+    protection: Fmoc/tBu 正交；Cys 用 Trt 或 Acm；His 用 Trt；Arg 用 Pbf
+    fragmentation: 不片段化，全长度逐残基合成
+    coupling_plan: 默认单偶联；位阻残基与疏水热点双偶联
+    rationale: >
+      Wang linker 经 TFA 裂解得到 C 端游离酸，是 C 端酸肽的常规选择。
+    caveats:
+      - 载量通常高于 Rink，疏水序列更易聚集
+      - 裂解后 C 端为游离酸，可能影响溶解性
+    evidence:
+      - type: rule
+        ref: STR-FMOC-WANG
+        boundary: 通用工程实践，未针对本序列验证
+        confidence: medium
+    to_verify:
+      - 树脂载量与溶胀性
+      - 裂解收率
+
+  - id: STR-FMOC-2CTC
+    name: Fmoc-SPPS（2-CTC 树脂，温和裂解）
+    method: Fmoc-SPPS
+    priority: 80
+    applies_when:
+      c_term_form: [acid]
+      length_max: 60
+    resin_linker: 2-氯三苯甲基氯（2-CTC）树脂
+    protection: Fmoc/tBu 或 Fmoc/侧链酸敏感保护；可在温和酸条件下脱除 linker 而保留侧链保护
+    fragmentation: 可作为片段合成的固相载体，温和裂解得到带保护基的片段
+    coupling_plan: 默认单偶联；位阻残基双偶联
+    rationale: >
+      2-CTC 可在弱酸条件下裂解，保留侧链保护基，适合需要后续液相缩合或
+      对强酸敏感的序列。
+    caveats:
+      - 载量偏低，成本较高
+      - 对 DKP 相对稳定但仍需控制去保护时序
+    evidence:
+      - type: rule
+        ref: STR-FMOC-2CTC
+        boundary: 通用工程实践，未针对本序列验证
+        confidence: medium
+    to_verify:
+      - 温和裂解条件下的片段稳定性
+      - 树脂载量与成本
+
+  - id: STR-FMOC-SIEBER
+    name: Fmoc-SPPS（Sieber / PAL 树脂，温和裂解）
+    method: Fmoc-SPPS
+    priority: 80
+    applies_when:
+      c_term_form: [amide]
+      length_max: 60
+    resin_linker: Sieber Amide 或 PAL 树脂
+    protection: Fmoc/tBu 正交；侧链保护可在温和酸条件下保留
+    fragmentation: 可作为片段合成的固相载体
+    coupling_plan: 默认单偶联；位阻残基双偶联
+    rationale: >
+      温和酸条件下即可释放 C 端酰胺并保留侧链保护，适合需要液相后处理或
+      对强酸敏感的序列。
+    caveats:
+      - 载量通常低于 Rink
+      - 强酸裂解条件可能仍需评估
+    evidence:
+      - type: rule
+        ref: STR-FMOC-SIEBER
+        boundary: 通用工程实践，未针对本序列验证
+        confidence: medium
+    to_verify:
+      - 温和裂解条件与片段稳定性
+      - 树脂载量与成本
+
+  - id: STR-BOC-MBHA
+    name: Boc-SPPS（MBHA 树脂，HF 裂解）
+    method: Boc-SPPS
+    priority: 40
+    applies_when:
+      c_term_form: [amide]
+    resin_linker: MBHA 树脂
+    protection: Boc/Bzl 正交；侧链多用苄基类保护
+    fragmentation: 不片段化
+    coupling_plan: 默认单偶联；需耐受 TFA 反复去保护
+    rationale: >
+      Boc 策略用 TFA 去保护、HF 裂解，对酸敏感结构与部分难合成序列是备选路线，
+      但操作条件苛刻、设备要求高。
+    caveats:
+      - 需要 HF 或等效裂解设备，安全与合规要求高
+      - 多数企业已不作为常规路线
+    evidence:
+      - type: rule
+        ref: STR-BOC-MBHA
+        boundary: 通用工程实践；是否可用取决于企业是否具备 HF 裂解能力
+        confidence: low
+    to_verify:
+      - 企业是否具备 HF 或等效裂解条件
+      - 安全与合规审批
+
+  - id: STR-FRAG-COND
+    name: 片段缩合（液相）
+    method: 液相片段缩合
+    priority: 70
+    applies_when:
+      length_min: 30
+    resin_linker: 片段用 2-CTC 或 Sieber 等温和裂解树脂合成；液相缩合
+    protection: 片段保留侧链保护，缩合位点正交脱保护
+    fragmentation: 按 10–20 残基切分，避开 Asp-Gly、Pro、N 端位阻位点作为切点
+    coupling_plan: 片段缩合需更强活化体系；控制浓度以抑制环化与聚集
+    rationale: >
+      长肽逐残基 SPPS 的偶联不完全会累积，片段化后每段可单独纯化，
+      显著降低缺失序列比例。
+    caveats:
+      - 片段需分别纯化，总步骤增加
+      - 液相缩合收率与溶解性需逐一验证
+    evidence:
+      - type: rule
+        ref: STR-FRAG-COND
+        boundary: 切点规则为启发式；具体切点需结合片段溶解性与纯化可行性判断
+        confidence: low
+    to_verify:
+      - 各片段的溶解性与纯化可行性
+      - 片段缩合收率
+      - 切点是否避开 Asp-Gly / Pro / 位阻位点
+
+  - id: STR-NCL
+    name: 自然化学连接（NCL）
+    method: NCL 连接
+    priority: 75
+    applies_when:
+      length_min: 30
+      min_cys: 1
+    resin_linker: 两段分别固相合成；N 段为硫酯或可原位生成硫酯的 linker
+    protection: N 段 C 端硫酯；C 段 N 端为 Cys；侧链保护需与连接条件兼容
+    fragmentation: 在 Cys 位点切分，连接后可能需要脱硫以得到天然残基
+    coupling_plan: 连接在变性条件下进行；需控制浓度与 pH
+    rationale: >
+      含 Cys 的长肽可在 Cys 位点做自然化学连接，反应选择性高，
+      避免长链逐残基合成的累积误差。
+    caveats:
+      - 需要硫酯合成能力，或采用可原位生成硫酯的策略
+      - 若目标序列无天然 Cys，连接后需脱硫，会引入额外步骤与副反应
+    evidence:
+      - type: rule
+        ref: STR-NCL
+        boundary: 是否可行取决于硫酯可获得性与目标序列是否接受 Cys/脱硫
+        confidence: low
+    to_verify:
+      - 硫酯片段的可合成性与稳定性
+      - 连接收率与脱硫必要性
+
+  - id: STR-CYCLIZATION
+    name: 环化策略（正交保护 + 环化）
+    method: Fmoc-SPPS + 环化
+    priority: 90
+    applies_when:
+      requires_cyclization: true
+    resin_linker: 依据 C 端形式选择；头尾环化常配合 2-CTC 或 Sieber 等温和裂解树脂
+    protection: 环化位点需正交保护（如侧链 Alloc/ivDde、Mtt），主链用 Fmoc
+    fragmentation: 视长度决定是否先片段化再环化
+    coupling_plan: 环化前先线性肽纯化；固相环化（假稀释）或溶液相高稀释环化
+    rationale: >
+      环化要求在合成中保留可正交脱除的反应位点，环化方式直接影响收率与副产物。
+    caveats:
+      - 环化浓度与稀释条件显著影响收率
+      - 环化前体纯化不可省略
+    evidence:
+      - type: rule
+        ref: STR-CYCLIZATION
+        boundary: 环化方式由用户提供；本工具不判断具体化学可行性
+        confidence: low
+    to_verify:
+      - 环化位点与正交保护策略
+      - 环化收率与二聚/低聚副产物
+
+  - id: STR-LABEL
+    name: 溶液相后修饰（标记/偶联）
+    method: Fmoc-SPPS + 溶液相后修饰
+    priority: 85
+    applies_when:
+      requires_label: true
+    resin_linker: 依据 C 端形式选择；需保留可正交脱除的偶联位点
+    protection: 偶联位点用正交保护基（如 Mtt、Mmt、ivDde、Alloc）
+    fragmentation: 视长度决定是否片段化
+    coupling_plan: 肽合成并纯化后再引入标记物，避免标记物干扰 SPPS 条件
+    rationale: >
+      标记物（荧光、生物素、PEG、脂肪酸等）常在溶液相后引入，
+      可避免标记物在 SPPS 循环中发生副反应或干扰检测。
+    caveats:
+      - 后修饰需要额外纯化步骤
+      - 标记物可能改变溶解性与纯化行为
+    evidence:
+      - type: rule
+        ref: STR-LABEL
+        boundary: 标记引入时机取决于标记物稳定性，本工具不给结构级判断
+        confidence: low
+    to_verify:
+      - 标记物在 SPPS 条件下的稳定性
+      - 后修饰收率与纯化方法
+
+fallbacks:
+  - id: STR-FALLBACK-FULL
+    name: 全长度逐残基 Fmoc-SPPS（备选）
+    method: Fmoc-SPPS
+    recommended: false
+    resin_linker: 依 C 端形式选择 Rink Amide 或 Wang
+    protection: Fmoc/tBu 正交
+    fragmentation: 不片段化
+    coupling_plan: 关键位点双偶联
+    rationale: 作为对照基线列出，便于评估片段化方案的相对收益。
+    caveats:
+      - 本条为对照基线，不作为推荐方案
+      - 长序列下偶联不完全会累积
+    evidence:
+      - type: rule
+        ref: STR-FALLBACK-FULL
+        boundary: 仅作基线对照
+        confidence: low
+    to_verify:
+      - 与片段化方案的收率与纯度对比
+
+  - id: STR-FALLBACK-MANUAL
+    name: 人工指定策略（占位）
+    method: 待人工指定
+    recommended: false
+    resin_linker: 待人工指定
+    protection: 待人工指定
+    fragmentation: 待人工指定
+    coupling_plan: 待人工指定
+    rationale: >
+      工具未能给出足够候选时保留的占位条目，用于提示需要人工补充方案，
+      而不是用一条看似合理的规则策略顶替。
+    caveats:
+      - 本条不是可执行方案，仅表示候选不足
+    evidence:
+      - type: rule
+        ref: STR-FALLBACK-MANUAL
+        boundary: 占位条目
+        confidence: low
+    to_verify:
+      - 人工补充候选合成策略

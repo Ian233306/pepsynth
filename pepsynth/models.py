@@ -1,0 +1,289 @@
+"""数据模型 schema：序列 / 修饰 / 风险项 / 策略 / 维度 / 证据 / 人工填写 / 报告。
+
+对应需求文档第 7 节要求的数据模型，也是 Markdown 与 JSON 导出的共同结构，
+两个格式字段一致。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, fields, is_dataclass
+from enum import Enum
+from typing import Any
+
+from .evidence import Evidence
+
+
+class Level(str, Enum):
+    HIGH = "高"
+    MEDIUM = "中"
+    LOW = "低"
+    UNKNOWN = "未知"
+
+
+UNKNOWN_MARK = "未知—待验证"
+
+
+def to_jsonable(obj: Any) -> Any:
+    if isinstance(obj, Enum):
+        return obj.value
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return {f.name: to_jsonable(getattr(obj, f.name)) for f in fields(obj)}
+    if isinstance(obj, dict):
+        return {str(k): to_jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [to_jsonable(v) for v in obj]
+    return obj
+
+
+# --------------------------------------------------------------------------
+# 序列与修饰
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Residue:
+    pos: int  # 1-based
+    aa: str  # 单字母；非天然残基为 X
+    alias: str | None = None  # 非天然残基别名，如 Aib / D-Ala
+    mods: list[str] = field(default_factory=list)
+
+    @property
+    def label(self) -> str:
+        base = self.alias or self.aa
+        return base + "".join(f"[{m}]" for m in self.mods)
+
+    @property
+    def is_non_natural(self) -> bool:
+        return self.aa == "X"
+
+
+@dataclass
+class SequenceProfile:
+    """规范化序列档案（US-1 的输出）。"""
+
+    input_raw: str
+    proforma: str
+    stripped_sequence: str
+    residues: list[Residue]
+    nterm_mods: list[str]
+    cterm_mods: list[str]
+    length: int
+
+    mw_monoisotopic: float | None = None
+    mw_average: float | None = None
+    formula: str | None = None
+
+    net_charge: float | None = None
+    charge_ph: float = 7.0
+    charge_basis: str = ""
+    charge_not_counted: list[str] = field(default_factory=list)
+
+    n_term_form: str = "unknown"  # free / blocked / unknown
+    c_term_form: str = "unknown"  # acid / amide / ester / unknown
+
+    gravy: float | None = None
+    hydrophobic_fraction: float | None = None
+    hydrophobic_windows: list[float | None] = field(default_factory=list)
+    window_size: int = 5
+    beta_sheet_score: float | None = None
+    beta_strand_score: float | None = None
+    alpha_helix_score: float | None = None
+    instability_index: float | None = None
+    pI: float | None = None
+
+    non_natural: list[int] = field(default_factory=list)
+    unsupported: list[str] = field(default_factory=list)
+    unknowns: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+    def residue(self, pos: int) -> Residue:
+        return self.residues[pos - 1]
+
+    def positions_of(self, letters: str) -> list[int]:
+        return [r.pos for r in self.residues if r.aa in letters]
+
+    def label_at(self, pos: int) -> str:
+        return self.residues[pos - 1].label
+
+
+# --------------------------------------------------------------------------
+# 机理
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Mechanism:
+    key: str
+    name: str
+    triggers: list[str]
+    description: str
+    pathway: str
+    suppression: list[str]
+    references: list[str] = field(default_factory=list)
+    references_verified: bool = False
+    status: str = "已收录"  # 已收录 / 未收录
+
+
+@dataclass
+class MechanismRef:
+    """报告中引用的机理条目；未收录时 status=未收录 且不得给出机理描述。"""
+
+    key: str
+    name: str
+    status: str
+    description: str = ""
+    pathway: str = ""
+    suppression: list[str] = field(default_factory=list)
+    references: list[str] = field(default_factory=list)
+    references_verified: bool = False
+    verification_note: str = ""
+    triggered_by: list[str] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------
+# 风险项
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class RiskItem:
+    id: str
+    category: str
+    title: str
+    level: Level
+    positions: list[int]
+    description: str
+    countermeasures: list[str] = field(default_factory=list)
+    mechanism_keys: list[str] = field(default_factory=list)
+    evidence: list[Evidence] = field(default_factory=list)
+    to_verify: list[str] = field(default_factory=list)
+    note: str = ""
+
+
+# --------------------------------------------------------------------------
+# 策略
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Strategy:
+    id: str
+    name: str
+    method: str
+    resin_linker: str
+    protection: str
+    fragmentation: str
+    coupling_plan: str
+    rationale: str
+    recommended: bool = True
+    caveats: list[str] = field(default_factory=list)
+    evidence: list[Evidence] = field(default_factory=list)
+    to_verify: list[str] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------
+# 工业困难点维度
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class DimensionResult:
+    key: str
+    name: str
+    level: Level
+    auto_items: list[str] = field(default_factory=list)
+    manual_items: list[str] = field(default_factory=list)
+    to_verify: list[str] = field(default_factory=list)
+    evidence: list[Evidence] = field(default_factory=list)
+    note: str = ""
+
+
+# --------------------------------------------------------------------------
+# 人工填写层
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class ManualEntry:
+    """人工填写/覆写记录。重新生成时合入报告并保留痕迹，不覆盖历史。"""
+
+    target: str  # risk / dimension / profile
+    key: str
+    field: str
+    value: str
+    author: str = ""
+    date: str = ""
+    note: str = ""
+
+    def evidence(self) -> Evidence:
+        who = self.author or "未署名"
+        when = self.date or "未注明日期"
+        return Evidence.manual(f"{who} · {when}", self.note)
+
+
+# --------------------------------------------------------------------------
+# 分析上下文（用户提供的工艺输入）
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class AnalysisContext:
+    """用户提供的工艺上下文。工具不猜测这些值，缺省即视为未知。"""
+
+    ph: float = 7.0
+    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide
+    labels: list[str] = field(default_factory=list)
+    target_mass_mg: float | None = None
+    resin_loading_mmol_g: float | None = None
+    excess_equiv: float | None = None
+
+    def missing_scale_inputs(self) -> list[str]:
+        missing = []
+        if self.target_mass_mg is None:
+            missing.append("目标产量（mg）")
+        if self.resin_loading_mmol_g is None:
+            missing.append("树脂载量（mmol/g）")
+        if self.excess_equiv is None:
+            missing.append("每步氨基酸过量倍数（equiv）")
+        return missing
+
+
+# --------------------------------------------------------------------------
+# 报告
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Report:
+    tool_version: str
+    rules_version: str
+    report_version: int
+    generated_at: str
+    slug: str
+    supersedes: str | None
+    context: AnalysisContext
+    profile: SequenceProfile
+    risks: list[RiskItem]
+    strategies: list[Strategy]
+    dimensions: list[DimensionResult]
+    mechanisms: list[MechanismRef]
+    manual_entries: list[ManualEntry] = field(default_factory=list)
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "risk_count": len(self.risks),
+            "strategy_count": len(self.strategies),
+            "dimension_count": len(self.dimensions),
+            "to_verify_count": self.to_verify_count(),
+            "unknown_count": sum(1 for d in self.dimensions if d.level is Level.UNKNOWN),
+        }
+
+    def to_verify_count(self) -> int:
+        n = len(self.profile.unknowns)
+        n += sum(len(r.to_verify) for r in self.risks)
+        n += sum(len(d.to_verify) for d in self.dimensions)
+        n += sum(len(s.to_verify) for s in self.strategies)
+        return n
+
+    def to_dict(self) -> dict:
+        return to_jsonable(self)

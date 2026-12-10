@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+
+# 分析产物（报告与人工填写层）
+out/
+
+# 公开数据回测的下载产物（可重新拉取，不入库）
+data/public/uniprot_peptides.tsv
+data/public/pubchem_cache.json
+data/public/backtest_rows.csv

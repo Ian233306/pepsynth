@@ -1,0 +1,146 @@
+{
+  "tool_version": "0.1.0",
+  "rules_version": "sequence_risks@2026-12-10.2 / mechanisms@2026-12-10.2 / strategies@2026-12-10.1 / dimensions@2026-12-10.1",
+  "input_rows": 18246,
+  "unique_sequences": 13893,
+  "analyzed_ok": 17596,
+  "parse_error_total": 650,
+  "crash_total": 0,
+  "parse_errors": {
+    "X 残基未提供结构（工具按设计拒绝猜测）": 625,
+    "歧义残基 B/Z/J（工具按设计拒绝猜测）": 25
+  },
+  "crashes": {},
+  "elapsed_seconds": 19.2,
+  "ms_per_sequence": 1.05,
+  "mw_cross_check": {
+    "compared": 17596,
+    "tolerance_da": 1.0,
+    "max_abs_delta": 0.572,
+    "mean_abs_delta": 0.2529,
+    "out_of_tolerance": 0,
+    "worst": []
+  },
+  "length_buckets": {
+    "11–20": 2362,
+    "21–30": 1903,
+    "2–10": 1187,
+    "31–40": 3853,
+    "41–60": 8291
+  },
+  "n_term_forms": {
+    "free": 17596
+  },
+  "c_term_forms": {
+    "acid": 17596
+  },
+  "charge_not_counted_sequences": 0,
+  "rule_hits": {
+    "RSK-AGG-01": 14630,
+    "RSK-AGG-02": 8583,
+    "RSK-AGG-03": 3521,
+    "RSK-AGG-04": 4455,
+    "RSK-SID-01": 1352,
+    "RSK-SID-02": 3962,
+    "RSK-SID-03": 1786,
+    "RSK-SID-04": 1081,
+    "RSK-SID-05": 447,
+    "RSK-SID-06": 298,
+    "RSK-OXI-01": 12914,
+    "RSK-OXI-02": 5325,
+    "RSK-OXI-03": 6756,
+    "RSK-CYS-01": 5294,
+    "RSK-RAC-01": 8664,
+    "RSK-RAC-02": 6756,
+    "RSK-COU-01": 4503,
+    "RSK-ARG-01": 13908,
+    "RSK-NNA-01": 0,
+    "RSK-NNA-02": 0,
+    "RSK-NNA-03": 0,
+    "RSK-NNA-04": 0,
+    "RSK-CTX-01": 0,
+    "RSK-CTX-02": 0
+  },
+  "rules_never_triggered": [
+    "RSK-NNA-01",
+    "RSK-NNA-02",
+    "RSK-NNA-03",
+    "RSK-NNA-04",
+    "RSK-CTX-01",
+    "RSK-CTX-02"
+  ],
+  "rules_never_triggered_excluding_context": [],
+  "strategy_hits": {
+    "STR-FMOC-RINK": 0,
+    "STR-FMOC-WANG": 9305,
+    "STR-FMOC-2CTC": 17596,
+    "STR-FMOC-SIEBER": 0,
+    "STR-BOC-MBHA": 0,
+    "STR-FRAG-COND": 12392,
+    "STR-NCL": 5623,
+    "STR-CYCLIZATION": 0,
+    "STR-LABEL": 0
+  },
+  "mechanism_hits": {
+    "oxidation": 15365,
+    "arg_sulfonyl_transfer": 13908,
+    "aspartimide": 6141,
+    "racemization": 11428,
+    "diketopiperazine": 1081,
+    "pyroglutamate": 745
+  },
+  "mechanisms_unrecorded": {},
+  "mechanisms_never_referenced": [
+    "acyl_migration"
+  ],
+  "dimension_levels": {
+    "synthesizability": {
+      "低": 6793,
+      "中": 8905,
+      "高": 1898
+    },
+    "aggregation": {
+      "中": 7889,
+      "高": 8583,
+      "低": 1124
+    },
+    "protection": {
+      "未知": 17596
+    },
+    "coupling": {
+      "低": 4027,
+      "中": 13569
+    },
+    "side_reactions": {
+      "中": 14818,
+      "高": 1352,
+      "低": 1412,
+      "未知": 14
+    },
+    "resin_solvent": {
+      "未知": 17596
+    },
+    "fragmentation": {
+      "低": 9013,
+      "高": 8583
+    },
+    "modification": {
+      "低": 17596
+    },
+    "cleavage_purification": {
+      "中": 16684,
+      "未知": 912
+    },
+    "scale_cost_compliance": {
+      "未知": 17596
+    },
+    "analysis_release": {
+      "未知": 17596
+    }
+  },
+  "to_verify": {
+    "min": 28,
+    "median": 38.0,
+    "max": 51
+  }
+}

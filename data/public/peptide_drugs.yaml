@@ -1,0 +1,67 @@
+# 公开药物肽清单：用于验证「带修饰 / 非天然残基 / 环化」路径。
+#
+# ProForma 写法由本工具作者依据公开结构资料转录，**尚未经从业者复核**。
+# 校验方式（tools/verify_public_structures.py）：
+#   从 PubChem 取独立标注的分子式与精确质量，
+#   与本工具自算值比对；含二硫键的条目按「还原态 - 2.01565 Da × 键数」折算后再比。
+#
+# disulfides：本工具按还原态（游离巯基）计算，PubChem 标的是氧化态。
+# known_limitation：已知工具会算错的地方，如实记录，不掩盖。
+
+entries:
+  - name: 催产素 oxytocin
+    proforma: "CYIQNCPLG-[Amidated]"
+    cyclization: disulfide
+    disulfides: 1
+    pubchem: oxytocin
+
+  - name: 精氨酸血管升压素 arginine vasopressin
+    proforma: "CYFQNCPRG-[Amidated]"
+    cyclization: disulfide
+    disulfides: 1
+    pubchem: arginine vasopressin
+
+  - name: 生长抑素 somatostatin-14
+    proforma: "AGCKNFFWKTFTSC"
+    cyclization: disulfide
+    disulfides: 1
+    pubchem: somatostatin
+
+  - name: 利那洛肽 linaclotide
+    proforma: "CCEYCCNPACTGCY"
+    cyclization: disulfide
+    disulfides: 3
+    pubchem: linaclotide
+
+  - name: 鲑鱼降钙素 salmon calcitonin
+    proforma: "CSNLSTCVLGKLSQELHKLQTYPRTNTGSGTP-[Amidated]"
+    cyclization: disulfide
+    disulfides: 1
+    pubchem: salmon calcitonin
+
+  - name: 艾塞那肽 exenatide
+    proforma: "HGEGTFTSDLSKQMEEEAVRLFIEWLKNGGPSSGAPPPS-[Amidated]"
+    pubchem: exenatide
+
+  - name: 比伐卢定 bivalirudin
+    proforma: "X[D-Phe]PRPGGGGNGDFEEIPEEYL"
+    pubchem: bivalirudin
+
+  - name: 胰高血糖素 glucagon
+    proforma: "HSQGTFTSDYSKYLDSRRAQDFVQWLMNT"
+    pubchem: glucagon
+
+  - name: 替可克肽 tetracosactide (ACTH 1-24)
+    proforma: "SYSMEHFRWGKPVGKKRRPVKVYP"
+    pubchem: tetracosactide
+
+  - name: 胸腺五肽 thymopentin
+    proforma: "RKDVY"
+    pubchem: thymopentin
+
+  - name: 谷胱甘肽 glutathione
+    proforma: "X[Formula:C5H7NO3]CG"
+    pubchem: glutathione
+    known_limitation: >
+      γ-谷氨酰键连接。工具按 α-连接处理，原子组成相同故质量一致，
+      但 γ-Glu 的游离 α-羧基侧链电荷未定义，会进「净电荷未计入项」。

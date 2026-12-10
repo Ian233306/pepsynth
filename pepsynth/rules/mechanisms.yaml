@@ -1,0 +1,159 @@
+version: "2026-12-10.2"
+
+# 特征副反应机理库（首批 7 类）。
+# P0 只提供文本机理 + 抑制策略 + 文献出处，**不生成电子流箭头**；
+# 未收录的机理在报告中显式标注「未收录」并进入人工标注队列。
+#
+# references_verified=true 表示每条文献的标题/作者/年份/期刊/DOI 已逐条核对
+# （Crossref，2026-12-10）。标注「PMID 未核实」的条目，其 PubMed 记录未确认，
+# 不得当作已核实的 PMID 使用。
+mechanisms:
+  - key: aspartimide
+    name: 天冬氨酸酰亚胺（Aspartimide）
+    triggers: ["Asp-Gly", "Asp-Ser", "Asp-Ala", "Asp-Asn", "Asp-Thr", "Asp-Pro（待核实）"]
+    description: >
+      天冬氨酸侧链羧基（通常带侧链保护基）在碱或酸处理条件下进攻自身主链的
+      酰胺羰基，形成五元环的天冬氨酸酰亚胺中间体。
+    pathway: >
+      Asp 侧链羧基 → 分子内进攻主链酰胺羰基 → 五元环酰亚胺中间体 →
+      水解开环，分别得到 α-天冬氨酸肽与 β-天冬氨酸肽（β-异构体）。
+      后续的肽键可继续在异构体上延续，形成难以分离的异构体混合物。
+    suppression:
+      - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺，阻断环化
+      - 去保护与偶联体系中加入 HOBt 等添加剂，或在 Fmoc 脱保护液中加入少量有机酸
+      - 缩短 Asp 位点在碱性条件下的暴露时间
+      - 评估改用对酰亚胺更稳定的侧链保护策略
+    references:
+      - "Kong MJW et al. (2025) Aspartimide Formation and Its Prevention in Fmoc Chemistry Solid Phase Peptide Synthesis. ChemBioChem. DOI:10.1002/cbic.202500490; PMID:40857621 —— 综述，覆盖酯型与非酯型 Asp 侧链保护基、主链保护基（Dmb/Hmb 类）以及非碱性条件下可脱除的 Fmoc 替代基团"
+      - "Michels T et al. (2012) Acid-Mediated Prevention of Aspartimide Formation in Solid Phase Peptide Synthesis. Organic Letters. DOI:10.1021/ol3007925; PMID:23025410 —— 原始研究：在哌啶 Fmoc 脱除液中加入少量有机酸可显著抑制 aspartimide，且效果与酸强度几乎无关"
+      - "Packman LC et al. (1995) N-2-hydroxy-4-methoxybenzyl (Hmb) backbone protection strategy prevents double aspartimide formation in a 'difficult' peptide sequence. Tetrahedron Letters. DOI:10.1016/0040-4039(95)01522-1; PMID 未核实（该刊该卷未被 PubMed 收录）—— Hmb 主链酰胺保护抑制 aspartimide 的原始证据"
+      - "Lauer JL et al. (1995) Sequence dependence of aspartimide formation during 9-fluorenylmethoxycarbonyl solid-phase peptide synthesis. Letters in Peptide Science. DOI:10.1007/bf00117955; PMID 未核实（该刊该卷未被 PubMed 收录）—— 支撑 -Asp-Xaa- 的序列依赖性（Asp-Gly/Asp-Ser 等易感基序）"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；两条 1995 年 Letters in Peptide Science / Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+
+  - key: diketopiperazine
+    name: 二酮哌嗪（DKP）
+    triggers: ["倒数第二位 Pro（文献支持）", "C 端 Pro（启发式，待核实）", "二肽树脂阶段", "N-甲基化/环状仲胺残基"]
+    description: >
+      树脂上二肽的 N 端游离氨基进攻 C 端与 linker 相连的酯键，形成六元环二酮哌嗪，
+      同时肽链从树脂上脱落，造成收率损失与缺失序列。二肽阶段的进攻基团是
+      倒数第二位残基的 α-氨基；该残基为 Pro（仲胺）时最易发生。
+    pathway: >
+      二肽树脂去保护 → 游离 N 端氨基 → 分子内进攻 C 端酯羰基 →
+      六元环 DKP 离去，树脂回到羟基形式。
+    suppression:
+      - 选用对 DKP 稳定的 linker（如 2-CTC、Sieber）
+      - 去保护后立即偶联，缩短游离氨基存在时间
+      - 首批偶联采用温和去保护策略（如 2% DBU / 5% 哌嗪 / NMP，避免长时间哌啶处理）
+      - 必要时先在溶液中制备二肽再上树脂
+    references:
+      - "Yang Y et al. (2022) Optimized Fmoc-Removal Strategy to Suppress the Traceless and Conventional Diketopiperazine Formation in Solid-Phase Peptide Synthesis. ACS Omega. DOI:10.1021/acsomega.2c00214; PMID:35449974 —— DKP 高度序列依赖，仲氨基酸（Pro）极易发生，主要由仲胺介导的 Fmoc 脱除引发；改用 2% DBU/5% 哌嗪/NMP 可显著降低"
+      - "Wang J et al. (2022) Mechanistic Study of Diketopiperazine Formation during Solid-Phase Peptide Synthesis of Tirzepatide. ACS Omega. DOI:10.1021/acsomega.2c05915; PMID:36570276 —— DKP 主要发生在 Fmoc 脱保护与偶联后陈化阶段；倒数第二位为 Pro 的中间体最易发生；给出 DFT 过渡态解释与抑制策略（Bsmoc、Oxyma 添加剂）"
+      - "Pedroso E et al. (1986) Diketopiperazine formation in solid phase peptide synthesis using p-alkoxybenzyl ester resins and Fmoc-amino acids. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)84089-7; PMID 未核实（该刊该卷未被 PubMed 收录）—— 覆盖二肽树脂/苄酯型 linker 上二肽成环的经典情形"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1986 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+
+  - key: pyroglutamate
+    name: 焦谷氨酸（Pyroglutamate）
+    triggers: ["N 端 Gln", "N 端 Glu"]
+    description: >
+      N 端 Gln（或 Glu）的侧链羧基/酰胺进攻自身 α-氨基，形成五元环的焦谷氨酸，
+      造成 N 端封闭，产物分子量减少 17 Da（Gln）或 18 Da（Glu）。
+    pathway: >
+      N 端 Gln 侧链酰胺羰基 → 分子内进攻 α-氨基 → 脱去一分子氨 →
+      焦谷氨酰胺环；弱酸或加热条件下加速。
+    suppression:
+      - 避免长时间酸性暴露与加热
+      - 纯化后尽快冻干，避免反复冻融
+      - 必要时直接以焦谷氨酸作为 N 端起始残基
+    references:
+      - "DiMarchi RD et al. (1982) Weak acid-catalyzed pyrrolidone carboxylic acid formation from glutamine during solid phase peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1982.tb03027.x; PMID:7118385 —— SPPS 中 Gln 在弱酸催化下环化为焦谷氨酸的直接证据"
+      - "Orlowska A et al. (1987) Sequence dependence in the formation of pyroglutamyl peptides in solid phase peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1987.tb03322.x; PMID 未核实（该刊该卷未被 PubMed 收录）—— 确认 N 端 Gln 焦谷氨酰化具有序列依赖性"
+      - "D'Hondt M et al. (2014) Related impurities in peptide medicines. J. Pharm. Biomed. Anal. DOI:10.1016/j.jpba.2014.06.012; PMID:25044089 —— 综述，把 pyroglutamate、DKP、succinimide（aspartimide）与 β-消除并列为典型多肽杂质，并覆盖 Fmoc 脱除导致的消旋与侧链氧化"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1987 年 Int. J. Peptide Protein Res. 文献无 PubMed 记录，PMID 未核实"
+
+  - key: racemization
+    name: 偶联活化与消旋
+    triggers: ["His", "Cys", "活化中间体", "高温/强碱条件"]
+    description: >
+      羧基活化后形成的活化酯/酰卤等中间体，其 α-碳上的质子可被碱夺取形成烯醇式
+      中间体，再质子化时构型翻转，得到 D-构型消旋产物。
+    pathway: >
+      羧基活化 → 活化中间体 → 碱夺取 α-H → 烯醇式（平面）中间体 →
+      再质子化 → L/D 混合物；His 咪唑与 Cys 巯基可催化该路径。
+    suppression:
+      - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt、DEPBT）
+      - 控制碱用量与温度，缩短活化时间
+      - 侧链保护策略评估（His 用 Trt/Tos/Boc）
+      - 必要时采用原位活化并快速偶联
+    references:
+      - "Kaiser T et al. (1996) Racemization studies of Fmoc-Cys(Trt)-OH during stepwise Fmoc-Solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/0040-4039(95)02406-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Cys 位点消旋的专门研究"
+      - "Yang Y et al. (2022) Suppression of Simultaneous Fmoc-His(Trt)-OH Racemization and Nα-DIC-Endcapping in Solid-Phase Peptide Synthesis through Design of Experiments and Its Implication for an Amino Acid Activation Strategy in Peptide Synthesis. Org. Process Res. Dev. DOI:10.1021/acs.oprd.2c00144; PMID 未核实（未检索到对应 PubMed 记录）—— His 位点消旋及其与偶联活化策略的关联"
+      - "Ye YH et al. (2005) DEPBT as an efficient coupling reagent for amide bond formation with remarkable resistance to racemization. Biopolymers (Peptide Science). DOI:10.1002/bip.20201; PMID:15627282 —— 支撑「偶联试剂种类显著影响消旋程度」"
+      - "Palasek SA et al. (2007) Limiting racemization and aspartimide formation in microwave-enhanced Fmoc solid phase peptide synthesis. J. Peptide Sci. DOI:10.1002/psc.804; PMID:17121420 —— 同时覆盖消旋与 aspartimide 两类副反应"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Kaiser 1996 与 Yang 2022 两条无确认的 PubMed 记录，PMID 未核实"
+
+  - key: oxidation
+    name: 氧化与二聚
+    triggers: ["Met", "Trp", "Cys"]
+    description: >
+      Met 硫醚氧化为亚砜/砜，Trp 吲哚环氧化，Cys 巯基氧化为二硫键并二聚；
+      可发生在偶联、裂解、纯化与储存各阶段。Fmoc/tBu 策略的 TFA 酸解步骤
+      必然伴随 Met 氧化与 S-烷基化两类酸催化副反应。
+    pathway: >
+      Met：硫醚 → 亚砜（+16）→ 砜（+32）；
+      Cys：巯基 → 硫自由基 → 二硫键二聚体；
+      Trp：吲哚环氧化生成羟基吲哚或开环产物。
+    suppression:
+      - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方
+      - 避光、减少与空气接触
+      - 明确 Cys 目标形式并匹配保护/去保护条件
+    references:
+      - "Nandhini KP et al. (2023) Methionine-Containing Peptides: Avoiding Secondary Reactions in the Final Global Deprotection. ACS Omega. DOI:10.1021/acsomega.3c01058; PMID:37151509 —— Fmoc/tBu 合成 Met 肽时 TFA 酸解必然伴随 Met(O) 与 S-烷基化；新裂解液对含 Cys 与 Trp 的敏感序列同样适用"
+      - "Huang H et al. (1999) A cleavage cocktail for methionine-containing peptides. J. Peptide Res. DOI:10.1034/j.1399-3011.1999.00059.x; PMID:10424350 —— 常用裂解液 K/R/B 所得粗肽有 15%–55% 为甲硫氨酸亚砜形式，新配方（Reagent H）可消除"
+      - "Yang Y (2016) Peptide Oxidation/Reduction Side Reactions. Side Reactions in Peptide Synthesis (Elsevier), pp. 217–233. DOI:10.1016/b978-0-12-801009-9.00009-4; PMID 不适用（专著章节）—— 系统覆盖 Met/Trp/Cys 氧化还原副反应"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Yang 2016 为 Elsevier 专著章节，无 PMID"
+
+  - key: arg_sulfonyl_transfer
+    name: Arg 磺酰基转移
+    triggers: ["Arg(Pbf)", "Arg(Pmc)"]
+    description: >
+      精氨酸侧链胍基的磺酰基保护基（Pbf/Pmc）在 TFA 脱保护等条件下可转移到
+      其他亲核位点（例如 Trp 吲哚环），或使 Arg 本身被磺酰化，
+      生成难以分离的副产物。
+    pathway: >
+      Arg 侧链磺酰基保护基 → 在酸/碱处理条件下发生分子内或分子间转移 →
+      磺酰化副产物（Trp 修饰或 Arg 磺酰化）。
+    suppression:
+      - 控制去保护与偶联条件
+      - 评估 Pbf 与 Pmc 的取舍（文献证据集中于 Pmc 向 Trp 的转移）
+      - 缩短 Arg 位点在强酸/强碱条件下的暴露
+    references:
+      - "Stierandova A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1994.tb00373.x; PMID:8138350 —— Arg 磺酰基保护基在 TFA 脱保护时向 Trp 吲哚环转移的直接证据"
+      - "Beck-Sickinger AG et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01405.x; PMID:1938103 —— Arg 残基被磺酰化修饰副反应的原始报道"
+      - "Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)61487-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+
+  - key: acyl_migration
+    name: N→O 酰基迁移与 O-酰化
+    triggers: ["Ser", "Thr"]
+    description: >
+      Ser/Thr 侧链羟基可被酰化，形成 O-酰基异肽；异肽在中性水相下又可经
+      O→N 酰基迁移迅速转回天然肽。迁移方向取决于条件，位置异构体可能难以分离。
+    pathway: >
+      侧链羟基被活化酰基进攻 → O-酰化产物（O-酰基异肽）；
+      或主链酰胺氮上的酰基在酸条件下迁移至侧链氧 → N→O 迁移产物。
+    suppression:
+      - 控制活化试剂用量与反应时间
+      - 评估侧链保护策略（Ser/Thr 常用 tBu）
+      - 裂解条件中避免过强酸长时间处理
+    references:
+      - "Sohma Y et al. (2013) Synthesis of O-Acyl Isopeptides. The Chemical Record. DOI:10.1002/tcr.201200023; PMID:23512813 —— O-酰基异肽在 Ser/Thr 羟基上形成 O-酰基键，可在中性水相下经 O→N 酰基迁移迅速转化为天然肽"
+      - "Panda SS et al. (2014) Traceless Chemical Ligation from S-, O-, and N-Acyl Isopeptides. Acc. Chem. Res. DOI:10.1021/ar400242q; PMID:24617996 —— 综述，系统覆盖 S-/O-/N-酰基异肽的酰基迁移化学"
+      - "Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x; PMID:1802865 —— 直接对应 Ser/Thr 侧链羟基未保护时的 O-酰化副反应风险"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）"

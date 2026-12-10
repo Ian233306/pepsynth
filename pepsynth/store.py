@@ -1,0 +1,152 @@
+"""本地记录层：报告落盘、版本号、索引与人工填写文件。
+
+需求文档 US-4「重新生成不覆盖历史」与 US-5「保留版本号与旧版引用」在 P0 的落地方式：
+每次分析写一个新版本文件，不改旧文件；index.json 记录全部版本与最新版本。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+from .models import ManualEntry, Report
+from .report import render_json, render_markdown
+
+MANUAL_FILENAME = "manual.yaml"
+INDEX_FILENAME = "index.json"
+
+MANUAL_TEMPLATE = """# 人工填写层：实测数据、文献先例、内部工艺参数。
+# 工具不会自动生成这些值；本文件由人维护，报告生成时合入并保留填写痕迹。
+version: 1
+
+entries:
+  # target: dimension | risk | profile
+  #   dimension → key 填维度 key（见 rules/dimensions.yaml）
+  #   risk      → key 填风险编号（如 RSK-SID-01）
+  #   profile   → key 填字段名（如 net_charge）
+  # sequence 填裸序列或 ProForma 字符串；填 "*" 表示对所有序列生效。
+  - sequence: "*"
+    target: dimension
+    key: analysis_release
+    field: 示例字段
+    value: ""
+    author: ""
+    date: ""
+    note: ""
+"""
+
+
+def slugify(sequence: str, name: str = "") -> str:
+    base = (name or sequence).strip().lower()
+    base = re.sub(r"[^a-z0-9]+", "-", base).strip("-")
+    base = base[:40] or "peptide"
+    digest = hashlib.sha1(sequence.encode("utf-8")).hexdigest()[:6]
+    return f"{base}-{digest}"
+
+
+def _entry_from_dict(data: dict) -> ManualEntry:
+    return ManualEntry(
+        target=str(data.get("target", "")),
+        key=str(data.get("key", "")),
+        field=str(data.get("field", "")),
+        value=str(data.get("value", "")),
+        author=str(data.get("author", "")),
+        date=str(data.get("date", "")),
+        note=str(data.get("note", "")),
+    )
+
+
+def load_manual(path: Path, sequence_keys: list[str]) -> list[ManualEntry]:
+    """读取 manual.yaml，只返回与当前序列匹配的条目（sequence 为 "*" 的视为全局）。"""
+    if not path.exists():
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    entries: list[ManualEntry] = []
+    wanted = set(sequence_keys) | {"*"}
+    for raw in data.get("entries") or []:
+        if not isinstance(raw, dict):
+            continue
+        if str(raw.get("sequence", "*")) not in wanted:
+            continue
+        if not str(raw.get("value", "")).strip():
+            continue
+        entries.append(_entry_from_dict(raw))
+    return entries
+
+
+def init_manual(path: Path) -> bool:
+    if path.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(MANUAL_TEMPLATE, encoding="utf-8")
+    return True
+
+
+class ReportStore:
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.reports_dir = self.root / "reports"
+        self.index_path = self.root / INDEX_FILENAME
+        self.manual_path = self.root / MANUAL_FILENAME
+
+    def _read_index(self) -> dict:
+        if not self.index_path.exists():
+            return {}
+        return json.loads(self.index_path.read_text(encoding="utf-8"))
+
+    def _write_index(self, index: dict) -> None:
+        self.index_path.parent.mkdir(parents=True, exist_ok=True)
+        self.index_path.write_text(
+            json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+
+    def latest_version(self, slug: str) -> int:
+        entry = self._read_index().get(slug)
+        if not entry:
+            return 0
+        return int(entry.get("latest", 0))
+
+    def last_report_path(self, slug: str) -> str | None:
+        entry = self._read_index().get(slug)
+        if not entry:
+            return None
+        versions = entry.get("versions") or []
+        return versions[-1]["json"] if versions else None
+
+    def save(self, report: Report) -> tuple[Path, Path]:
+        target_dir = self.reports_dir / report.slug
+        target_dir.mkdir(parents=True, exist_ok=True)
+        stem = f"v{report.report_version}"
+        json_path = target_dir / f"{stem}.json"
+        md_path = target_dir / f"{stem}.md"
+
+        json_path.write_text(
+            json.dumps(render_json(report), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        md_path.write_text(render_markdown(report) + "\n", encoding="utf-8")
+
+        index = self._read_index()
+        entry = index.setdefault(
+            report.slug,
+            {"sequence": report.profile.proforma, "versions": [], "latest": 0},
+        )
+        entry["sequence"] = report.profile.proforma
+        entry["versions"].append(
+            {
+                "version": report.report_version,
+                "generated_at": report.generated_at,
+                "rules_version": report.rules_version,
+                "supersedes": report.supersedes,
+                "json": str(json_path.relative_to(self.root)).replace("\\", "/"),
+                "md": str(md_path.relative_to(self.root)).replace("\\", "/"),
+                "counts": report.counts(),
+            }
+        )
+        entry["latest"] = report.report_version
+        self._write_index(index)
+        return json_path, md_path

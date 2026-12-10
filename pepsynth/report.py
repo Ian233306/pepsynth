@@ -1,0 +1,241 @@
+"""报告渲染：Markdown（含 YAML frontmatter，可入 Obsidian）与 JSON。
+
+两个格式共用同一个 Report 对象，字段结构一致。
+"""
+
+from __future__ import annotations
+
+from .models import Level, Report
+
+
+def _yaml_str(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _yaml_list(values: list[str]) -> str:
+    if not values:
+        return "[]"
+    return "[" + ", ".join(_yaml_str(v) for v in values) + "]"
+
+
+def render_frontmatter(report: Report) -> str:
+    counts = report.counts()
+    profile = report.profile
+    mods = profile.nterm_mods + profile.cterm_mods
+    mods += [f"{r.label}" for r in profile.residues if r.mods or r.alias]
+    lines = [
+        "---",
+        f"sequence: {_yaml_str(profile.proforma)}",
+        f"sequence_raw: {_yaml_str(profile.input_raw)}",
+        f"length: {profile.length}",
+        f"modifications: {_yaml_list(mods)}",
+        f"date: {_yaml_str(report.generated_at)}",
+        f"tool_version: {_yaml_str(report.tool_version)}",
+        f"rules_version: {_yaml_str(report.rules_version)}",
+        f"report_version: {report.report_version}",
+        f"supersedes: {_yaml_str(report.supersedes or '')}",
+        f"strategy_count: {counts['strategy_count']}",
+        f"risk_count: {counts['risk_count']}",
+        f"dimension_count: {counts['dimension_count']}",
+        f"unknown_dimension_count: {counts['unknown_count']}",
+        f"to_verify_count: {counts['to_verify_count']}",
+        "tags: [peptide, synthesis-analysis]",
+        "---",
+    ]
+    return "\n".join(lines)
+
+
+def _bullets(items: list[str], indent: str = "") -> list[str]:
+    return [f"{indent}- {item}" for item in items] if items else [f"{indent}- （无）"]
+
+
+def render_markdown(report: Report) -> str:
+    profile = report.profile
+    out: list[str] = [render_frontmatter(report), ""]
+    out.append(f"# 多肽合成方案分析 · {profile.proforma}")
+    out.append("")
+    out.append(
+        "> 定位：证据工作台。工具生成候选、计算可计算项、暴露数据缺口；"
+        "机理与工业判断由人做。安全与放行字段不填推测值。"
+    )
+    out.append("")
+
+    # 1 序列档案
+    out.append("## 1. 序列档案")
+    out.append("")
+    out.append("| 项 | 值 |")
+    out.append("| --- | --- |")
+    out.append(f"| 规范化序列 | `{profile.proforma}` |")
+    out.append(f"| 裸序列 | `{profile.stripped_sequence}` |")
+    out.append(f"| 长度 | {profile.length} |")
+    out.append(f"| 分子量（单同位素 / 平均） | {profile.mw_monoisotopic:.4f} / {profile.mw_average:.4f} Da |")
+    out.append(f"| 化学式 | {profile.formula} |")
+    out.append(f"| 净电荷 | {profile.net_charge:+.2f}（{profile.charge_basis}） |")
+    out.append(f"| N 端 / C 端形式 | {profile.n_term_form} / {profile.c_term_form} |")
+    out.append(f"| GRAVY | {profile.gravy:.3f} |" if profile.gravy is not None else "| GRAVY | 未知 |")
+    out.append(
+        f"| 疏水残基占比 | {profile.hydrophobic_fraction:.1%} |"
+        if profile.hydrophobic_fraction is not None
+        else "| 疏水残基占比 | 未知 |"
+    )
+    out.append(
+        "| 非天然残基位置 | "
+        + (
+            "、".join(f"{p} {profile.label_at(p)}" for p in profile.non_natural)
+            if profile.non_natural
+            else "无"
+        )
+        + " |"
+    )
+    out.append("")
+    if profile.charge_not_counted:
+        out.append("**净电荷未计入项**")
+        out.append("")
+        out.extend(_bullets(profile.charge_not_counted))
+        out.append("")
+    if profile.unknowns:
+        out.append("**未知—待验证**")
+        out.append("")
+        out.extend(_bullets(profile.unknowns))
+        out.append("")
+    if profile.notes:
+        out.append("**备注**")
+        out.append("")
+        out.extend(_bullets(profile.notes))
+        out.append("")
+
+    # 2 风险
+    out.append(f"## 2. 序列风险清单（{len(report.risks)} 项）")
+    out.append("")
+    if not report.risks:
+        out.append("未检出规则库覆盖的风险项。这不代表无风险，只代表规则库未覆盖。")
+        out.append("")
+    for risk in report.risks:
+        out.append(f"### {risk.id} {risk.title} · 风险 {risk.level.value}")
+        out.append("")
+        out.append(f"- 类别：{risk.category}")
+        out.append(f"- 位置：{risk.positions if risk.positions else '全序列'}")
+        if risk.note:
+            out.append(f"- 触发依据：{risk.note}")
+        out.append(f"- 说明：{risk.description}")
+        if risk.mechanism_keys:
+            out.append(f"- 关联机理：{'、'.join(risk.mechanism_keys)}")
+        out.append("- 对策：")
+        out.extend(_bullets(risk.countermeasures, "  "))
+        out.append("- 来源：")
+        out.extend(_bullets([e.render() for e in risk.evidence], "  "))
+        out.append("- 待验证：")
+        out.extend(_bullets(risk.to_verify, "  "))
+        out.append("")
+
+    # 3 策略
+    out.append(f"## 3. 合成策略候选（{len(report.strategies)} 条）")
+    out.append("")
+    for i, s in enumerate(report.strategies, 1):
+        tag = "推荐" if s.recommended else "备选/不推荐"
+        out.append(f"### 3.{i} {s.name} · {tag}")
+        out.append("")
+        out.append(f"- 编号：{s.id}")
+        out.append(f"- 方法：{s.method}")
+        out.append(f"- 树脂与 linker：{s.resin_linker}")
+        out.append(f"- 保护基策略：{s.protection}")
+        out.append(f"- 片段化：{s.fragmentation}")
+        out.append(f"- 偶联计划：{s.coupling_plan}")
+        out.append(f"- 依据：{s.rationale}")
+        if s.caveats:
+            out.append("- 注意：")
+            out.extend(_bullets(s.caveats, "  "))
+        out.append("- 来源：")
+        out.extend(_bullets([e.render() for e in s.evidence], "  "))
+        out.append("- 待验证：")
+        out.extend(_bullets(s.to_verify, "  "))
+        out.append("")
+
+    # 4 维度
+    out.append(f"## 4. 工业困难点清单（{len(report.dimensions)} 维）")
+    out.append("")
+    out.append("| 维度 | 风险等级 |")
+    out.append("| --- | --- |")
+    for d in report.dimensions:
+        out.append(f"| {d.name} | {d.level.value} |")
+    out.append("")
+    for i, d in enumerate(report.dimensions, 1):
+        out.append(f"### 4.{i} {d.name} · 风险 {d.level.value}")
+        out.append("")
+        if d.note:
+            out.append(f"{d.note}")
+            out.append("")
+        out.append("- 工具自动项：")
+        out.extend(_bullets(d.auto_items, "  "))
+        out.append("- 必须由人提供/判断：")
+        out.extend(_bullets(d.manual_items, "  "))
+        out.append("- 来源：")
+        out.extend(_bullets([e.render() for e in d.evidence], "  "))
+        out.append("- 待验证：")
+        out.extend(_bullets(d.to_verify, "  "))
+        out.append("")
+
+    # 5 机理
+    out.append(f"## 5. 特征机理（{len(report.mechanisms)} 条）")
+    out.append("")
+    if not report.mechanisms:
+        out.append("本次分析未触发机理库中的条目。")
+        out.append("")
+    for m in report.mechanisms:
+        out.append(f"### {m.key} · {m.name} · {m.status}")
+        out.append("")
+        out.append(f"- 触发来源：{'、'.join(m.triggered_by) or '（无）'}")
+        if m.status == "未收录":
+            out.append("- 机理未收录：需要人工标注，本工具不自动生成机理描述或电子流箭头。")
+            out.append("")
+            continue
+        out.append(f"- 机理：{m.description}")
+        out.append(f"- 路径：{m.pathway}")
+        out.append("- 抑制策略：")
+        out.extend(_bullets(m.suppression, "  "))
+        if m.references:
+            out.append(f"- 来源文献（{'已核实' if m.references_verified else '待核实'}）：")
+            out.extend(_bullets(m.references, "  "))
+            if m.verification_note:
+                out.append(f"- 核实说明：{m.verification_note}")
+        else:
+            out.append("- 来源文献：待补（进入人工标注队列）")
+        out.append("")
+
+    # 6 人工填写
+    out.append("## 6. 人工填写记录")
+    out.append("")
+    if not report.manual_entries:
+        out.append("本次分析未合入人工填写内容。")
+        out.append("")
+    else:
+        out.append("| 目标 | 键 | 字段 | 值 | 填写人 | 日期 | 备注 |")
+        out.append("| --- | --- | --- | --- | --- | --- | --- |")
+        for e in report.manual_entries:
+            out.append(
+                f"| {e.target} | {e.key} | {e.field} | {e.value} | {e.author} | {e.date} | {e.note} |"
+            )
+        out.append("")
+
+    # 7 汇总
+    counts = report.counts()
+    out.append("## 7. 汇总")
+    out.append("")
+    out.append(f"- 风险项：{counts['risk_count']}")
+    out.append(f"- 策略候选：{counts['strategy_count']}")
+    out.append(f"- 维度覆盖：{counts['dimension_count']} 维（全部覆盖）")
+    out.append(f"- 等级为「未知」的维度：{counts['unknown_count']}")
+    out.append(f"- 待验证项：{counts['to_verify_count']}")
+    out.append(f"- 报告版本：v{report.report_version}" + (f"（取代 {report.supersedes}）" if report.supersedes else ""))
+    out.append("")
+
+    unknown_dims = [d.name for d in report.dimensions if d.level is Level.UNKNOWN]
+    if unknown_dims:
+        out.append("**等级为「未知—待验证」的维度**：" + "、".join(unknown_dims))
+        out.append("")
+
+    return "\n".join(out)
+
+
+def render_json(report: Report) -> dict:
+    return report.to_dict()

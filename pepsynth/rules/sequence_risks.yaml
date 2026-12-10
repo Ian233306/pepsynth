@@ -1,0 +1,582 @@
+version: "2026-12-10.2"
+
+# 序列—风险规则。detector 名称必须能在 scan.DETECTORS 中找到，否则启动即报错。
+# level 为命中时的风险等级；detector 也可以按命中情况覆盖等级。
+rules:
+  # ---------------------------------------------------------------- 聚集与溶解性
+  - id: RSK-AGG-01
+    detector: hydrophobic_window
+    name: 疏水窗口聚集热点
+    category: 聚集与溶解性
+    level: 中
+    params:
+      threshold: 1.0
+    description: >
+      以 Kyte-Doolittle 疏水标度做 5 残基滑窗，窗口均值 ≥ 1.0 记为疏水热点。
+      树脂上疏水片段易发生链间聚集，导致偶联不完全、缺失序列与封端序列增多。
+    countermeasures:
+      - 换用低载量树脂（0.1–0.3 mmol/g）
+      - 热点区间双偶联或延长偶联时间
+      - 评估 DMF/NMP 混合溶剂，必要时加入离液盐或非离子表面活性剂
+      - 热点区间考虑假脯氨酸、Dmb/Hmb 等可逆骨架保护
+    evidence:
+      - type: rule
+        ref: RSK-AGG-01
+        boundary: 启发式，阈值 1.0 为本工具自定；Kyte-Doolittle 描述溶液疏水性，不等同于树脂上聚集
+        confidence: low
+    to_verify:
+      - 该窗口在实际合成中的偶联效率（HPLC/MS 监测）
+      - 是否需要降低树脂载量或加入聚集抑制剂
+
+  - id: RSK-AGG-02
+    detector: long_sequence
+    name: 长序列偶联累积风险
+    category: 聚集与溶解性
+    level: 高
+    params:
+      min_length: 40
+    description: >
+      长度 ≥ 40 残基时，逐残基 SPPS 的偶联不完全会累积，且长链更易聚集。
+      需求文档要求此长度必须给出片段缩合或连接方案。
+    countermeasures:
+      - 片段化后液相缩合或化学连接
+      - 采用低载量树脂并延长偶联
+      - 关键位点双偶联、必要时封端
+    evidence:
+      - type: rule
+        ref: RSK-AGG-02
+        boundary: 40 残基是需求文档采用的工程分界，不是化学硬阈值
+        confidence: medium
+    to_verify:
+      - 逐残基偶联效率实测
+      - 粗品中缺失序列比例
+
+  - id: RSK-AGG-03
+    detector: beta_sheet
+    name: β-折叠倾向偏高
+    category: 聚集与溶解性
+    level: 中
+    params:
+      threshold: 1.10
+    description: >
+      Chou-Fasman β-折叠倾向因子全序列均值 ≥ 1.10（>1 表示有利），提示链易形成
+      β-折叠并聚集。
+    countermeasures:
+      - 骨架修饰（假脯氨酸、Dmb/Hmb）打断连续 β-折叠
+      - 降低树脂载量、延长偶联
+      - 改变溶剂体系或加入添加剂
+    evidence:
+      - type: calc
+        ref: Chou-Fasman β-折叠倾向因子（peptacular 标度表）全序列均值
+        boundary: 单残基倾向因子，不含序列上下文与溶剂效应
+      - type: rule
+        ref: RSK-AGG-03
+        boundary: 阈值 1.10 为本工具自定
+        confidence: low
+    to_verify:
+      - 实际聚集表现（RP-HPLC 峰形、溶解性）
+
+  - id: RSK-AGG-04
+    detector: net_charge
+    name: 净电荷接近零，溶解性风险
+    category: 聚集与溶解性
+    level: 中
+    params:
+      threshold: 1.0
+    description: >
+      |净电荷| < 1 时分子内静电排斥弱，溶解性与纯化行为通常变差。
+    countermeasures:
+      - 纯化时评估加入离子对试剂或调 pH
+      - 冻干与复溶条件评估
+    evidence:
+      - type: calc
+        ref: pH 依赖净电荷（本工具自算，计入末端修饰）
+        boundary: 侧链 pKa 取标准值，未计非天然残基与未识别修饰
+      - type: rule
+        ref: RSK-AGG-04
+        boundary: 阈值 1.0 为本工具自定
+        confidence: low
+    to_verify:
+      - 实际溶解度与复溶行为
+
+  # ---------------------------------------------------------------- 特征副反应
+  - id: RSK-SID-01
+    detector: motif
+    name: 天冬氨酸酰亚胺（Asp-Gly）
+    category: 特征副反应
+    level: 高
+    params:
+      motifs:
+        - motif: DG
+    mechanism_keys: [aspartimide]
+    description: >
+      Asp-Gly 是天冬氨酸酰亚胺最易发生的基序：Gly 侧链位阻最小，天冬氨酸侧链羧基
+      易进攻主链酰胺形成五元环酰亚胺，再开环生成 α/β 异构体。
+    countermeasures:
+      - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺
+      - 偶联/去保护条件中加入 HOBt 或弱酸添加剂
+      - 改用侧链不同保护策略以缩短暴露时间
+    evidence:
+      - type: literature
+        ref: "Lauer JL et al. (1995) Lett. Pept. Sci. DOI:10.1007/bf00117955；Kong MJW et al. (2025) ChemBioChem. DOI:10.1002/cbic.202500490"
+        boundary: 支撑 aspartimide 的序列依赖性与抑制策略；未给出本工具采用的「Asp-Gly 为最高风险基序」这一分级
+      - type: rule
+        ref: RSK-SID-01
+        boundary: 序列基序触发，未考虑具体反应条件
+        confidence: medium
+    to_verify:
+      - 粗品中 α/β 异构体比例（RP-HPLC/MS）
+
+  - id: RSK-SID-02
+    detector: motif
+    name: 天冬氨酸酰亚胺（Asp-小侧链残基）
+    category: 特征副反应
+    level: 中
+    params:
+      motifs:
+        - motif: DS
+        - motif: DA
+        - motif: DN
+        - motif: DT
+    mechanism_keys: [aspartimide]
+    description: >
+      Asp 后接小侧链残基（Ser/Ala/Asn/Thr）时同样可能形成天冬氨酸酰亚胺，
+      严重程度低于 Asp-Gly。
+    countermeasures:
+      - 关注该位点的去保护与偶联条件
+      - 必要时引入骨架保护
+    evidence:
+      - type: literature
+        ref: "Lauer JL et al. (1995) Lett. Pept. Sci. DOI:10.1007/bf00117955"
+        boundary: 支撑 aspartimide 的序列依赖性；未给出 Ser/Ala/Asn/Thr 相对 Asp-Gly 的严重程度排序
+      - type: rule
+        ref: RSK-SID-02
+        boundary: 基序级启发式，未区分各残基的相对难易
+        confidence: low
+    to_verify:
+      - 粗品中 α/β 异构体比例
+
+  - id: RSK-SID-03
+    detector: motif
+    name: Asp-Pro 基序：酰亚胺倾向待核实
+    category: 特征副反应
+    level: 未知
+    params:
+      motifs:
+        - motif: DP
+    mechanism_keys: [aspartimide]
+    description: >
+      需求文档把 Asp-Pro 列为天冬氨酸酰亚胺触发基序，但 Pro 的刚性环会改变
+      主链构象，Asp-Pro 键另以酸敏感著称。本工具暂不给出风险等级。
+    countermeasures: []
+    evidence:
+      - type: rule
+        ref: RSK-SID-03
+        boundary: 规则来源与文献结论不一致，需人工核实后定级
+        confidence: low
+    to_verify:
+      - 核实 Asp-Pro 是否属于天冬氨酸酰亚胺触发基序（对照原始文献）
+      - Asp-Pro 键在 TFA 裂解条件下的稳定性
+
+  - id: RSK-SID-04
+    detector: dkp
+    name: 二酮哌嗪（DKP）形成风险
+    category: 特征副反应
+    level: 中
+    params:
+      c_term_residues: P
+      penultimate_residues: P
+    mechanism_keys: [diketopiperazine]
+    description: >
+      树脂上的二肽在去保护后，游离 N 端可进攻 C 端酯键形成六元环 DKP 并从树脂上
+      脱落。进攻基团是倒数第二位残基的 α-氨基，该位为 Pro（仲胺）时最易发生。
+    countermeasures:
+      - 采用对 DKP 稳定的 linker（如 2-CTC、Sieber）
+      - 缩短去保护后到偶联的时间
+      - 首批偶联采用温和去保护策略（如 2% DBU / 5% 哌嗪 / NMP）
+      - 必要时先在溶液中制备二肽再上树脂
+    evidence:
+      - type: literature
+        ref: "Wang J et al. (2022) ACS Omega. DOI:10.1021/acsomega.2c05915；Yang Y et al. (2022) ACS Omega. DOI:10.1021/acsomega.2c00214"
+        boundary: 支撑「倒数第二位为 Pro 的中间体最易发生 DKP」与「仲胺介导的 Fmoc 脱除是主要诱因」；未支撑「C 端 Pro」这一触发条件
+      - type: rule
+        ref: RSK-SID-04
+        boundary: 仅按 C 端/倒数第二位残基判定，未考虑 linker 与操作时序；C 端 Pro 触发条件为未核实启发式
+        confidence: medium
+    to_verify:
+      - 所选 linker 对 DKP 的稳定性
+      - 首批偶联后的 DKP 副产物比例
+      - 核实 C 端 Pro 是否为独立触发条件（当前仅为启发式）
+
+  - id: RSK-SID-05
+    detector: n_term_residue
+    name: N 端 Gln 焦谷氨酸化
+    category: 特征副反应
+    level: 中
+    params:
+      residues: Q
+    mechanism_keys: [pyroglutamate]
+    description: >
+      N 端 Gln 的侧链酰胺可进攻自身 α-氨基形成焦谷氨酸，尤其在酸性或加热条件下。
+    countermeasures:
+      - 合成与纯化中避免长时间酸性暴露
+      - 纯化后尽快冻干，避免反复冻融
+      - 必要时在 N 端引入保护或直接使用焦谷氨酸起始
+    evidence:
+      - type: literature
+        ref: "DiMarchi RD et al. (1982) Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1982.tb03027.x"
+        boundary: 支撑 SPPS 中 Gln 在弱酸催化下环化为焦谷氨酸；未量化本序列条件下的实际比例
+      - type: rule
+        ref: RSK-SID-05
+        boundary: 仅按 N 端残基判定
+        confidence: medium
+    to_verify:
+      - 粗品/纯品中焦谷氨酸形式比例（MS -17 Da）
+
+  - id: RSK-SID-06
+    detector: n_term_residue
+    name: N 端 Glu 焦谷氨酸化（较慢）
+    category: 特征副反应
+    level: 低
+    params:
+      residues: E
+    mechanism_keys: [pyroglutamate]
+    description: >
+      N 端 Glu 也可环化形成焦谷氨酸，速率明显慢于 Gln。
+    countermeasures:
+      - 避免强酸长时间暴露
+    evidence:
+      - type: rule
+        ref: RSK-SID-06
+        boundary: 仅按 N 端残基判定，速率慢于 Gln
+        confidence: low
+    to_verify:
+      - 焦谷氨酸形式比例
+
+  - id: RSK-OXI-01
+    detector: residue_count
+    name: Met 氧化
+    category: 特征副反应
+    level: 中
+    params:
+      residues: M
+      min_count: 1
+    mechanism_keys: [oxidation]
+    description: >
+      Met 侧链硫醚易被氧化为亚砜/砜，发生在偶联、裂解、纯化与储存各阶段。
+    countermeasures:
+      - 裂解与纯化中使用抗氧化剂（如 DTT、硫代硫酸钠）
+      - 避免长时间暴露于空气与光照
+      - 纯化流动相避免长期使用含氧化剂的体系
+    evidence:
+      - type: literature
+        ref: "Nandhini KP et al. (2023) ACS Omega. DOI:10.1021/acsomega.3c01058；Huang H et al. (1999) J. Peptide Res. DOI:10.1034/j.1399-3011.1999.00059.x"
+        boundary: 支撑「TFA 酸解步骤必然伴随 Met 氧化」及裂解液配方的影响；未给出本序列条件下的实际比例
+      - type: rule
+        ref: RSK-OXI-01
+        boundary: 仅按残基种类判定，未考虑操作条件
+        confidence: medium
+    to_verify:
+      - 氧化产物比例（MS +16/+32 Da）
+
+  - id: RSK-OXI-02
+    detector: residue_count
+    name: Trp 氧化与吲哚副反应
+    category: 特征副反应
+    level: 中
+    params:
+      residues: W
+      min_count: 1
+    mechanism_keys: [oxidation]
+    description: >
+      Trp 吲哚环易氧化，也易在酸处理中发生烷基化等副反应。
+    countermeasures:
+      - 侧链保护策略评估（Boc 或不保护）
+      - 裂解时加入清除剂（如 EDT/TIS）
+      - 避光操作
+    evidence:
+      - type: rule
+        ref: RSK-OXI-02
+        boundary: 仅按残基种类判定
+        confidence: medium
+    to_verify:
+      - Trp 相关副产物比例
+
+  - id: RSK-OXI-03
+    detector: residue_count
+    name: Cys 氧化与二聚
+    category: 特征副反应
+    level: 中
+    params:
+      residues: C
+      min_count: 1
+    mechanism_keys: [oxidation]
+    description: >
+      游离 Cys 易氧化形成二硫键并二聚；保护策略与裂解条件决定是否保留游离巯基。
+    countermeasures:
+      - 明确目标形式：游离巯基 / 二硫键 / 保护态
+      - 选用 Trt、Acm、Mmt 等保护基并匹配去保护条件
+      - 裂解与纯化中控制氧化还原环境
+    evidence:
+      - type: rule
+        ref: RSK-OXI-03
+        boundary: 未区分目标形式，需先明确产物形态
+        confidence: medium
+    to_verify:
+      - 目标 Cys 形式（游离/二硫键/保护）
+      - 二聚体与氧化产物比例
+
+  - id: RSK-CYS-01
+    detector: residue_count
+    name: 多个 Cys 需二硫键配对
+    category: 特征副反应
+    level: 中
+    params:
+      residues: C
+      min_count: 2
+    description: >
+      含 2 个及以上 Cys 时通常需要二硫键配对，配对错误会产生异构体，
+      且纯化分离困难。
+    countermeasures:
+      - 采用正交保护基实现定向配对
+      - 氧化折叠条件筛选（pH、氧化剂、浓度）
+      - 评估用 Cys 替代物简化配对
+    evidence:
+      - type: rule
+        ref: RSK-CYS-01
+        boundary: 未判断是否需要二硫键，需人工确认目标形式
+        confidence: medium
+    to_verify:
+      - 是否需要二硫键以及配对方式
+      - 折叠收率与异构体分离可行性
+
+  # ---------------------------------------------------------------- 偶联与消旋
+  - id: RSK-RAC-01
+    detector: residue_count
+    name: His 消旋风险
+    category: 偶联与消旋
+    level: 中
+    params:
+      residues: H
+      min_count: 1
+    mechanism_keys: [racemization]
+    description: >
+      His 侧链咪唑可催化偶联中间体的消旋，是 SPPS 中消旋风险最高的残基之一。
+    countermeasures:
+      - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt 体系）
+      - 控制温度与碱用量，缩短活化时间
+      - 侧链保护策略评估（Trt、Tos、Boc）
+    evidence:
+      - type: literature
+        ref: "Yang Y et al. (2022) Org. Process Res. Dev. DOI:10.1021/acs.oprd.2c00144；Ye YH et al. (2005) Biopolymers. DOI:10.1002/bip.20201"
+        boundary: 支撑 His 消旋与偶联活化策略的关联，以及偶联试剂种类对消旋程度的影响；未给出本序列条件下的实际比例
+      - type: rule
+        ref: RSK-RAC-01
+        boundary: 仅按残基种类判定，未考虑偶联试剂与温度
+        confidence: medium
+    to_verify:
+      - 消旋比例（手性 HPLC 或水解后手性分析）
+
+  - id: RSK-RAC-02
+    detector: residue_count
+    name: Cys 消旋风险
+    category: 偶联与消旋
+    level: 中
+    params:
+      residues: C
+      min_count: 1
+    mechanism_keys: [racemization]
+    description: >
+      Cys 侧链巯基可参与消旋路径，偶联条件对其影响明显。
+    countermeasures:
+      - 选用低消旋偶联体系
+      - 避免过量碱与高温
+    evidence:
+      - type: literature
+        ref: "Kaiser T et al. (1996) Tetrahedron Lett. DOI:10.1016/0040-4039(95)02406-9"
+        boundary: 支撑 Fmoc-Cys(Trt)-OH 在逐步 SPPS 中的消旋研究；未给出本序列条件下的实际比例
+      - type: rule
+        ref: RSK-RAC-02
+        boundary: 仅按残基种类判定
+        confidence: low
+    to_verify:
+      - 消旋比例
+
+  - id: RSK-COU-01
+    detector: steric_cluster
+    name: 位阻残基连续簇
+    category: 偶联与消旋
+    level: 中
+    params:
+      residues: VIL
+      min_run: 3
+    description: >
+      连续 ≥3 个位阻残基（Val/Ile/Leu）时偶联效率通常下降，易出现缺失序列。
+    countermeasures:
+      - 该区段双偶联或延长偶联
+      - 选用更强活化体系（如 HATU、PyBOP）
+      - 必要时降低树脂载量
+    evidence:
+      - type: rule
+        ref: RSK-COU-01
+        boundary: 仅统计天然位阻残基，未计入非天然位阻残基
+        confidence: low
+    to_verify:
+      - 该区段偶联效率
+
+  - id: RSK-ARG-01
+    detector: residue_count
+    name: Arg 保护基磺酰基转移
+    category: 特征副反应
+    level: 低
+    params:
+      residues: R
+      min_count: 1
+    mechanism_keys: [arg_sulfonyl_transfer]
+    description: >
+      Arg(Pbf/Pmc) 的磺酰基保护基在特定条件下可发生转移，产生难以分离的副产物。
+    countermeasures:
+      - 控制去保护与偶联条件
+      - 评估 Pbf 与 Pmc 的取舍
+      - 必要时改用其他保护策略
+    evidence:
+      - type: literature
+        ref: "Stierandova A et al. (1994) Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1994.tb00373.x；Beck-Sickinger AG et al. (1991) Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01405.x"
+        boundary: 文献证据集中于 Pmc 向 Trp 的转移与 Arg 磺酰化；Pbf 的同类行为未在这两条文献中直接给出
+      - type: rule
+        ref: RSK-ARG-01
+        boundary: 仅按残基存在判定，未考虑保护基种类与条件
+        confidence: low
+    to_verify:
+      - 所用 Arg 保护基及实际副产物比例
+
+  # ---------------------------------------------------------------- 非天然残基
+  - id: RSK-NNA-01
+    detector: non_natural_category
+    name: α,α-二取代残基偶联位阻
+    category: 偶联与消旋
+    level: 中
+    params:
+      categories: ["α,α-二取代"]
+    description: >
+      Aib 等 α,α-二取代残基位阻大、偶联慢，易出现缺失序列。
+    countermeasures:
+      - 该位点双偶联或延长偶联
+      - 选用更强活化体系
+    evidence:
+      - type: rule
+        ref: RSK-NNA-01
+        boundary: 按残基类别判定，具体位阻取决于实际结构
+        confidence: low
+    to_verify:
+      - 该位点偶联效率
+
+  - id: RSK-NNA-02
+    detector: non_natural_category
+    name: D-构型残基需消旋监测
+    category: 偶联与消旋
+    level: 中
+    params:
+      categories: ["D-构型"]
+    description: >
+      含 D-构型残基时，消旋产物为 L-异构体，常规 RP-HPLC 无法区分，
+      需要手性方法或间接法确认。
+    countermeasures:
+      - 规划手性 HPLC 或水解后手性分析
+      - 选用低消旋偶联体系
+    evidence:
+      - type: rule
+        ref: RSK-NNA-02
+        boundary: 分析方法层面的提示，不构成合成风险本身
+        confidence: medium
+    to_verify:
+      - D/L 比例的分析方法与实测值
+
+  - id: RSK-NNA-03
+    detector: non_natural_category
+    name: N-甲基化/环状仲胺残基
+    category: 偶联与消旋
+    level: 中
+    params:
+      categories: ["N-甲基化", "环状仲胺"]
+    mechanism_keys: [diketopiperazine]
+    description: >
+      Sar、Pip、Tic 等仲胺残基降低偶联活性，并可能促进 DKP 形成。
+    countermeasures:
+      - 该位点双偶联
+      - 评估 DKP 风险与 linker 选择
+    evidence:
+      - type: rule
+        ref: RSK-NNA-03
+        boundary: 按残基类别判定
+        confidence: low
+    to_verify:
+      - 该位点偶联效率与 DKP 副产物
+
+  - id: RSK-NNA-04
+    detector: non_natural_category
+    name: 侧链氨基需正交保护
+    category: 保护基与正交性
+    level: 中
+    params:
+      categories: ["侧链氨基"]
+    description: >
+      Orn/Dab/Dap 的侧链氨基需要与主链 Fmoc 正交的保护策略，
+      常引入额外的去保护步骤。
+    countermeasures:
+      - 规划侧链保护基（如 Boc、ivDde、Mtt）并核对正交性
+      - 确认与序列中其他保护基不冲突
+    evidence:
+      - type: rule
+        ref: RSK-NNA-04
+        boundary: 按残基类别判定，具体保护基取决于整体正交策略
+        confidence: medium
+    to_verify:
+      - 侧链保护基与整体正交策略的兼容性
+
+  # ---------------------------------------------------------------- 上下文触发
+  - id: RSK-CTX-01
+    detector: context_flag
+    name: 环化引入正交性与稀释要求
+    category: 修饰与偶联
+    level: 中
+    params:
+      flag: cyclization
+    description: >
+      环化要求在合成中保留可正交脱除的反应位点，并对环化浓度（稀释或固相假稀释）
+      提出要求。
+    countermeasures:
+      - 规划正交保护基与环化位点
+      - 评估固相环化或溶液相高稀释环化
+      - 评估环化收率与环化前体纯化
+    evidence:
+      - type: rule
+        ref: RSK-CTX-01
+        boundary: 环化方式由用户提供，本工具不判断具体化学可行性
+        confidence: low
+    to_verify:
+      - 环化位点与正交保护策略
+      - 环化收率与副产物
+
+  - id: RSK-CTX-02
+    detector: context_flag
+    name: 标记/偶联物引入
+    category: 修饰与偶联
+    level: 中
+    params:
+      flag: label
+    description: >
+      引入荧光、生物素、PEG、脂肪酸等标记或偶联物会改变整体溶解性、纯化行为与
+      保护策略，并可能引入新的反应位点。
+    countermeasures:
+      - 明确标记引入时机（固相 vs 溶液相）
+      - 评估标记物对后续偶联与裂解条件的影响
+      - 评估纯化方法是否需要调整
+    evidence:
+      - type: rule
+        ref: RSK-CTX-02
+        boundary: 标记物结构由用户提供，本工具不做结构级判断
+        confidence: low
+    to_verify:
+      - 标记引入方式与正交性
+      - 标记后纯化与稳定性
