@@ -1,0 +1,70 @@
+{
+  "tool_version": "0.1.0",
+  "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+  "version": 2,
+  "supersedes": "fmoc-ala-e99bdf/v1.json",
+  "generated_at": "2026-12-12T01:02:02+08:00",
+  "slug": "fmoc-ala-e99bdf",
+  "input": "O=C(OCC1c2ccccc2-c2ccccc21)N[C@@H](C)C(=O)O",
+  "smiles": "C[C@H](NC(=O)OCC1c2ccccc2-c2ccccc21)C(=O)O",
+  "formula": "C18H17NO4",
+  "mw_monoisotopic": 311.115758024,
+  "chiral_centers": 1,
+  "undefined_centers": 0,
+  "backbone": {
+    "alpha_amino_acid": true,
+    "N": 17,
+    "CA": 18,
+    "C": 20,
+    "n_methylated": true,
+    "alpha_disubstituted": false,
+    "sidechain_attachment": 19
+  },
+  "features": [],
+  "protections": [],
+  "factors": [
+    {
+      "key": "n_methylated",
+      "label": "N-甲基化（仲胺主链）",
+      "weight": 2,
+      "note": "N-甲基化残基偶联活性低，需强活化（HATU/COMU 等）、延长偶联与提高当量"
+    }
+  ],
+  "score": 2,
+  "level": "中",
+  "route": {
+    "status": "已运行",
+    "reason": "",
+    "summary": "aizynthcli 已运行，返回 20 条路线；首条含 2 个反应步，最少 2 步、最多 3 步；其中 0 条的目标分子直接命中 stock。路线质量需人工解读，本工具不做自动结论。",
+    "raw_path": "out\\blocks\\fmoc-ala-e99bdf\\aizynth_raw.json"
+  },
+  "to_verify": [
+    "商业可及性与批次质量（供应商目录、COA）",
+    "实际偶联效率（树脂上模型反应或小试）",
+    "保护基与既定工艺的兼容性（与本厂 Fmoc/tBu 体系的交叉验证）",
+    "逆合成路线：AiZynthFinder 输出仅为候选，需人工核对反应合理性与原料可及性"
+  ],
+  "evidence": [
+    {
+      "type": "calc",
+      "ref": "RDKit 结构识别（分子式、精确质量、官能团 SMARTS 匹配）",
+      "boundary": "识别结果是确定性计算；官能团判定以规则库 SMARTS 为准，可能漏检罕见基团",
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "type": "rule",
+      "ref": "rules/blocks.yaml（保护基映射与评分权重）",
+      "boundary": "保护基映射为 Fmoc/tBu-SPPS 常规经验规则；评分权重与分档阈值均为本工具自定，非文献标准",
+      "confidence": "low",
+      "note": ""
+    },
+    {
+      "type": "model",
+      "ref": "AiZynthFinder 路线搜索（USPTO 扩展策略 + ZINC stock）",
+      "boundary": "模型输出仅为候选路线；反应合理性与原料可及性未经本工具验证，需人工判断",
+      "confidence": "low",
+      "note": ""
+    }
+  ]
+}

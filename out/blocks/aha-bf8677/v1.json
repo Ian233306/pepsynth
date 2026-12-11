@@ -1,0 +1,95 @@
+{
+  "tool_version": "0.1.0",
+  "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
+  "version": 1,
+  "supersedes": null,
+  "generated_at": "2026-12-10T19:27:16+08:00",
+  "slug": "aha-bf8677",
+  "input": "[N-]=[N+]=NCCCCC(N)C(=O)O",
+  "smiles": "[N-]=[N+]=NCCCCC(N)C(=O)O",
+  "formula": "C6H12N4O2",
+  "mw_monoisotopic": 172.096025624,
+  "chiral_centers": 0,
+  "undefined_centers": 1,
+  "backbone": {
+    "alpha_amino_acid": true,
+    "N": 8,
+    "CA": 7,
+    "C": 9,
+    "n_methylated": false,
+    "alpha_disubstituted": false,
+    "sidechain_attachment": 6
+  },
+  "features": [
+    {
+      "key": "azide",
+      "name": "叠氮基",
+      "count": 1,
+      "atoms": [
+        0,
+        1,
+        2
+      ],
+      "spps_weight": 1,
+      "note": "叠氮对强酸与还原剂敏感，裂解与纯化条件需评估"
+    }
+  ],
+  "protections": [
+    {
+      "fg_key": "azide",
+      "fg_name": "叠氮基",
+      "recommended": "一般无需保护（砌块自带）",
+      "alternatives": [],
+      "notes": [
+        "避免与 TFA 长时间加热及 DTT 等还原剂共存"
+      ],
+      "basis": "本工具自建规则（启发式，无保护基操作）"
+    }
+  ],
+  "factors": [
+    {
+      "key": "azide",
+      "label": "叠氮基",
+      "weight": 1,
+      "note": "叠氮对强酸与还原剂敏感，裂解与纯化条件需评估"
+    }
+  ],
+  "score": 1,
+  "level": "低",
+  "route": {
+    "status": "未接入",
+    "reason": "本机未找到 aizynthcli。AiZynthFinder 4.4.1 要求 Python <3.13，需独立环境（README「砌块路线」一节给了创建步骤）；权重与 stock 需从 Zenodo 下载后配置。",
+    "summary": "",
+    "raw_path": ""
+  },
+  "to_verify": [
+    "商业可及性与批次质量（供应商目录、COA）",
+    "砌块立体化学确认（SMILES 未指定时按未定义处理）",
+    "实际偶联效率（树脂上模型反应或小试）",
+    "保护基与既定工艺的兼容性（与本厂 Fmoc/tBu 体系的交叉验证）",
+    "逆合成路线：接入 AiZynthFinder 后人工评估（工具不生成猜测路线）"
+  ],
+  "evidence": [
+    {
+      "type": "calc",
+      "ref": "RDKit 结构识别（分子式、精确质量、官能团 SMARTS 匹配）",
+      "boundary": "识别结果是确定性计算；官能团判定以规则库 SMARTS 为准，可能漏检罕见基团",
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "type": "rule",
+      "ref": "rules/blocks.yaml（保护基映射与评分权重）",
+      "boundary": "保护基映射为 Fmoc/tBu-SPPS 常规经验规则；评分权重与分档阈值均为本工具自定，非文献标准",
+      "confidence": "low",
+      "note": ""
+    },
+    {
+      "type": "model",
+      "ref": "AiZynthFinder 路线搜索",
+      "boundary": "本机未找到 aizynthcli。AiZynthFinder 4.4.1 要求 Python <3.13，需独立环境（README「砌块路线」一节给了创建步骤）；权重与 stock 需从 Zenodo 下载后配置。",
+      "confidence": "low",
+      "note": ""
+    }
+  ]
+}

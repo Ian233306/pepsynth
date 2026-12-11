@@ -1,0 +1,122 @@
+{
+  "aha-bf8677": {
+    "smiles": "[N-]=[N+]=NCCCCC(N)C(=O)O",
+    "versions": [
+      {
+        "version": 1,
+        "generated_at": "2026-12-10T19:27:16+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
+        "supersedes": null,
+        "json": "aha-bf8677/v1.json",
+        "md": "aha-bf8677/v1.md",
+        "score": 1,
+        "level": "低"
+      }
+    ],
+    "latest": 1
+  },
+  "block-e43efe": {
+    "smiles": "NC(C(=O)O)C1CCCCC1",
+    "versions": [
+      {
+        "version": 1,
+        "generated_at": "2026-12-11T14:27:43+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
+        "supersedes": null,
+        "json": "block-e43efe/v1.json",
+        "md": "block-e43efe/v1.md",
+        "score": 0,
+        "level": "低"
+      },
+      {
+        "version": 2,
+        "generated_at": "2026-12-11T14:28:31+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
+        "supersedes": "block-e43efe/v1.json",
+        "json": "block-e43efe/v2.json",
+        "md": "block-e43efe/v2.md",
+        "score": 0,
+        "level": "低"
+      }
+    ],
+    "latest": 2
+  },
+  "fmoc-gly-6937bb": {
+    "smiles": "O=C(O)CNC(=O)OCC1c2ccccc2-c2ccccc21",
+    "versions": [
+      {
+        "version": 1,
+        "generated_at": "2026-12-12T01:00:45+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": null,
+        "json": "fmoc-gly-6937bb/v1.json",
+        "md": "fmoc-gly-6937bb/v1.md",
+        "score": 2,
+        "level": "中"
+      },
+      {
+        "version": 2,
+        "generated_at": "2026-12-12T01:01:29+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": "fmoc-gly-6937bb/v1.json",
+        "json": "fmoc-gly-6937bb/v2.json",
+        "md": "fmoc-gly-6937bb/v2.md",
+        "score": 2,
+        "level": "中"
+      }
+    ],
+    "latest": 2
+  },
+  "fmoc-ala-e99bdf": {
+    "smiles": "C[C@H](NC(=O)OCC1c2ccccc2-c2ccccc21)C(=O)O",
+    "versions": [
+      {
+        "version": 1,
+        "generated_at": "2026-12-12T01:00:46+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": null,
+        "json": "fmoc-ala-e99bdf/v1.json",
+        "md": "fmoc-ala-e99bdf/v1.md",
+        "score": 2,
+        "level": "中"
+      },
+      {
+        "version": 2,
+        "generated_at": "2026-12-12T01:02:02+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": "fmoc-ala-e99bdf/v1.json",
+        "json": "fmoc-ala-e99bdf/v2.json",
+        "md": "fmoc-ala-e99bdf/v2.md",
+        "score": 2,
+        "level": "中"
+      }
+    ],
+    "latest": 2
+  },
+  "fmoc-lys-boc-21c80c": {
+    "smiles": "CC(C)(C)OC(=O)NCCCC[C@H](NC(=O)OCC1c2ccccc2-c2ccccc21)C(=O)O",
+    "versions": [
+      {
+        "version": 1,
+        "generated_at": "2026-12-12T01:00:47+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": null,
+        "json": "fmoc-lys-boc-21c80c/v1.json",
+        "md": "fmoc-lys-boc-21c80c/v1.md",
+        "score": 2,
+        "level": "中"
+      },
+      {
+        "version": 2,
+        "generated_at": "2026-12-12T01:02:47+08:00",
+        "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-11.1",
+        "supersedes": "fmoc-lys-boc-21c80c/v1.json",
+        "json": "fmoc-lys-boc-21c80c/v2.json",
+        "md": "fmoc-lys-boc-21c80c/v2.md",
+        "score": 2,
+        "level": "中"
+      }
+    ],
+    "latest": 2
+  }
+}

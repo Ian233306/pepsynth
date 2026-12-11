@@ -1,0 +1,63 @@
+{
+  "tool_version": "0.1.0",
+  "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
+  "version": 1,
+  "supersedes": null,
+  "generated_at": "2026-12-11T14:27:43+08:00",
+  "slug": "block-e43efe",
+  "input": "Cha",
+  "smiles": "NC(C(=O)O)C1CCCCC1",
+  "formula": "C8H15NO2",
+  "mw_monoisotopic": 157.11027872,
+  "chiral_centers": 0,
+  "undefined_centers": 1,
+  "backbone": {
+    "alpha_amino_acid": true,
+    "N": 7,
+    "CA": 6,
+    "C": 8,
+    "n_methylated": false,
+    "alpha_disubstituted": false,
+    "sidechain_attachment": 3
+  },
+  "features": [],
+  "protections": [],
+  "factors": [],
+  "score": 0,
+  "level": "低",
+  "route": {
+    "status": "已运行",
+    "reason": "",
+    "summary": "aizynthcli 已运行，返回 6 条路线；首条含 2 个反应步，最少 2 步、最多 2 步；其中 0 条的目标分子直接命中 stock。路线质量需人工解读，本工具不做自动结论。",
+    "raw_path": "out\\blocks\\block-e43efe\\aizynth_raw.json"
+  },
+  "to_verify": [
+    "商业可及性与批次质量（供应商目录、COA）",
+    "砌块立体化学确认（SMILES 未指定时按未定义处理）",
+    "实际偶联效率（树脂上模型反应或小试）",
+    "保护基与既定工艺的兼容性（与本厂 Fmoc/tBu 体系的交叉验证）"
+  ],
+  "evidence": [
+    {
+      "type": "calc",
+      "ref": "RDKit 结构识别（分子式、精确质量、官能团 SMARTS 匹配）",
+      "boundary": "识别结果是确定性计算；官能团判定以规则库 SMARTS 为准，可能漏检罕见基团",
+      "confidence": "high",
+      "note": ""
+    },
+    {
+      "type": "rule",
+      "ref": "rules/blocks.yaml（保护基映射与评分权重）",
+      "boundary": "保护基映射为 Fmoc/tBu-SPPS 常规经验规则；评分权重与分档阈值均为本工具自定，非文献标准",
+      "confidence": "low",
+      "note": ""
+    },
+    {
+      "type": "rule",
+      "ref": "别名 Cha 展开（rules/blocks.yaml smiles_aliases，未标立体化学）",
+      "boundary": "",
+      "confidence": "medium",
+      "note": ""
+    }
+  ]
+}
