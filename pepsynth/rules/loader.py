@@ -11,7 +11,7 @@ import yaml
 
 RULES_DIR = Path(__file__).parent
 
-_FILES = ("sequence_risks", "mechanisms", "strategies", "dimensions")
+_FILES = ("sequence_risks", "mechanisms", "strategies", "dimensions", "blocks")
 
 # YAML 折叠标量（>）会把换行替换成空格，中文句子中间因此多出空格。
 # 只删除「两侧都是中日韩字符或全角标点」的空格，不影响中英混排与化学式。
@@ -59,3 +59,27 @@ def fallback_strategies() -> list[dict[str, Any]]:
 
 def dimensions() -> list[dict[str, Any]]:
     return load("dimensions")["dimensions"]
+
+
+def validate_cross_links() -> None:
+    """机理↔规则↔维度的交叉引用必须闭合，防止 YAML 交叉表悄悄脱节。"""
+    rule_ids = {r["id"] for r in risk_rules()}
+    dim_keys = {d["key"] for d in dimensions()}
+    mech_lib = mechanisms()
+    problems: list[str] = []
+    for rule in risk_rules():
+        for key in rule.get("mechanism_keys", []):
+            if key not in mech_lib:
+                problems.append(f"{rule['id']} 引用了不存在的机理 {key}")
+    for key, mech in mech_lib.items():
+        related = mech.get("related_risks") or []
+        if not related:
+            problems.append(f"机理 {key} 未登记 related_risks（机理将不可达）")
+        for rid in related:
+            if rid not in rule_ids:
+                problems.append(f"机理 {key} 的 related_risks 引用了不存在的规则 {rid}")
+        for dkey in mech.get("related_dimensions") or []:
+            if dkey not in dim_keys:
+                problems.append(f"机理 {key} 的 related_dimensions 引用了不存在的维度 {dkey}")
+    if problems:
+        raise RuntimeError("机理交叉关联校验失败：" + "；".join(problems))

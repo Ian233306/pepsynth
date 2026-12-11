@@ -13,7 +13,7 @@ from typing import Any, Callable
 from .evidence import from_dict
 from .models import AnalysisContext, Level, RiskItem, SequenceProfile
 from .parsing import alias_entries
-from .rules.loader import risk_rules
+from .rules.loader import risk_rules, validate_cross_links
 
 
 @dataclass
@@ -163,6 +163,7 @@ def validate_rules() -> None:
     orphan = set(DETECTORS) - declared
     if orphan:
         raise RuntimeError(f"存在未在规则库中使用的 detector：{sorted(orphan)}")
+    validate_cross_links()
 
 
 LEVEL_ORDER = {Level.HIGH: 0, Level.MEDIUM: 1, Level.LOW: 2, Level.UNKNOWN: 3}

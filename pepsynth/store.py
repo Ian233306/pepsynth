@@ -24,11 +24,13 @@ MANUAL_TEMPLATE = """# 人工填写层：实测数据、文献先例、内部工
 version: 1
 
 entries:
-  # target: dimension | risk | profile
+  # target: dimension | risk | mechanism | profile
   #   dimension → key 填维度 key（见 rules/dimensions.yaml）
   #   risk      → key 填风险编号（如 RSK-SID-01）
+  #   mechanism → key 填机理 key（见 rules/mechanisms.yaml）
   #   profile   → key 填字段名（如 net_charge）
   # sequence 填裸序列或 ProForma 字符串；填 "*" 表示对所有序列生效。
+  # 也可用 `python -m pepsynth annotate ...` 追加条目（自动留痕）。
   - sequence: "*"
     target: dimension
     key: analysis_release
@@ -84,6 +86,93 @@ def init_manual(path: Path) -> bool:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(MANUAL_TEMPLATE, encoding="utf-8")
     return True
+
+
+def append_manual_entry(path: Path, entry: dict) -> None:
+    """向 manual.yaml 追加一条记录；保留既有内容与注释，不覆盖历史。"""
+    path = Path(path)
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+        try:
+            data = yaml.safe_load(text) or {}
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{path} 不是合法 YAML，拒绝追加：{exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"{path} 顶层不是映射结构，拒绝追加")
+    else:
+        text = MANUAL_TEMPLATE.split("entries:")[0].rstrip() + "\n"
+        data = {}
+    if "entries" not in data:
+        text = text.rstrip() + "\n\nentries:\n"
+    block = yaml.safe_dump([entry], allow_unicode=True, sort_keys=False)
+    indented = "\n".join("  " + line for line in block.splitlines())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text.rstrip() + "\n" + indented + "\n", encoding="utf-8")
+
+
+class BlockStore:
+    """砌块规划结果：与报告同规则——新版本落新文件，不覆盖历史。"""
+
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.blocks_dir = self.root / "blocks"
+        self.index_path = self.blocks_dir / INDEX_FILENAME
+
+    def _read_index(self) -> dict:
+        if not self.index_path.exists():
+            return {}
+        return json.loads(self.index_path.read_text(encoding="utf-8"))
+
+    def latest_version(self, slug: str) -> int:
+        entry = self._read_index().get(slug)
+        return int(entry.get("latest", 0)) if entry else 0
+
+    def last_json_path(self, slug: str) -> str | None:
+        entry = self._read_index().get(slug)
+        if not entry:
+            return None
+        versions = entry.get("versions") or []
+        return versions[-1]["json"] if versions else None
+
+    def save(self, report) -> tuple[Path, Path]:
+        target_dir = self.blocks_dir / report.slug
+        target_dir.mkdir(parents=True, exist_ok=True)
+        stem = f"v{report.version}"
+        json_path = target_dir / f"{stem}.json"
+        md_path = target_dir / f"{stem}.md"
+
+        from .blocks import render_block_json, render_block_markdown
+
+        json_path.write_text(
+            json.dumps(render_block_json(report), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        md_path.write_text(render_block_markdown(report) + "\n", encoding="utf-8")
+
+        index = self._read_index()
+        entry = index.setdefault(
+            report.slug,
+            {"smiles": report.smiles, "versions": [], "latest": 0},
+        )
+        entry["smiles"] = report.smiles
+        entry["versions"].append(
+            {
+                "version": report.version,
+                "generated_at": report.generated_at,
+                "rules_version": report.rules_version,
+                "supersedes": report.supersedes,
+                "json": str(json_path.relative_to(self.blocks_dir)).replace("\\", "/"),
+                "md": str(md_path.relative_to(self.blocks_dir)).replace("\\", "/"),
+                "score": report.score,
+                "level": report.level.value,
+            }
+        )
+        entry["latest"] = report.version
+        self.index_path.parent.mkdir(parents=True, exist_ok=True)
+        self.index_path.write_text(
+            json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        return json_path, md_path
 
 
 class ReportStore:

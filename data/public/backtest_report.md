@@ -1,10 +1,10 @@
 # 公开数据回测报告
 
 - 工具版本：`0.1.0`
-- 规则库版本：`sequence_risks@2026-12-10.2 / mechanisms@2026-12-10.2 / strategies@2026-12-10.1 / dimensions@2026-12-10.1`
+- 规则库版本：`sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1`
 - 数据源：UniProt reviewed，长度 2–60（`tools/fetch_uniprot_peptides.py`）
 - 输入行数：18246（去重后 13893 条序列）
-- 耗时：19.2 s（1.05 ms/条）
+- 耗时：21.1 s（1.15 ms/条）
 
 ## 1. 鲁棒性
 
@@ -38,7 +38,7 @@
 - N 端形式：{'free': 17596}
 - C 端形式：{'acid': 17596}
 - 有「净电荷未计入项」的序列：0
-- 每条序列待验证项数：最小 28 / 中位 38.0 / 最大 51
+- 每条序列待验证项数：最小 30 / 中位 41.0 / 最大 55
 
 ## 4. 风险规则触发频率
 
@@ -54,6 +54,7 @@
 | RSK-SID-04 | 1081 | 6.1% |
 | RSK-SID-05 | 447 | 2.5% |
 | RSK-SID-06 | 298 | 1.7% |
+| RSK-SID-07 | 16464 | 93.6% |
 | RSK-OXI-01 | 12914 | 73.4% |
 | RSK-OXI-02 | 5325 | 30.3% |
 | RSK-OXI-03 | 6756 | 38.4% |
@@ -94,7 +95,7 @@
 | aggregation | 8583 | 7889 | 1124 | 0 |
 | protection | 0 | 0 | 0 | 17596 |
 | coupling | 0 | 13569 | 4027 | 0 |
-| side_reactions | 1352 | 14818 | 1412 | 14 |
+| side_reactions | 1352 | 14818 | 1420 | 6 |
 | resin_solvent | 0 | 0 | 0 | 17596 |
 | fragmentation | 8583 | 0 | 9013 | 0 |
 | modification | 0 | 0 | 17596 | 0 |
@@ -104,6 +105,6 @@
 
 ## 7. 机理引用
 
-- 已收录机理被引用次数：{'oxidation': 15365, 'arg_sulfonyl_transfer': 13908, 'aspartimide': 6141, 'racemization': 11428, 'diketopiperazine': 1081, 'pyroglutamate': 745}
+- 已收录机理被引用次数：{'oxidation': 15365, 'arg_sulfonyl_transfer': 13908, 'aspartimide': 6141, 'acyl_migration': 16464, 'racemization': 11428, 'diketopiperazine': 1081, 'pyroglutamate': 745}
 - 未收录机理（进入人工队列）：无
-- 库中从未被引用的机理：['acyl_migration']
+- 库中从未被引用的机理：无

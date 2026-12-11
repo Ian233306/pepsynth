@@ -138,6 +138,9 @@ class MechanismRef:
     references_verified: bool = False
     verification_note: str = ""
     triggered_by: list[str] = field(default_factory=list)
+    related_risks: list[str] = field(default_factory=list)
+    related_dimensions: list[str] = field(default_factory=list)
+    manual_notes: list[str] = field(default_factory=list)
 
 
 # --------------------------------------------------------------------------
@@ -249,6 +252,30 @@ class AnalysisContext:
 
 
 # --------------------------------------------------------------------------
+# 性质预测（P1）
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class PropertyItem:
+    key: str
+    label: str
+    value: str
+    status: str  # 本地启发式 / 外部模型 / 未接入
+    applicability: str = ""
+    note: str = ""
+    evidence: list[Evidence] = field(default_factory=list)
+
+
+@dataclass
+class PropertySection:
+    items: list[PropertyItem] = field(default_factory=list)
+    external_model: str = ""
+    gaps: list[str] = field(default_factory=list)
+    source_note: str = ""
+
+
+# --------------------------------------------------------------------------
 # 报告
 # --------------------------------------------------------------------------
 
@@ -268,6 +295,7 @@ class Report:
     dimensions: list[DimensionResult]
     mechanisms: list[MechanismRef]
     manual_entries: list[ManualEntry] = field(default_factory=list)
+    properties: PropertySection = field(default_factory=PropertySection)
 
     def counts(self) -> dict[str, int]:
         return {
@@ -283,6 +311,7 @@ class Report:
         n += sum(len(r.to_verify) for r in self.risks)
         n += sum(len(d.to_verify) for d in self.dimensions)
         n += sum(len(s.to_verify) for s in self.strategies)
+        n += len(self.properties.gaps)
         return n
 
     def to_dict(self) -> dict:

@@ -13,3 +13,7 @@ out/
 data/public/uniprot_peptides.tsv
 data/public/pubchem_cache.json
 data/public/backtest_rows.csv
+
+# AiZynthFinder 独立环境与权重（本地生成，不入库）
+.aizynth/
+.aizynth_data/

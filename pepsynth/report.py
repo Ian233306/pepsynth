@@ -185,6 +185,13 @@ def render_markdown(report: Report) -> str:
         out.append(f"### {m.key} · {m.name} · {m.status}")
         out.append("")
         out.append(f"- 触发来源：{'、'.join(m.triggered_by) or '（无）'}")
+        if m.related_risks:
+            out.append(f"- 关联风险规则：{'、'.join(m.related_risks)}")
+        if m.related_dimensions:
+            out.append(f"- 关联维度：{'、'.join(m.related_dimensions)}")
+        if m.manual_notes:
+            out.append("- 人工标注（见第 7 节痕迹）：")
+            out.extend(_bullets(m.manual_notes, "  "))
         if m.status == "未收录":
             out.append("- 机理未收录：需要人工标注，本工具不自动生成机理描述或电子流箭头。")
             out.append("")
@@ -202,8 +209,31 @@ def render_markdown(report: Report) -> str:
             out.append("- 来源文献：待补（进入人工标注队列）")
         out.append("")
 
-    # 6 人工填写
-    out.append("## 6. 人工填写记录")
+    # 6 性质预测（适用域）
+    out.append("## 6. 性质预测（适用域）")
+    out.append("")
+    if report.properties.external_model:
+        out.append(f"外部模型：{report.properties.external_model}")
+        out.append("")
+    out.append("| 性质 | 结果 | 状态 | 适用域/边界 |")
+    out.append("| --- | --- | --- | --- |")
+    for item in report.properties.items:
+        note = f"（{item.note}）" if item.note else ""
+        value = f"{item.value}{note}".replace("|", "\\|")
+        applicability = item.applicability.replace("|", "\\|")
+        out.append(f"| {item.label} | {value} | {item.status} | {applicability} |")
+    out.append("")
+    if report.properties.gaps:
+        out.append("**未接入/待补数据**")
+        out.append("")
+        out.extend(_bullets(report.properties.gaps))
+        out.append("")
+    if report.properties.source_note:
+        out.append(f"> {report.properties.source_note}")
+        out.append("")
+
+    # 7 人工填写
+    out.append("## 7. 人工填写记录")
     out.append("")
     if not report.manual_entries:
         out.append("本次分析未合入人工填写内容。")
@@ -217,9 +247,9 @@ def render_markdown(report: Report) -> str:
             )
         out.append("")
 
-    # 7 汇总
+    # 8 汇总
     counts = report.counts()
-    out.append("## 7. 汇总")
+    out.append("## 8. 汇总")
     out.append("")
     out.append(f"- 风险项：{counts['risk_count']}")
     out.append(f"- 策略候选：{counts['strategy_count']}")

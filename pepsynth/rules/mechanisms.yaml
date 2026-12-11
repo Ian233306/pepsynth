@@ -1,8 +1,10 @@
-version: "2026-12-10.2"
+version: "2026-12-10.3"
 
 # 特征副反应机理库（首批 7 类）。
 # P0 只提供文本机理 + 抑制策略 + 文献出处，**不生成电子流箭头**；
 # 未收录的机理在报告中显式标注「未收录」并进入人工标注队列。
+# related_risks / related_dimensions 为双向关联：每条机理给出可能触发它的
+# 规则编号与最相关维度；加载时校验引用是否存在，防止交叉表脱节。
 #
 # references_verified=true 表示每条文献的标题/作者/年份/期刊/DOI 已逐条核对
 # （Crossref，2026-12-10）。标注「PMID 未核实」的条目，其 PubMed 记录未确认，
@@ -30,6 +32,8 @@ mechanisms:
       - "Lauer JL et al. (1995) Sequence dependence of aspartimide formation during 9-fluorenylmethoxycarbonyl solid-phase peptide synthesis. Letters in Peptide Science. DOI:10.1007/bf00117955; PMID 未核实（该刊该卷未被 PubMed 收录）—— 支撑 -Asp-Xaa- 的序列依赖性（Asp-Gly/Asp-Ser 等易感基序）"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；两条 1995 年 Letters in Peptide Science / Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    related_risks: [RSK-SID-01, RSK-SID-02, RSK-SID-03]
+    related_dimensions: [side_reactions, coupling, cleavage_purification]
 
   - key: diketopiperazine
     name: 二酮哌嗪（DKP）
@@ -52,6 +56,8 @@ mechanisms:
       - "Pedroso E et al. (1986) Diketopiperazine formation in solid phase peptide synthesis using p-alkoxybenzyl ester resins and Fmoc-amino acids. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)84089-7; PMID 未核实（该刊该卷未被 PubMed 收录）—— 覆盖二肽树脂/苄酯型 linker 上二肽成环的经典情形"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1986 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    related_risks: [RSK-SID-04, RSK-NNA-03]
+    related_dimensions: [side_reactions, coupling]
 
   - key: pyroglutamate
     name: 焦谷氨酸（Pyroglutamate）
@@ -72,6 +78,8 @@ mechanisms:
       - "D'Hondt M et al. (2014) Related impurities in peptide medicines. J. Pharm. Biomed. Anal. DOI:10.1016/j.jpba.2014.06.012; PMID:25044089 —— 综述，把 pyroglutamate、DKP、succinimide（aspartimide）与 β-消除并列为典型多肽杂质，并覆盖 Fmoc 脱除导致的消旋与侧链氧化"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1987 年 Int. J. Peptide Protein Res. 文献无 PubMed 记录，PMID 未核实"
+    related_risks: [RSK-SID-05, RSK-SID-06]
+    related_dimensions: [side_reactions, cleavage_purification]
 
   - key: racemization
     name: 偶联活化与消旋
@@ -94,6 +102,8 @@ mechanisms:
       - "Palasek SA et al. (2007) Limiting racemization and aspartimide formation in microwave-enhanced Fmoc solid phase peptide synthesis. J. Peptide Sci. DOI:10.1002/psc.804; PMID:17121420 —— 同时覆盖消旋与 aspartimide 两类副反应"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Kaiser 1996 与 Yang 2022 两条无确认的 PubMed 记录，PMID 未核实"
+    related_risks: [RSK-RAC-01, RSK-RAC-02]
+    related_dimensions: [coupling, analysis_release]
 
   - key: oxidation
     name: 氧化与二聚
@@ -116,6 +126,8 @@ mechanisms:
       - "Yang Y (2016) Peptide Oxidation/Reduction Side Reactions. Side Reactions in Peptide Synthesis (Elsevier), pp. 217–233. DOI:10.1016/b978-0-12-801009-9.00009-4; PMID 不适用（专著章节）—— 系统覆盖 Met/Trp/Cys 氧化还原副反应"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Yang 2016 为 Elsevier 专著章节，无 PMID"
+    related_risks: [RSK-OXI-01, RSK-OXI-02, RSK-OXI-03]
+    related_dimensions: [side_reactions, cleavage_purification]
 
   - key: arg_sulfonyl_transfer
     name: Arg 磺酰基转移
@@ -137,6 +149,8 @@ mechanisms:
       - "Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)61487-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    related_risks: [RSK-ARG-01]
+    related_dimensions: [side_reactions, cleavage_purification]
 
   - key: acyl_migration
     name: N→O 酰基迁移与 O-酰化
@@ -157,3 +171,5 @@ mechanisms:
       - "Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x; PMID:1802865 —— 直接对应 Ser/Thr 侧链羟基未保护时的 O-酰化副反应风险"
     references_verified: true
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）"
+    related_risks: [RSK-SID-07]
+    related_dimensions: [side_reactions, coupling]

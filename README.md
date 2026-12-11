@@ -24,6 +24,10 @@ python -m pepsynth analyze "[Biotin]-DEVD-[Amidated]" --label biotin
 python -m pepsynth parse "DEVD"          # 只看序列档案（JSON）
 python -m pepsynth rules                 # 规则库版本与条目数
 python -m pepsynth manual-init           # 在 out/ 下生成人工填写模板
+python -m pepsynth annotate --target mechanism --key aspartimide \
+    --field 补充抑制策略 --value "待验证：降低哌啶浓度" --author Ian
+python -m pepsynth block Aib             # 非天然氨基酸砌块规划（SMILES 或别名）
+python -m pepsynth analyze "DEVD" --predictions preds.json   # 合入外部模型输出
 ```
 
 每次分析写一个新版本，不覆盖历史：
@@ -81,11 +85,12 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 ## 输出内容
 
 1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。
-2. **序列风险清单**（24 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
+2. **序列风险清单**（25 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、Ser/Thr O-酰化与酰基迁移、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
 3. **合成策略候选**（2–5 条）：Fmoc/Boc-SPPS、树脂与 linker、保护基策略、片段化与偶联计划；长度 ≥40 残基时强制包含片段缩合或 NCL 方案。
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
-5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。**只有文本机理、路径与抑制策略，不生成电子流箭头**；未收录的机理显式标「未收录」并进入人工标注队列。
-6. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹。
+5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。**只有文本机理、路径与抑制策略，不生成电子流箭头**；未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
+6. **性质预测（适用域）**：本地透明启发式（溶解度倾向、不稳定指数）+ 外部模型输出合并（`--predictions`，如 PeptiVerse）；毒性/膜通透性未接入模型时一律「未知—待验证」，不生成猜测值。
+7. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹；用 `annotate` 子命令追加，支持 `dimension / risk / mechanism / profile` 四类目标。
 
 ## 来源标识
 
@@ -96,7 +101,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 | `calc` 计算 | 确定性计算（分子量、电荷、窗口均值） |
 | `rule` 规则 | 本工具自建规则（`pepsynth/rules/*.yaml`） |
 | `external_heuristic` 外部启发式 | Peptalyzer、Pangu 等公开但未经验证的启发式 |
-| `model` 模型 | 预测模型（当前未接入） |
+| `model` 模型 | 预测模型（PeptiVerse 类外部模型经 `--predictions` 合入；未接入时显式标注） |
 | `literature` 文献 | 已核对 DOI 的文献 |
 | `manual` 人工填写 | 来自 `manual.yaml` |
 
@@ -115,10 +120,12 @@ pepsynth/
   difficulty.py   Pangu 公开权重的难度分级
   pipeline.py     流程编排
   report.py       Markdown + JSON 渲染
-  store.py        版本化落盘、索引、人工填写层
+  store.py        版本化落盘、索引、人工填写层、砌块结果存储
+  properties.py   性质预测层（本地启发式 + 外部模型输出合并）
+  blocks.py       非天然氨基酸砌块规划（RDKit 识别 + 保护基策略 + 评分 + AiZynthFinder 适配）
   cli.py          命令行
-  rules/          sequence_risks / mechanisms / strategies / dimensions（YAML）
-tests/            217 个用例
+  rules/          sequence_risks / mechanisms / strategies / dimensions / blocks（YAML）
+tests/            244 个用例
 tools/            公开数据回测与结构校验脚本
 data/public/      公开数据清单与回测结果
 ```
@@ -133,10 +140,68 @@ python tools/backtest_public.py               # 规模回测 + 分子量交叉�
 python tools/verify_public_structures.py      # 公开药物肽的结构级校验（PubChem）
 ```
 
-- `backtest_public.py`：跑完整流程，统计解析失败率与崩溃率；把自算的平均分子量与 UniProt 独立标注的整数质量比对；统计 24 条规则的触发频率，找从未触发的规则。
+- `backtest_public.py`：跑完整流程，统计解析失败率与崩溃率；把自算的平均分子量与 UniProt 独立标注的整数质量比对；统计 25 条规则的触发频率，找从未触发的规则。
 - `verify_public_structures.py`：读 `data/public/peptide_drugs.yaml`，用 PubChem 的分子式反算单同位素质量，逐元素比对组成，覆盖带 C 端酰胺、二硫键、D-构型、非天然残基的路径。
 
 结果写入 `data/public/backtest_report.md` 与 `data/public/structures_report.md`。
+
+## 非天然氨基酸砌块规划（P1）
+
+```bash
+pip install -e ".[blocks]"          # 安装 RDKit
+python -m pepsynth block Aib        # 别名；也接受 SMILES
+python -m pepsynth block "NCCCC(N)C(=O)O" --name orn
+```
+
+流程（NNAA-Synth 式中可离线确定的部分）：
+
+1. **结构识别**（RDKit，确定性）：主链类型（N–Cα–C(=O)O 邻接）、N-甲基化、α,α-二取代、非 α-氨基酸、手性中心（已标/未标）、侧链官能团（SMARTS + 芳香环系判定）。
+2. **保护基策略**：Fmoc/tBu-SPPS 兼容映射（如侧链氨基→Boc/Alloc、胍基→Pbf、巯基→Trt、羟基→tBu），带备选与注意事项。
+3. **SPPS 兼容性评分**：按 `rules/blocks.yaml` 的权重逐项计分（权重与分档阈值为本工具自定），每条扣分项附说明。
+4. **逆合成路线**：AiZynthFinder 适配器。**未接入时显式标注「未接入—待验证」，不生成猜测路线**。
+
+AiZynthFinder 独立环境（要求 Python <3.13，装在项目内可随时删除）：
+
+```bash
+conda create --prefix ./.aizynth -y -c conda-forge python=3.12
+./.aizynth/python.exe -m pip install aizynthfinder
+./.aizynth/Scripts/download_public_data.exe ./.aizynth_data   # Zenodo/figshare 公共权重与 stock，约 500 MB
+# download_public_data 会写出 config.yml，然后：
+export PEPSYNTH_AIZYNTHCLI=...</path/to>/aizynthcli
+export PEPSYNTH_AIZYNTH_CONFIG=...</path/to>/config.yml
+```
+
+本机备注（Windows + Defender 环境实测，2026-12-10）：
+
+- pip 安装大包时可能因实时扫描瞬时锁文件报 `WinError 32`，重试或拆成单包安装即可（已装部分会保留，逐次推进）。
+- pandas 先于 onnxruntime 加载时 `onnxruntime_pybind11_state.dll` 初始化失败（与两包版本无关，静态 TLS/DLL 冲突）。已在 `./.aizynth/Lib/site-packages/sitecustomize.py` 中预加载 onnxruntime 规避；该环境整体在 `.gitignore` 内，不入库。
+- **ONNX Runtime 在 Windows 上打不开含中文的路径**（`system error number 1/13`，已实测）。权重与 stock 需放在纯 ASCII 路径，本机用 `D:\aizynth_data\`（2026-12-11 已下载齐：uspto_model 91.5MB + filter 16.8MB + templates 3.3MB + zinc_stock 633MB，合计约 774MB；config.yml 同目录）。Cha 实测约 35 s 返回 6 条路线，路线结构与得分原样存到 `out/blocks/<slug>/aizynth_raw.json`，报告只做事实统计（路线数、反应步数、stock 命中数），不做质量结论。
+- Zenodo 老式 `record` 链接会 301 到 `records`；API 端点 `https://zenodo.org/api/records/<id>/files/<name>/content` 可直连。国内直连 Zenodo 约 10–20 KB/s，需断点续传；figshare 拒绝 HEAD/Range 请求，普通 GET 正常。
+
+未设置上述环境变量时，报告只写「未接入」与原因；工具不会虚构路线或评分。
+
+## 性质预测接入（P1）
+
+`analyze --predictions preds.json` 合入外部模型输出（如 PeptiVerse，Nat Commun 2026，ESM-2/ChemBERTa + 轻量预测器）。最小契约：
+
+```json
+{
+  "model": "PeptiVerse (Nat Commun 2026)",
+  "generated_at": "2026-12-10",
+  "predictions": {
+    "solubility": {"value": 0.83, "unit": "probability", "note": "可选"},
+    "permeability": {"value": "低"},
+    "toxicity": {"value": 0.12, "unit": "probability"}
+  }
+}
+```
+
+合入规则：
+
+- 外部条目以 `model` 来源标注，边界写明「未经本工具验证；适用域以模型文档为准」；
+- 与本地启发式同键时，外部模型输出覆盖本地条目；
+- 未提供外部输出的模型依赖项（毒性、膜通透性等）一律「未知—待验证」，不生成猜测值；
+- 本工具不代替模型推理（PeptiVerse 需自备权重与运行环境；HuggingFace 主站当前不可达，可用 hf-mirror 镜像）。
 
 ## 为什么不直接用 peptacular 的性质计算
 
@@ -150,7 +215,9 @@ python -m pytest -q
 
 ## 已知边界
 
-- 机理库只覆盖 7 类，且**不含电子流箭头**；文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
+- 机理库只覆盖 7 类，且**不含电子流箭头**；文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。需求文档中「电子流箭头」与「不得自动生成箭头」两处要求互相矛盾，当前按保守口径执行（纯文本 + 人工标注入口）。
+- 砌块规划的保护基映射与评分为启发式；逆合成路线需外部 AiZynthFinder 环境（Python <3.13 + Zenodo 权重），未接入时显式标注；商业可及性始终留给人工。
+- 性质预测中，毒性/膜通透性等模型依赖项在未接入外部模型时一律「未知—待验证」；本地启发式阈值自定，相关性未验证。
 - 净电荷用标准 pKa，未计非天然残基侧链与词表外的修饰——这些都会进 `净电荷未计入项`。
 - 环化上下文不参与任何计算，成环后的分子量、电荷、二硫键配对一律留给人。
 - 投料量估算只在同时提供目标产量、树脂载量、过量倍数时才计算，否则拒绝估算。

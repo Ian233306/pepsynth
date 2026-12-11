@@ -1,0 +1,207 @@
+version: "2026-12-11.1"
+
+# 非天然氨基酸砌块规划（NNAA-Synth 式流程中可离线确定的部分）：
+#   SMARTS 官能团识别 → Fmoc/tBu-SPPS 兼容的保护基策略 → SPPS 兼容性评分。
+# 评分权重为本工具自定（启发式），报告中如实标注。
+# 逆合成路线搜索依赖 AiZynthFinder（要求 Python <3.13 独立环境 + Zenodo 权重），
+# 未接入时报告中显式标注「未接入—待验证」，不生成猜测路线。
+
+# 常用非天然残基别名 → SMILES（未标立体化学；实际砌块须确认 L/D/非手性）
+smiles_aliases:
+  Aib: "CC(C)(N)C(=O)O"
+  Abu: "CCC(N)C(=O)O"
+  Nva: "CCCC(N)C(=O)O"
+  Nle: "CCCCC(N)C(=O)O"
+  Tle: "CC(C)(C)C(N)C(=O)O"
+  Sar: "CNCC(=O)O"
+  "β-Ala": "NCCC(=O)O"
+  beta-Ala: "NCCC(=O)O"
+  Orn: "NCCCC(N)C(=O)O"
+  Dab: "NCCC(N)C(=O)O"
+  Dap: "NCC(N)C(=O)O"
+  Cha: "C1CCC(CC1)C(N)C(=O)O"
+  Nal: "NC(Cc1ccc2ccccc2c1)C(=O)O"
+  Bpa: "O=C(c1ccccc1)c1ccc(CC(N)C(=O)O)cc1"
+  Pip: "O=C(O)C1CCCCN1"
+  Tic: "O=C(O)C1Cc2ccccc2CN1"
+  Hyp: "OC1CC(NC1)C(=O)O"
+  "5-Ava": "NCCCCC(=O)O"
+  Ahx: "NCCCCCC(=O)O"
+
+# 侧链官能团识别。匹配原子必须落在侧链原子集合内才算命中（排除主链 N 与羧基）。
+functional_groups:
+  - key: primary_amine
+    name: 伯胺（侧链）
+    smarts: "[NX3;H2;!$(N-C=O)]"
+    spps_weight: 1
+    note: 侧链游离氨基需正交保护
+    protection:
+      recommended: "Boc（如 Fmoc-Lys(Boc)-OH）"
+      alternatives: ["Alloc（Pd 脱除）", "Dde（肼解）", "Mtt（弱酸）"]
+      notes:
+        - Boc 与 Fmoc 正交，TFA 裂解时同步脱除
+        - 需在树脂上保留游离侧链氨基时，改用 Alloc/Dde 等正交保护
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: guanidine
+    name: 胍基（侧链）
+    smarts: "[NX3;!$(N-C=O)][CX3](=[NX2,NX3+])[NX3]"
+    spps_weight: 1
+    note: 胍基碱性最强，保护基脱除条件需评估磺酰基转移
+    protection:
+      recommended: "Pbf（如 Fmoc-Arg(Pbf)-OH）"
+      alternatives: ["Pmc"]
+      notes:
+        - Pbf/Pmc 在 TFA 中脱除；存在向 Trp 等亲核位点转移的文献报道（见机理 arg_sulfonyl_transfer）
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: imidazole
+    name: 咪唑环（侧链）
+    detector: imidazole_ring   # 不稠合芳香五元环且含 2 个 N
+    spps_weight: 1
+    note: 咪唑可催化偶联消旋；保护基选择影响消旋程度
+    protection:
+      recommended: "Trt（如 Fmoc-His(Trt)-OH）"
+      alternatives: ["Boc", "Tos"]
+      notes:
+        - 消旋风险见机理 racemization；低温、短时活化与低消旋偶联体系并用
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: indole
+    name: 吲哚环（侧链）
+    detector: indole_ring     # 与六元芳环稠合的五元芳环中的 N
+    spps_weight: 1
+    note: 吲哚易氧化，也易在酸中受亲电进攻
+    protection:
+      recommended: "Boc（如 Fmoc-Trp(Boc)-OH）"
+      alternatives: ["无（不保护，与抗氧化裂解条件联用）"]
+      notes:
+        - 氧化与 Arg 磺酰基转移的靶点见机理 oxidation / arg_sulfonyl_transfer
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: thiol
+    name: 巯基（侧链）
+    smarts: "[SX2H]"
+    spps_weight: 1
+    note: 游离巯基易氧化二聚；保留/脱除保护决定最终形式
+    protection:
+      recommended: "Trt（如 Fmoc-Cys(Trt)-OH）"
+      alternatives: ["Acm（碘氧化脱除）", "StBu", "游离（需抗氧化条件）"]
+      notes:
+        - 多 Cys 序列的二硫键配对不由本工具推断
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: sidechain_carboxyl
+    name: 羧基（侧链）
+    smarts: "[CX3](=O)[OX2H1,OX1-]"
+    spps_weight: 1
+    note: 侧链羧基需酯保护，避免与主链活化竞争
+    protection:
+      recommended: "OtBu（如 Fmoc-Asp(OtBu)-OH / Fmoc-Glu(OtBu)-OH）"
+      alternatives: ["OAll（Pd 脱除）", "OBzl"]
+      notes:
+        - Asp 位点另有 aspartimide 风险，见机理 aspartimide
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: sidechain_amide
+    name: 酰胺（侧链）
+    smarts: "[CX3](=O)[NX3;H2,H1]"
+    spps_weight: 0
+    note: 侧链酰胺通常不保护
+    protection:
+      recommended: "不保护（Asn/Gln 侧链酰胺直接使用）"
+      alternatives: []
+      notes:
+        - 脱水成腈与 Aspartimide 类副反应按机理库条目处理
+      basis: "Fmoc/tBu-SPPS 常规保护规则（本工具自建规则，启发式）"
+
+  - key: hydroxyl
+    name: 羟基（脂肪族，侧链）
+    smarts: "[OX2H][CX4;!$(C=O)]"
+    spps_weight: 0
+    note: 脂肪族羟基常规保护
+    protection:
+      recommended: "tBu（如 Fmoc-Ser(tBu)-OH / Fmoc-Thr(tBu)-OH）"
+      alternatives: ["Trt", "Bzl"]
+      notes:
+        - 未保护羟基暴露于活化体系时评估 O-酰化/酰基迁移（见机理 acyl_migration）
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: phenol
+    name: 酚羟基（侧链）
+    smarts: "[OX2H]c"
+    spps_weight: 1
+    note: 酚羟基在 TFA 条件下易被亲电取代（如磺酰基、叔丁基阳离子）
+    protection:
+      recommended: "tBu（如 Fmoc-Tyr(tBu)-OH）"
+      alternatives: ["Bzl", "2-Cl-Z"]
+      notes:
+        - 注意清除剂配方以抑制叔丁基化副产物
+      basis: "Fmoc/tBu-SPPS 常规正交保护规则（本工具自建规则，启发式）"
+
+  - key: azide
+    name: 叠氮基
+    # RDKit 解析 R-N=[N+]=[N-] 时末端 N 为中性 X2，故用 [NX1-,NX2-]=[NX2+]=[NX2]
+    smarts: "[NX1-,NX2-]=[NX2+]=[NX2]"
+    spps_weight: 1
+    note: 叠氮对强酸与还原剂敏感，裂解与纯化条件需评估
+    protection:
+      recommended: "一般无需保护（砌块自带）"
+      alternatives: []
+      notes:
+        - 避免与 TFA 长时间加热及 DTT 等还原剂共存
+      basis: "本工具自建规则（启发式，无保护基操作）"
+
+  - key: alkyne
+    name: 炔基
+    smarts: "[CX2]#[CX2]"
+    spps_weight: 1
+    note: 末端炔一般耐受 Fmoc/tBu 循环；注意 Pd 催化步骤（如 Alloc 脱除）的兼容性
+    protection:
+      recommended: "一般无需保护（砌块自带）"
+      alternatives: []
+      notes: []
+      basis: "本工具自建规则（启发式，无保护基操作）"
+
+  - key: halide
+    name: 卤素
+    smarts: "[F,Cl,Br,I]"
+    spps_weight: 1
+    note: 芳基卤素常规耐受；苄基卤素需评估亲核取代与烷基化副反应
+    protection:
+      recommended: "一般无需保护"
+      alternatives: []
+      notes: []
+      basis: "本工具自建规则（启发式，无保护基操作）"
+
+  - key: boronic_acid
+    name: 硼酸
+    smarts: "B([OX2H1])[OX2H1]"
+    spps_weight: 2
+    note: 硼酸与二醇/糖类溶剂体系及某些树脂相互作用，序列后期引入更稳妥
+    protection:
+      recommended: "通常以 MIDA 硼酸酯等前体形式引入"
+      alternatives: ["频哪醇硼酸酯"]
+      notes:
+        - 硼酸与 Fmoc 脱保护条件、清除剂体系的兼容性需实测
+      basis: "本工具自建规则（启发式）"
+
+# 主链特征（代码检测，权重在此配置）
+backbone:
+  n_methylated:
+    label: N-甲基化（仲胺主链）
+    weight: 2
+    note: N-甲基化残基偶联活性低，需强活化（HATU/COMU 等）、延长偶联与提高当量
+  alpha_disubstituted:
+    label: α,α-二取代（如 Aib）
+    weight: 2
+    note: Cα 位阻大，偶联慢；可评估酰氯法或特殊活化条件
+  non_alpha:
+    label: 非 α-氨基酸（β/γ 等）
+    weight: 3
+    note: 无 N–Cα–C(=O)O 邻接，主链几何不同，SPPS 行为必须单独验证
+
+# SPPS 兼容性评分（本工具自定阈值，非厂商/文献标准）
+thresholds:
+  high: 5
+  medium: 2

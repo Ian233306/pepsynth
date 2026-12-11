@@ -1,4 +1,4 @@
-version: "2026-12-10.2"
+version: "2026-12-10.3"
 
 # 序列—风险规则。detector 名称必须能在 scan.DETECTORS 中找到，否则启动即报错。
 # level 为命中时的风险等级；detector 也可以按命中情况覆盖等级。
@@ -252,6 +252,36 @@ rules:
         confidence: low
     to_verify:
       - 焦谷氨酸形式比例
+
+  - id: RSK-SID-07
+    detector: residue_count
+    name: Ser/Thr 位点 O-酰化与酰基迁移
+    category: 特征副反应
+    level: 低
+    params:
+      residues: ST
+      min_count: 1
+    mechanism_keys: [acyl_migration]
+    description: >
+      Ser/Thr 侧链羟基在活化酰基存在时可被 O-酰化形成 O-酰基异肽，中性水相等
+      条件下又可经 O→N 或 N→O 酰基迁移生成位置异构体。常规 Fmoc-SPPS 中羟基由
+      tBu 保护，本条目只提示位点存在；实际风险取决于保护策略与操作条件
+      （如 O-酰基异肽连接、未保护羟基暴露于活化体系）。
+    countermeasures:
+      - 确认 Ser/Thr 侧链保护基（tBu）在位，避免游离羟基接触活化酰基
+      - O-酰基异肽策略时专门评估迁移平衡与位置异构体分离
+      - 控制活化试剂当量、碱性与反应时间
+    evidence:
+      - type: literature
+        ref: "Sohma Y et al. (2013) The Chemical Record. DOI:10.1002/tcr.201200023；Fischer PM et al. (1991) Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x"
+        boundary: 支撑 O-酰基异肽形成与酰基迁移化学及未保护 Thr 的 O-酰化副反应；未给出常规 tBu 保护下的定量发生比例
+      - type: rule
+        ref: RSK-SID-07
+        boundary: 启发式；仅按残基种类提示位点，常规保护策略下发生率低，不代表必然发生
+        confidence: low
+    to_verify:
+      - Ser/Thr 位点 O-酰化/异构体的实测（LC-MS 峰形与位置异构体）
+      - 所选羟基保护策略与偶联条件的兼容性
 
   - id: RSK-OXI-01
     detector: residue_count

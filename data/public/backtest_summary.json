@@ -1,6 +1,6 @@
 {
   "tool_version": "0.1.0",
-  "rules_version": "sequence_risks@2026-12-10.2 / mechanisms@2026-12-10.2 / strategies@2026-12-10.1 / dimensions@2026-12-10.1",
+  "rules_version": "sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-10.1",
   "input_rows": 18246,
   "unique_sequences": 13893,
   "analyzed_ok": 17596,
@@ -11,8 +11,8 @@
     "歧义残基 B/Z/J（工具按设计拒绝猜测）": 25
   },
   "crashes": {},
-  "elapsed_seconds": 19.2,
-  "ms_per_sequence": 1.05,
+  "elapsed_seconds": 21.1,
+  "ms_per_sequence": 1.15,
   "mw_cross_check": {
     "compared": 17596,
     "tolerance_da": 1.0,
@@ -46,6 +46,7 @@
     "RSK-SID-04": 1081,
     "RSK-SID-05": 447,
     "RSK-SID-06": 298,
+    "RSK-SID-07": 16464,
     "RSK-OXI-01": 12914,
     "RSK-OXI-02": 5325,
     "RSK-OXI-03": 6756,
@@ -85,14 +86,13 @@
     "oxidation": 15365,
     "arg_sulfonyl_transfer": 13908,
     "aspartimide": 6141,
+    "acyl_migration": 16464,
     "racemization": 11428,
     "diketopiperazine": 1081,
     "pyroglutamate": 745
   },
   "mechanisms_unrecorded": {},
-  "mechanisms_never_referenced": [
-    "acyl_migration"
-  ],
+  "mechanisms_never_referenced": [],
   "dimension_levels": {
     "synthesizability": {
       "低": 6793,
@@ -114,8 +114,8 @@
     "side_reactions": {
       "中": 14818,
       "高": 1352,
-      "低": 1412,
-      "未知": 14
+      "低": 1420,
+      "未知": 6
     },
     "resin_solvent": {
       "未知": 17596
@@ -139,8 +139,8 @@
     }
   },
   "to_verify": {
-    "min": 28,
-    "median": 38.0,
-    "max": 51
+    "min": 30,
+    "median": 41.0,
+    "max": 55
   }
 }

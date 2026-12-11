@@ -9,6 +9,7 @@ from .dimensions import build_dimensions
 from .models import AnalysisContext, ManualEntry, MechanismRef, Report
 from .parsing import parse_sequence
 from .physchem import build_profile
+from .properties import build_property_section
 from .rules.loader import mechanisms, rules_version
 from .scan import scan
 from .strategy import select
@@ -50,12 +51,14 @@ def resolve_mechanisms(risks) -> list[MechanismRef]:
                 references_verified=bool(entry.get("references_verified", False)),
                 verification_note=str(entry.get("verification_note", "")).strip(),
                 triggered_by=triggers.get(key, []),
+                related_risks=list(entry.get("related_risks", [])),
+                related_dimensions=list(entry.get("related_dimensions", [])),
             )
         )
     return refs
 
 
-def apply_manual(risks, dims, profile, entries: list[ManualEntry]) -> list[ManualEntry]:
+def apply_manual(risks, dims, mech_refs, profile, entries: list[ManualEntry]) -> list[ManualEntry]:
     """合入人工填写内容并留痕；不覆盖既有条目。"""
     applied: list[ManualEntry] = []
     for entry in entries:
@@ -72,6 +75,11 @@ def apply_manual(risks, dims, profile, entries: list[ManualEntry]) -> list[Manua
                     risk.note = prefix + f"人工填写 {entry.field}：{entry.value}"
                     risk.evidence.append(entry.evidence())
                     applied.append(entry)
+        elif entry.target == "mechanism":
+            for ref in mech_refs:
+                if ref.key == entry.key:
+                    ref.manual_notes.append(f"{entry.field}：{entry.value}")
+                    applied.append(entry)
         elif entry.target == "profile":
             profile.notes.append(f"人工填写 {entry.key}.{entry.field}：{entry.value}")
             applied.append(entry)
@@ -85,6 +93,7 @@ def analyze(
     report_version: int = 1,
     supersedes: str | None = None,
     slug: str = "",
+    predictions: dict | None = None,
 ) -> Report:
     parsed = parse_sequence(sequence)
     profile = build_profile(parsed, ph=ctx.ph, cyclization=ctx.cyclization)
@@ -92,7 +101,8 @@ def analyze(
     strategies = select(profile, ctx)
     dims = build_dimensions(profile, ctx, risks, strategies)
     mech_refs = resolve_mechanisms(risks)
-    applied = apply_manual(risks, dims, profile, manual or [])
+    props = build_property_section(profile, risks, predictions)
+    applied = apply_manual(risks, dims, mech_refs, profile, manual or [])
 
     return Report(
         tool_version=__version__,
@@ -108,4 +118,5 @@ def analyze(
         dimensions=dims,
         mechanisms=mech_refs,
         manual_entries=applied,
+        properties=props,
     )
