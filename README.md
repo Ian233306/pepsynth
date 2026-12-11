@@ -125,7 +125,7 @@ pepsynth/
   blocks.py       非天然氨基酸砌块规划（RDKit 识别 + 保护基策略 + 评分 + AiZynthFinder 适配）
   cli.py          命令行
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks（YAML）
-tests/            244 个用例
+tests/            244 个用例（参数化展开后；109 个测试函数）
 tools/            公开数据回测与结构校验脚本
 data/public/      公开数据清单与回测结果
 ```

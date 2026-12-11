@@ -159,3 +159,40 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 - 机理文献的 DOI 核实来自仓库自身的 `verification_note`（标注 Crossref 2026-12-10 核对），本轮**未独立复核 DOI 真伪**。
 - `data/public/structures_report.md` 仅作存在性核验，未逐条审阅结构校验结果。
 - 上述边界不构成对工具可用性的否定；它们界定了本次审查的证据强度。
+
+---
+
+## 9. 整改复核（2026-12-12）
+
+> 复核对象：本报告第 6 节 P-1 第 5 条、P-0 第 2 条、P-2 第 6/8 条四项整改；复核日期 2026-12-12。
+> 复核方式：注册表读取 + 环境变量状态实测 + 产物核对 + 全量 pytest 重跑。
+
+### 9.1 四项整改逐项结论
+
+| 项 | 整改要求 | 复核结果 | 判定 |
+|---|---|---|---|
+| P-1 第 5 条 | 持久化 `PEPSYNTH_AIZYNTHCLI` / `PEPSYNTH_AIZYNTH_CONFIG` | 已写入用户级环境变量并经注册表 `HKCU\Environment` 读回确认：`CLI=D:\ai项目\多肽合成\.aizynth\Scripts\aizynthcli.exe`、`CONFIG=D:\aizynth_data\config.yml`；两路径均真实存在。实测 `_route_status`：无变量时"未接入"，注入变量后"已运行"（子进程成功调用引擎）。**注意**：新开终端可继承；已在运行中的终端需重开或在新会话中生效。 | ✅ 完成 |
+| P-0 第 2 条 | 重跑 1–2 个代表性案例刷新报告版本 | `out/reports/long45-f5448b/v3.md`（45 残基长肽）与 `aib-demo-fd5e24/v3.md`（含 Aib 非天然残基）frontmatter 均为 `sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / blocks@2026-12-11.1`，`date` 为 2026-12-12T00:12，v1/v2 旧版保留未覆写（`supersedes` 链完整）。风险数由 v2 的 6 项变为 v3 的 7 项，证明为真实重算而非复制。两类代表性场景（长肽／非天然残基）均已覆盖。 | ✅ 完成 |
+| P-2 第 6 条 | 清理 pytest `lastfailed` 残留 | `.pytest_cache/v/cache/` 现仅存 `nodeids`，`lastfailed` 文件已不存在。 | ✅ 完成 |
+| P-2 第 8 条 | README 注明用例数口径 | `README.md:128` 已改为 `tests/  244 个用例（参数化展开后；109 个测试函数）`，与实测一致（静态函数 109 个，参数化后 244 条）。 | ✅ 完成 |
+
+### 9.2 附带澄清（对第 5 节的修正）
+
+第 5 节曾记录"依赖安装受环境安全策略拦截，未能实测 pytest"。本轮复核中，`pip install pyyaml / pytest / numpy` 均执行成功（numpy 首次因下载速率约 28.5 kB/s 耗时约 8 分钟，非策略拦截）；Pillow 仍缺失但未被测试触及。因此该判断予以修正：**依赖可安装，测试已实测，原"建议补做验证"项现已完成**。
+
+### 9.3 全量测试实测结果
+
+```
+环境：Python 3.13.14 + pytest 9.2.0 + PyYAML 6.0.4 + numpy 2.5.5 + rdkit 2026.09.3 + peptacular 5.2.0
+命令：cd D:\ai项目\多肽合成 && python -m pytest -q
+结果：244 passed in 1.89s
+```
+
+首次运行在缺 numpy 时为 `236 passed / 8 failed`，8 项全部集中于 `tests/test_blocks.py`，根因为 `ModuleNotFoundError: No module named 'numpy'`（rdkit 前置依赖缺失），非代码缺陷；补齐 numpy 后全绿。此结果同时反证第 5 节"245 用例节点"缓存口径——实际执行 244 条，README 口径正确。
+
+### 9.4 复核后仍待处理
+
+1. **P-0 第 1 条（git 未提交）**：已由 `a840287 补齐 P1 三项` 提交解决；当前工作区仅 `README.md` 一处未提交（即第 8 条口径改动），建议一并提交收尾。
+2. **P-1 第 1/2/3 条需求决策**（电子流箭头、Ketcher 绘图与内部数据接入、环境变量以外的需求层问题）仍待用户定夺，本轮未涉及。
+3. **环境变量作用域**：注册表已持久化，但复核进程自身未继承（进程级为空）；这是 Windows 环境变量的正常行为——请在新开终端验证 `python -m pepsynth block Aib`，不应再出现"未接入"。
+4. **Pillow 缺失**：rdkit 2026.09.3 声明依赖 Pillow，当前未安装；测试未触及，但若后续启用砌块结构图渲染功能需补装。
