@@ -28,6 +28,7 @@ python -m pepsynth annotate --target mechanism --key aspartimide \
     --field 补充抑制策略 --value "待验证：降低哌啶浓度" --author Ian
 python -m pepsynth block Aib             # 非天然氨基酸砌块规划（SMILES 或别名）
 python -m pepsynth analyze "DEVD" --predictions preds.json   # 合入外部模型输出
+python -m pepsynth analyze "ACDEFGHIK" --peptiverse          # 直接运行本地 PeptiVerse（需配置环境变量）
 ```
 
 每次分析写一个新版本，不覆盖历史：
@@ -122,11 +123,12 @@ pepsynth/
   report.py       Markdown + JSON 渲染
   store.py        版本化落盘、索引、人工填写层、砌块结果存储
   properties.py   性质预测层（本地启发式 + 外部模型输出合并）
+  property_models.py  PeptiVerse 适配器（独立环境子进程调用，可选）
   blocks.py       非天然氨基酸砌块规划（RDKit 识别 + 保护基策略 + 评分 + AiZynthFinder 适配）
   cli.py          命令行
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG，草稿—待人工复核）
-tests/            249 个用例（参数化展开后；114 个测试函数）
+tests/            256 个用例（参数化展开后；121 个测试函数）
 tools/            公开数据回测与结构校验脚本
 data/public/      公开数据清单与回测结果
 ```
@@ -202,7 +204,47 @@ export PEPSYNTH_AIZYNTH_CONFIG=...</path/to>/config.yml
 - 外部条目以 `model` 来源标注，边界写明「未经本工具验证；适用域以模型文档为准」；
 - 与本地启发式同键时，外部模型输出覆盖本地条目；
 - 未提供外部输出的模型依赖项（毒性、膜通透性等）一律「未知—待验证」，不生成猜测值；
-- 本工具不代替模型推理（PeptiVerse 需自备权重与运行环境；HuggingFace 主站当前不可达，可用 hf-mirror 镜像）。
+- 本工具不代替模型推理（`--predictions` 契约保持不变）。
+
+### 本地 PeptiVerse 直连（`--peptiverse`，可选）
+
+`analyze --peptiverse` 通过 `tools/peptiverse_predict.py` 在独立 Python 环境（本机用 `./.peptiverse`，不入库）加载 PeptiVerse 官方 best/basic 权重并推理。只使用官方清单中「无 cuML 依赖」的 6 个模型（Windows 无 cuML SVM/ENET）：
+
+| 性质 | 官方模型 | 类型 | 阈值 |
+| --- | --- | --- | --- |
+| 溶血性 hemolysis | XGB wt | 分类 | 0.2801 |
+| 抗污损 nf | Transformer wt | 分类 | 0.712 |
+| 溶解度 solubility | CNN wt | 分类 | 0.377 |
+| 膜通透性 permeability | XGB wt | 分类 | 0.4301 |
+| 半衰期 halflife | Transformer wt_log | 回归 | — |
+| 毒性 toxicity | CNN chemberta（SMILES） | 分类 | 0.49 |
+
+溶血性与膜通透性的官方 best WT 是 cuML SVM（Windows 不可用），本适配器改用 basic 清单的 XGB 并采用 basic 阈值（0.2801 / 0.4301）；其余四项与 best 清单一致。半衰期使用 `transformer_wt_log`（inference.py 依赖模型名含 `log` 做 `expm1` 反变换）。
+
+配置（环境变量）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `PEPSYNTH_PEPTIVERSE_PYTHON` | 独立环境 python 路径（如 `D:/ai项目/多肽合成/.peptiverse/python.exe`） |
+| `PEPSYNTH_PEPTIVERSE_ROOT` | PeptiVerse 仓库/权重目录（含 `inference.py` 与 `training_classifiers/`；建议纯 ASCII 路径如 `D:/peptiverse`） |
+| `PEPSYNTH_PEPTIVERSE_TIMEOUT` | 超时秒数，默认 1800；首次运行需下载 ESM-2 650M ≈2.5GB，网络慢时建议调大 |
+| `PEPSYNTH_PEPTIVERSE_WRAPPER` | 包装脚本路径，默认仓库内 `tools/peptiverse_predict.py` |
+
+首次准备（仓库子集约 30MB；ESM-2/ChemBERTa 权重在首次推理时另下载）：
+
+```bash
+.peptiverse/python.exe -c "from huggingface_hub import snapshot_download as d; d('ChatterjeeLab/PeptiVerse', local_dir='D:/peptiverse', allow_patterns=['inference.py','tokenizer/**','training_classifiers/hemolysis/xgb_wt/**','training_classifiers/nf/transformer_wt/**','training_classifiers/solubility/cnn_wt/**','training_classifiers/permeability_penetrance/xgb_wt/**','training_classifiers/half_life/transformer_wt_log/**','training_classifiers/toxicity/cnn_chemberta/**'])"
+```
+
+行为与边界：
+
+- 仅接受未修饰的标准 20 种 L-氨基酸序列；含修饰/非天然残基/D-构型/特殊端基时状态为「不适用」，不下发模型；
+- 毒性模型输入是 RDKit 从裸序列生成的 SMILES（未计二硫键与修饰），报告中写明；
+- 分类输出为概率而非定量值（溶解度概率 ≠ mg/mL，半衰期为 log 反变换相对值）；
+- 原始输出存 `out/properties/<slug>/<时间戳>.json` 可追溯；失败只报告状态（未接入/不适用/运行失败），不生成替代数值；
+- 报告中的模型条目一律标注「未经本工具验证」，不构成安全或放行结论；
+- 首次运行自动从 HuggingFace 下载 ESM-2 650M 与 ChemBERTa-77M；直连不可达时可用 `HF_ENDPOINT=https://hf-mirror.com`，模型缓存默认在用户目录，可用 `HF_HOME` 指向空间充足的分区（如 `D:/hf_cache`）。大文件下载中断时 huggingface_hub 保留 `.incomplete` 并支持续传；网络不稳也可用 `curl -C -` 按 Range 续传后补全缓存。下载完成后可设 `HF_HUB_OFFLINE=1` 离线运行。
+
 
 ## 为什么不直接用 peptacular 的性质计算
 

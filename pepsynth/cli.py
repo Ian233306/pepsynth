@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from . import __version__
@@ -16,6 +16,7 @@ from .parsing import ParseError, parse_sequence
 from .physchem import build_profile
 from .pipeline import analyze
 from .properties import load_predictions
+from .property_models import run_peptiverse
 from .report import render_markdown
 from .rules.loader import (
     dimensions,
@@ -135,7 +136,24 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         store.manual_path,
         [sequence, parse_sequence(sequence).stripped],
     )
+    predictions_status = ""
+    if args.peptiverse and args.predictions:
+        print("--peptiverse 与 --predictions 不能同时使用（二选一）", file=sys.stderr)
+        return 2
     predictions = load_predictions(Path(args.predictions)) if args.predictions else None
+    if args.peptiverse:
+        raw_path = (
+            None
+            if args.stdout
+            else store.root / "properties" / slug / f"{datetime.now():%Y%m%dT%H%M%S%f}.json"
+        )
+        predictions, predictions_status = run_peptiverse(sequence, raw_path)
+        if predictions is None:
+            print(f"外部模型：{predictions_status}", file=sys.stderr)
+        else:
+            print(f"外部模型：{predictions_status}")
+            if raw_path is not None:
+                print(f"  原始输出：{raw_path}")
     report = analyze(
         sequence,
         ctx,
@@ -144,6 +162,7 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         supersedes=store.last_report_path(slug),
         slug=slug,
         predictions=predictions,
+        predictions_status=predictions_status,
     )
 
     if args.stdout:
@@ -213,6 +232,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--excess", type=float, default=None, help="每步氨基酸过量倍数")
     p_analyze.add_argument("--predictions", default="",
                            help="外部模型输出 JSON（如 PeptiVerse 结果），合入性质预测一节")
+    p_analyze.add_argument("--peptiverse", action="store_true",
+                           help="运行本地 PeptiVerse 性质模型（需配置 PEPSYNTH_PEPTIVERSE_PYTHON/ROOT）")
     p_analyze.add_argument("--stdout", action="store_true", help="只打印 Markdown，不落盘")
     p_analyze.set_defaults(func=_cmd_analyze)
 

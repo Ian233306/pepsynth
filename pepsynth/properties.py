@@ -157,6 +157,7 @@ def build_property_section(
     profile: SequenceProfile,
     risks,
     external: dict[str, Any] | None = None,
+    external_status: str = "",
 ) -> PropertySection:
     items = [
         _solubility_item(profile),
@@ -172,6 +173,10 @@ def build_property_section(
         for item in ext_items:
             merged[item.key] = item  # 外部模型输出覆盖同键本地条目
         section.items = list(merged.values())
+    if external_status:
+        section.external_model = (
+            (section.external_model + "；") if section.external_model else ""
+        ) + external_status
     section.gaps = [f"{item.label}：{item.value}" for item in section.items if item.status == "未接入"]
     section.source_note = (
         "本地启发式为规则来源；外部模型条目为模型来源（未经本工具验证）；"

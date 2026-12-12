@@ -1,0 +1,7 @@
+Properties,Best_Model_WT,Best_Model_SMILES,Type,Threshold_WT,Threshold_SMILES
+Hemolysis,XGB,-,Classifier,0.2801,-
+Non-Fouling,Transformer,-,Classifier,0.712,-
+Solubility,CNN,-,Classifier,0.377,-
+Permeability (Penetrance),XGB,-,Classifier,0.4301,-
+Halflife,Transformer_wt_log,-,Regression,-,-
+Toxicity,-,CNN (chemberta),Classifier,-,0.49

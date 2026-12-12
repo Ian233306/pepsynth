@@ -101,6 +101,7 @@ def analyze(
     supersedes: str | None = None,
     slug: str = "",
     predictions: dict | None = None,
+    predictions_status: str = "",
 ) -> Report:
     parsed = parse_sequence(sequence)
     profile = build_profile(parsed, ph=ctx.ph, cyclization=ctx.cyclization)
@@ -108,7 +109,7 @@ def analyze(
     strategies = select(profile, ctx)
     dims = build_dimensions(profile, ctx, risks, strategies)
     mech_refs = resolve_mechanisms(risks)
-    props = build_property_section(profile, risks, predictions)
+    props = build_property_section(profile, risks, predictions, predictions_status)
     applied = apply_manual(risks, dims, mech_refs, profile, manual or [])
 
     return Report(
