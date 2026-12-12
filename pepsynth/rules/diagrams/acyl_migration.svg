@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <rect width="760" height="440" fill="#ffffff"/>
+  <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">N→O / O→N 酰基迁移（Ser/Thr）</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图（草稿—待人工复核）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+
+  <!-- 左：N-酰基（天然肽键） -->
+  <text x="150" y="112" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">N-酰基（天然肽键）</text>
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="65" y1="200" x2="100" y2="200"/>
+    <line x1="100" y1="200" x2="100" y2="162"/>
+    <line x1="94" y1="198" x2="94" y2="162"/>
+    <line x1="100" y1="200" x2="140" y2="226"/>
+    <line x1="162" y1="226" x2="200" y2="200"/>
+    <line x1="200" y1="200" x2="200" y2="238"/>
+    <line x1="200" y1="264" x2="200" y2="284"/>
+    <line x1="200" y1="200" x2="248" y2="228"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="58" y="205" text-anchor="end">R</text>
+    <text x="100" y="152" text-anchor="middle">O</text>
+    <text x="152" y="232">NH</text>
+    <text x="200" y="254" text-anchor="middle">CH₂</text>
+    <text x="200" y="302" text-anchor="middle">O–H</text>
+    <text x="258" y="234">R′（肽链）</text>
+  </g>
+  <text x="200" y="190" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
+
+  <!-- N→O 电子流：O 孤对 → 羰基 C；C–N 键 → N -->
+  <path d="M 210 292 Q 172 330 114 212" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="58" y="344" font-size="12" fill="#2563eb">N→O（酸/加热，慢）</text>
+  <path d="M 124 214 Q 134 218 144 223" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 平衡符号 -->
+  <text x="345" y="222" font-size="24" fill="#111827" text-anchor="middle">⇌</text>
+
+  <!-- 右：O-酰基异肽 -->
+  <text x="520" y="112" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">O-酰基异肽（非天然）</text>
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="440" y1="232" x2="420" y2="232"/>
+    <line x1="452" y1="228" x2="490" y2="200"/>
+    <line x1="490" y1="200" x2="490" y2="238"/>
+    <line x1="490" y1="264" x2="490" y2="284"/>
+    <line x1="500" y1="288" x2="548" y2="272"/>
+    <line x1="555" y1="268" x2="555" y2="228"/>
+    <line x1="549" y1="266" x2="549" y2="228"/>
+    <line x1="555" y1="268" x2="598" y2="292"/>
+    <line x1="490" y1="200" x2="536" y2="228"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="432" y="240" text-anchor="middle">NH</text>
+    <text x="490" y="254" text-anchor="middle">CH₂</text>
+    <text x="490" y="302" text-anchor="middle">O</text>
+    <text x="555" y="218" text-anchor="middle">O</text>
+    <text x="608" y="298">R</text>
+    <text x="546" y="234">R′（肽链）</text>
+  </g>
+  <text x="490" y="190" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
+
+  <!-- O→N 电子流：N 孤对 → 羰基 C；C–O 键 → O -->
+  <path d="M 452 226 Q 498 268 542 264" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 526 281 Q 512 286 502 290" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="432" y="352" font-size="12" fill="#2563eb">O→N（中性水相，快）</text>
+
+  <text x="24" y="388" font-size="12" fill="#6b7280">O-酰基异肽经 O→N 迁移快速回归天然肽键（Sohma 等）；N→O 方向需酸/加热，异肽中间体可用于增溶与定向。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-12.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+</svg>

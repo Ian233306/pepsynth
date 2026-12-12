@@ -49,7 +49,26 @@ def _bullets(items: list[str], indent: str = "") -> list[str]:
     return [f"{indent}- {item}" for item in items] if items else [f"{indent}- （无）"]
 
 
-def render_markdown(report: Report) -> str:
+def _diagram_lines(m, asset_path: str | None) -> list[str]:
+    if not m.diagram_file:
+        return ["- 电子流示意图：未提供—待人工提供（本工具不自动生成箭头）"]
+    path = asset_path or f"pepsynth/rules/{m.diagram_file}"
+    status = (
+        f"已人工复核（{m.diagram_reviewed_by or '复核人未记'}，{m.diagram_reviewed_on or '日期未记'}）"
+        if m.diagram_reviewed
+        else "草稿—待人工复核"
+    )
+    caption = m.diagram_caption or f"{m.name} 电子流示意图"
+    lines = [
+        f"- 电子流示意图：静态预置，{status}；非自动生成",
+        f"  ![{caption}]({path})",
+    ]
+    if m.diagram_note:
+        lines.append(f"  - 注：{m.diagram_note}")
+    return lines
+
+
+def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str:
     profile = report.profile
     out: list[str] = [render_frontmatter(report), ""]
     out.append(f"# 多肽合成方案分析 · {profile.proforma}")
@@ -198,6 +217,7 @@ def render_markdown(report: Report) -> str:
             continue
         out.append(f"- 机理：{m.description}")
         out.append(f"- 路径：{m.pathway}")
+        out.extend(_diagram_lines(m, (assets or {}).get(m.key)))
         out.append("- 抑制策略：")
         out.extend(_bullets(m.suppression, "  "))
         if m.references:
@@ -267,5 +287,26 @@ def render_markdown(report: Report) -> str:
     return "\n".join(out)
 
 
-def render_json(report: Report) -> dict:
-    return report.to_dict()
+def render_json(report: Report, assets: dict[str, str] | None = None) -> dict:
+    data = report.to_dict()
+    assets = assets or {}
+    for mech in data.get("mechanisms", []):
+        source = mech.pop("diagram_file", "")
+        caption = mech.pop("diagram_caption", "")
+        reviewed = mech.pop("diagram_reviewed", False)
+        reviewed_by = mech.pop("diagram_reviewed_by", "")
+        reviewed_on = mech.pop("diagram_reviewed_on", "")
+        note = mech.pop("diagram_note", "")
+        if source:
+            mech["diagram"] = {
+                "file": assets.get(mech["key"], f"pepsynth/rules/{source}"),
+                "source": f"pepsynth/rules/{source}",
+                "caption": caption,
+                "reviewed": reviewed,
+                "reviewed_by": reviewed_by,
+                "reviewed_on": reviewed_on,
+                "note": note,
+            }
+        else:
+            mech["diagram"] = None
+    return data

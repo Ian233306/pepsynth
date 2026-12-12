@@ -81,5 +81,20 @@ def validate_cross_links() -> None:
         for dkey in mech.get("related_dimensions") or []:
             if dkey not in dim_keys:
                 problems.append(f"机理 {key} 的 related_dimensions 引用了不存在的维度 {dkey}")
+        diagram = mech.get("diagram") or {}
+        if diagram:
+            rel = str(diagram.get("file") or "").strip()
+            if not rel:
+                problems.append(f"机理 {key} 的 diagram 未给出 file")
+            else:
+                rel_path = Path(rel)
+                if rel_path.is_absolute() or ".." in rel_path.parts:
+                    problems.append(f"机理 {key} 的 diagram.file 必须是规则库内相对路径：{rel}")
+                else:
+                    target = RULES_DIR / rel_path
+                    if not target.is_file():
+                        problems.append(f"机理 {key} 的示意图文件不存在：{rel}")
+                    elif target.suffix.lower() not in {".svg", ".png"}:
+                        problems.append(f"机理 {key} 的示意图仅支持 svg/png：{rel}")
     if problems:
         raise RuntimeError("机理交叉关联校验失败：" + "；".join(problems))

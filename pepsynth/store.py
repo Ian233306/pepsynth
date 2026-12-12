@@ -9,12 +9,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 from pathlib import Path
 
 import yaml
 
 from .models import ManualEntry, Report
 from .report import render_json, render_markdown
+from .rules.loader import RULES_DIR
 
 MANUAL_FILENAME = "manual.yaml"
 INDEX_FILENAME = "index.json"
@@ -206,18 +208,31 @@ class ReportStore:
         versions = entry.get("versions") or []
         return versions[-1]["json"] if versions else None
 
+    def _copy_diagram_assets(self, report: Report, target_dir: Path) -> dict[str, str]:
+        mapping: dict[str, str] = {}
+        for mech in report.mechanisms:
+            if not mech.diagram_file:
+                continue
+            src = RULES_DIR / mech.diagram_file
+            dest = target_dir / "assets" / f"{mech.key}{src.suffix.lower()}"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+            mapping[mech.key] = f"assets/{dest.name}"
+        return mapping
+
     def save(self, report: Report) -> tuple[Path, Path]:
         target_dir = self.reports_dir / report.slug
         target_dir.mkdir(parents=True, exist_ok=True)
         stem = f"v{report.report_version}"
         json_path = target_dir / f"{stem}.json"
         md_path = target_dir / f"{stem}.md"
+        assets = self._copy_diagram_assets(report, target_dir)
 
         json_path.write_text(
-            json.dumps(render_json(report), ensure_ascii=False, indent=2) + "\n",
+            json.dumps(render_json(report, assets), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        md_path.write_text(render_markdown(report) + "\n", encoding="utf-8")
+        md_path.write_text(render_markdown(report, assets) + "\n", encoding="utf-8")
 
         index = self._read_index()
         entry = index.setdefault(

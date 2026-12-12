@@ -141,6 +141,12 @@ class MechanismRef:
     related_risks: list[str] = field(default_factory=list)
     related_dimensions: list[str] = field(default_factory=list)
     manual_notes: list[str] = field(default_factory=list)
+    diagram_file: str = ""  # 规则库内相对路径，如 diagrams/aspartimide.svg
+    diagram_caption: str = ""
+    diagram_reviewed: bool = False
+    diagram_reviewed_by: str = ""
+    diagram_reviewed_on: str = ""
+    diagram_note: str = ""
 
 
 # --------------------------------------------------------------------------

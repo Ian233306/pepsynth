@@ -39,6 +39,7 @@ def resolve_mechanisms(risks) -> list[MechanismRef]:
                 )
             )
             continue
+        diagram = entry.get("diagram") or {}
         refs.append(
             MechanismRef(
                 key=key,
@@ -53,6 +54,12 @@ def resolve_mechanisms(risks) -> list[MechanismRef]:
                 triggered_by=triggers.get(key, []),
                 related_risks=list(entry.get("related_risks", [])),
                 related_dimensions=list(entry.get("related_dimensions", [])),
+                diagram_file=str(diagram.get("file", "")).strip(),
+                diagram_caption=str(diagram.get("caption", "")).strip(),
+                diagram_reviewed=bool(diagram.get("reviewed", False)),
+                diagram_reviewed_by=str(diagram.get("reviewed_by", "")).strip(),
+                diagram_reviewed_on=str(diagram.get("reviewed_on", "")).strip(),
+                diagram_note=str(diagram.get("note", "")).strip(),
             )
         )
     return refs

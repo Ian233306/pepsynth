@@ -1,7 +1,10 @@
-version: "2026-12-10.3"
+version: "2026-12-12.1"
 
 # 特征副反应机理库（首批 7 类）。
-# P0 只提供文本机理 + 抑制策略 + 文献出处，**不生成电子流箭头**；
+# 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
+# 示意图为人工绘制资产（diagrams/*.svg），运行时绝不生成箭头；
+# reviewed=false 的条目在报告中显式标注「草稿—待人工复核」，
+# 未附示意图的条目显示「未提供—待人工提供」。
 # 未收录的机理在报告中显式标注「未收录」并进入人工标注队列。
 # related_risks / related_dimensions 为双向关联：每条机理给出可能触发它的
 # 规则编号与最相关维度；加载时校验引用是否存在，防止交叉表脱节。
@@ -20,6 +23,11 @@ mechanisms:
       Asp 侧链羧基 → 分子内进攻主链酰胺羰基 → 五元环酰亚胺中间体 →
       水解开环，分别得到 α-天冬氨酸肽与 β-天冬氨酸肽（β-异构体）。
       后续的肽键可继续在异构体上延续，形成难以分离的异构体混合物。
+    diagram:
+      file: diagrams/aspartimide.svg
+      caption: "天冬氨酸酰亚胺：侧链羧基进攻主链酰胺羰基并成环"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺，阻断环化
       - 去保护与偶联体系中加入 HOBt 等添加剂，或在 Fmoc 脱保护液中加入少量有机酸
@@ -45,6 +53,11 @@ mechanisms:
     pathway: >
       二肽树脂去保护 → 游离 N 端氨基 → 分子内进攻 C 端酯羰基 →
       六元环 DKP 离去，树脂回到羟基形式。
+    diagram:
+      file: diagrams/diketopiperazine.svg
+      caption: "二酮哌嗪（DKP）：N 端氨基进攻 C 端酯羰基成环"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 选用对 DKP 稳定的 linker（如 2-CTC、Sieber）
       - 去保护后立即偶联，缩短游离氨基存在时间
@@ -68,6 +81,11 @@ mechanisms:
     pathway: >
       N 端 Gln 侧链酰胺羰基 → 分子内进攻 α-氨基 → 脱去一分子氨 →
       焦谷氨酰胺环；弱酸或加热条件下加速。
+    diagram:
+      file: diagrams/pyroglutamate.svg
+      caption: "焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 避免长时间酸性暴露与加热
       - 纯化后尽快冻干，避免反复冻融
@@ -90,6 +108,11 @@ mechanisms:
     pathway: >
       羧基活化 → 活化中间体 → 碱夺取 α-H → 烯醇式（平面）中间体 →
       再质子化 → L/D 混合物；His 咪唑与 Cys 巯基可催化该路径。
+    diagram:
+      file: diagrams/racemization.svg
+      caption: "消旋：碱夺取 α-H，经平面烯醇式中间体再质子化"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt、DEPBT）
       - 控制碱用量与温度，缩短活化时间
@@ -116,6 +139,11 @@ mechanisms:
       Met：硫醚 → 亚砜（+16）→ 砜（+32）；
       Cys：巯基 → 硫自由基 → 二硫键二聚体；
       Trp：吲哚环氧化生成羟基吲哚或开环产物。
+    diagram:
+      file: diagrams/oxidation.svg
+      caption: "氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方
       - 避光、减少与空气接触
@@ -139,6 +167,11 @@ mechanisms:
     pathway: >
       Arg 侧链磺酰基保护基 → 在酸/碱处理条件下发生分子内或分子间转移 →
       磺酰化副产物（Trp 修饰或 Arg 磺酰化）。
+    diagram:
+      file: diagrams/arg_sulfonyl_transfer.svg
+      caption: "Arg 磺酰基（Pbf）向 Trp 吲哚氮转移"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 控制去保护与偶联条件
       - 评估 Pbf 与 Pmc 的取舍（文献证据集中于 Pmc 向 Trp 的转移）
@@ -161,6 +194,11 @@ mechanisms:
     pathway: >
       侧链羟基被活化酰基进攻 → O-酰化产物（O-酰基异肽）；
       或主链酰胺氮上的酰基在酸条件下迁移至侧链氧 → N→O 迁移产物。
+    diagram:
+      file: diagrams/acyl_migration.svg
+      caption: "N→O / O→N 酰基迁移（Ser/Thr 侧链羟基）"
+      reviewed: false
+      note: "静态预置，运行时不生成箭头"
     suppression:
       - 控制活化试剂用量与反应时间
       - 评估侧链保护策略（Ser/Thr 常用 tBu）

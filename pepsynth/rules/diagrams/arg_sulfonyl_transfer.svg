@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="760" height="440" fill="#ffffff"/>
+  <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">Arg 磺酰基（Pbf）向 Trp 吲哚氮转移</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图（草稿—待人工复核）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+
+  <!-- 左：Arg(Pbf) 胍基片段 -->
+  <text x="24" y="96" font-size="14" font-weight="600" fill="#111827">Arg(Pbf)：胍基 N–SO₂–Pbf</text>
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="62" y1="190" x2="100" y2="190"/>
+    <line x1="112" y1="190" x2="140" y2="220"/>
+    <line x1="140" y1="220" x2="140" y2="180"/>
+    <line x1="140" y1="220" x2="182" y2="190"/>
+    <line x1="194" y1="190" x2="240" y2="220"/>
+    <line x1="240" y1="220" x2="215" y2="188"/>
+    <line x1="240" y1="220" x2="270" y2="190"/>
+    <line x1="240" y1="220" x2="290" y2="255"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="55" y="195" text-anchor="end">肽链—NH</text>
+    <text x="140" y="168" text-anchor="middle">NH</text>
+    <text x="196" y="195">NH</text>
+    <text x="240" y="232" text-anchor="middle">S</text>
+    <text x="205" y="182">O</text>
+    <text x="279" y="184">O</text>
+    <text x="302" y="263">Pbf</text>
+  </g>
+  <text x="128" y="240" font-size="12" fill="#6b7280" text-anchor="middle">C</text>
+
+  <!-- 右：Trp 吲哚环 -->
+  <text x="560" y="96" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">Trp 吲哚环</text>
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="520" y1="230" x2="555" y2="200"/>
+    <line x1="555" y1="200" x2="598" y2="218"/>
+    <line x1="598" y1="218" x2="590" y2="268"/>
+    <line x1="590" y1="268" x2="532" y2="270"/>
+    <line x1="532" y1="270" x2="520" y2="230"/>
+    <line x1="598" y1="218" x2="638" y2="238"/>
+    <line x1="638" y1="238" x2="630" y2="285"/>
+    <line x1="630" y1="285" x2="590" y2="268"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="514" y="236" text-anchor="end">N–H</text>
+  </g>
+  <text x="560" y="320" font-size="12" fill="#6b7280" text-anchor="middle">吲哚（示意，含吡咯 N–H）</text>
+
+  <!-- 电子流：N 孤对 → SO2；S–N(Arg) 键 → Arg N -->
+  <path d="M 520 222 Q 380 120 254 208" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="372" y="132" font-size="12" fill="#2563eb">① 吲哚 N 进攻 SO₂</text>
+  <path d="M 210 200 Q 202 194 196 192" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="130" y="282" font-size="12" fill="#2563eb">② S–N(Arg) 断裂</text>
+
+  <!-- 分子间转移提示 -->
+  <path d="M 340 250 Q 390 268 444 252" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
+  <text x="392" y="296" font-size="12" fill="#6b7280">分子间转移（酸解/碱处理条件）</text>
+
+  <text x="24" y="356" font-size="12" fill="#111827">产物：Trp 吲哚氮磺酰化（Trp(SO₂Pbf)）＋ Arg 胍基复原。</text>
+  <text x="24" y="378" font-size="12" fill="#6b7280">后果：Pbf 未按预期从 Arg 脱除；Trp 生成磺酰化修饰副产物，清除困难。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-12.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+</svg>
