@@ -180,6 +180,7 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         predictions=predictions,
         predictions_status=predictions_status,
         conformer_3d=args.conformer_3d,
+        conformer_ensemble=args.conformer_ensemble,
     )
 
     if args.stdout:
@@ -277,8 +278,9 @@ def _cmd_depict(args: argparse.Namespace) -> int:
     if args.png:
         png = render_structure_png(mol, width, height)
     info = dict(info)
-    if args.conformer_3d or args.sdf:
-        cmeta, sdf = build_conformer(mol, name=info["proforma"])
+    ensemble = args.conformer_ensemble
+    if args.conformer_3d or args.sdf or ensemble != 1:
+        cmeta, sdf = build_conformer(mol, name=info["proforma"], ensemble=ensemble)
         info["conformer"] = cmeta
         info["sdf"] = sdf
     svg_path = png_path = sdf_path = ""
@@ -348,15 +350,17 @@ def build_parser() -> argparse.ArgumentParser:
                            choices=["none", "head-to-tail", "sidechain", "disulfide"],
                            help="环化方式（默认 none）")
     p_analyze.add_argument("--label", action="append", default=[],
-                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制酰胺连接结构")
+                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC）")
     p_analyze.add_argument("--disulfide", action="append", default=[], metavar="I-J",
                            help="二硫键配对（两个 Cys 的 1-based 位置，如 --disulfide 1-3），可重复")
     p_analyze.add_argument("--lactam", action="append", default=[], metavar="I-J",
                            help="侧链内酰胺配对（胺基残基-羧基残基位置，如 --lactam 1-5），可重复")
     p_analyze.add_argument("--protected", default="none",
-                           help="保护形式（默认 none；如 fmoc-tbu 绘制 SPPS 保护前体结构）")
+                           help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）")
     p_analyze.add_argument("--conformer-3d", action="store_true",
                            help="额外生成三维构象 SDF（ETKDGv3 + MMFF94，单一低能构象，不代表构象系综）")
+    p_analyze.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",
+                           help="三维构象系综数量 1–20（默认 1=单一构象；>1 时自动隐含 --conformer-3d，按对齐 RMSD 去重，属有限采样）")
     p_analyze.add_argument("--target-mass-mg", type=float, default=None, help="目标产量 mg")
     p_analyze.add_argument("--resin-loading", type=float, default=None, help="树脂载量 mmol/g")
     p_analyze.add_argument("--excess", type=float, default=None, help="每步氨基酸过量倍数")
@@ -432,11 +436,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_depict.add_argument("--lactam", action="append", default=[], metavar="I-J",
                           help="侧链内酰胺配对（胺基残基-羧基残基位置，如 1-5），可重复")
     p_depict.add_argument("--label", action="append", default=[], metavar="NAME[@SITE]",
-                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构")
+                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC）")
     p_depict.add_argument("--protected", default="none",
-                          help="保护形式（默认 none；如 fmoc-tbu 绘制 SPPS 保护前体结构）")
+                          help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）")
     p_depict.add_argument("--conformer-3d", action="store_true",
                           help="同时生成三维构象元数据（配合 --sdf 写文件；单一低能构象，不代表构象系综）")
+    p_depict.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",
+                          help="三维构象系综数量 1–20（默认 1=单一构象；>1 时生成多构象并按对齐 RMSD 去重，SDF 逐条记录；属有限采样）")
     p_depict.add_argument("--width", type=int, default=0, help="画布宽度 px（默认按二维坐标自动）")
     p_depict.add_argument("--height", type=int, default=0, help="画布高度 px（默认按二维坐标自动）")
     p_depict.add_argument("--json", action="store_true", help="输出渲染元数据 JSON（不含 SVG / SDF 正文）")

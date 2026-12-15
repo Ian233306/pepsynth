@@ -626,10 +626,94 @@ def test_unsited_label_is_only_noted() -> None:
     assert any("已含同名修饰" in n for n in same["notes"])
 
 
+def test_fluorescent_label_templates_match_pubchem() -> None:
+    tpl = _tpl()
+    labels = tpl["labels"]
+    assert {"Biotin", "5-FAM", "6-FAM", "FITC"} <= set(labels)
+    acid_patt = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
+    iso_patt = Chem.MolFromSmarts("[NX2]=[CX2]=[SX1]")
+    expected = {
+        "5-FAM": ("carboxyl", "C21H12O7", 376.0583),
+        "6-FAM": ("carboxyl", "C21H12O7", 376.0583),
+        "FITC": ("isothiocyanate", "C21H11NO5S", 389.0358),
+    }
+    for name, (reactive, formula, mono) in expected.items():
+        spec = labels[name]
+        assert spec["reactive"] == reactive
+        assert spec["source"].startswith("PubChem CID ")
+        mol = Chem.MolFromSmiles(spec["smiles"])
+        assert mol is not None
+        assert rdMolDescriptors.CalcMolFormula(mol) == formula
+        assert Descriptors.ExactMolWt(mol) == pytest.approx(mono, abs=1e-3)
+    mol5 = Chem.MolFromSmiles(labels["5-FAM"]["smiles"])
+    mol6 = Chem.MolFromSmiles(labels["6-FAM"]["smiles"])
+    assert Chem.MolToSmiles(mol5) != Chem.MolToSmiles(mol6)
+    assert len(mol5.GetSubstructMatches(acid_patt)) == 1
+    assert len(mol6.GetSubstructMatches(acid_patt)) == 1
+    fitc = Chem.MolFromSmiles(labels["FITC"]["smiles"])
+    assert len(fitc.GetSubstructMatches(acid_patt)) == 0
+    assert len(fitc.GetSubstructMatches(iso_patt)) == 1
+
+
+def test_isothiocyanate_label_forms_thiourea() -> None:
+    res = depict_peptide("DEVD", options=DepictOptions(labels=("FITC@N",)))
+    assert res["form"] == "线性前体 + 标记/偶联物"
+    assert res["formula"] == "C39H39N5O16S"
+    assert res["mono_mass"] == pytest.approx(865.2113, abs=1e-3)
+    assert res["formula_delta"] == "+C21H11NO5S（FITC@N）"
+    assert any("硫脲键" in n and "连接至 N 端" in n and "不脱去小分子" in n for n in res["notes"])
+    assert any("PubChem CID 18730" in n and "异硫氰酸酯" in n for n in res["notes"])
+    mol = Chem.MolFromSmiles(res["smiles"])
+    thiourea = Chem.MolFromSmarts("[NX3][CX3](=[SX1])[NX3]")
+    assert len(mol.GetSubstructMatches(thiourea)) == 1
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[NX2]=[CX2]=[SX1]"))) == 0
+    # DEVD 的 4 个游离羧基（2×Asp、Glu、C 端）未参与标记反应
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=O)[OX2H1]"))) == 4
+
+    k_lab = depict_peptide("DEVDK", options=DepictOptions(labels=("FITC@K5",)))
+    assert k_lab["formula"] == "C45H51N7O17S"
+    assert k_lab["mono_mass"] == pytest.approx(993.3062, abs=1e-3)
+    assert k_lab["formula_delta"] == "+C21H11NO5S（FITC@K5）"
+    assert any("硫脲键" in n and "连接至第 5 位 K 侧链伯胺" in n for n in k_lab["notes"])
+    mol_k = Chem.MolFromSmiles(k_lab["smiles"])
+    assert len(mol_k.GetSubstructMatches(thiourea)) == 1
+    assert len(mol_k.GetSubstructMatches(Chem.MolFromSmarts("[NX3H2][CX4]"))) == 1  # 仅剩 N 端伯胺
+
+
+def test_carboxyl_fluorophore_labels_acylate() -> None:
+    fam5 = depict_peptide("DEVD", options=DepictOptions(labels=("5-FAM@N",)))
+    assert fam5["form"] == "线性前体 + 标记/偶联物"
+    assert fam5["formula"] == "C39H38N4O17"
+    assert fam5["mono_mass"] == pytest.approx(834.2232, abs=1e-3)
+    assert fam5["formula_delta"] == "+C21H10O6（5-FAM@N）"
+    assert any("酰胺键" in n and "连接至 N 端" in n and "脱去 H2O" in n for n in fam5["notes"])
+    assert any("PubChem CID 123755" in n for n in fam5["notes"])
+    mol5 = Chem.MolFromSmiles(fam5["smiles"])
+    # 5-FAM 的羧基已成酰胺；DEVD 的 4 个游离羧基未参与反应
+    assert len(mol5.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=O)[OX2H1]"))) == 4
+    assert len(mol5.GetSubstructMatches(Chem.MolFromSmarts("[NX2]=[CX2]=[SX1]"))) == 0
+
+    fam6 = depict_peptide("DEVDK", options=DepictOptions(labels=("6-FAM@K5",)))
+    assert fam6["formula"] == "C45H50N6O18"
+    assert fam6["mono_mass"] == pytest.approx(962.3182, abs=1e-3)
+    assert fam6["formula_delta"] == "+C21H10O6（6-FAM@K5）"
+    assert any("酰胺键" in n and "连接至第 5 位 K 侧链伯胺" in n for n in fam6["notes"])
+    assert any("PubChem CID 76806" in n for n in fam6["notes"])
+    mol6 = Chem.MolFromSmiles(fam6["smiles"])
+    assert len(mol6.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=O)[OX2H1]"))) == 4
+    assert len(mol6.GetSubstructMatches(Chem.MolFromSmarts("[NX3H2][CX4]"))) == 1  # 仅剩 N 端伯胺
+
+    both = depict_peptide("KDEVD", options=DepictOptions(labels=("5-FAM@K1", "6-FAM@N")))
+    assert both["formula"] == "C66H60N6O24"
+    assert both["formula_delta"] == "+C21H10O6（5-FAM@K1）；+C21H10O6（6-FAM@N）"
+    assert any("连接至第 1 位 K 侧链伯胺" in n for n in both["notes"])
+    assert any("连接至 N 端" in n for n in both["notes"])
+
+
 @pytest.mark.parametrize(
     ("seq", "labels", "fragment"),
     [
-        ("DEVD", ("FITC@N",), "未内置标记/偶联物 FITC"),
+        ("DEVD", ("Cy5@N",), "未内置标记/偶联物 Cy5"),
         ("DEVD", ("@N",), "名称不能为空"),
         ("DEVD", ("Biotin@",), "未指定 Biotin 的连接位点"),
         ("DEVD", ("Biotin@X",), "无法识别的连接位点"),
@@ -651,29 +735,77 @@ def test_label_refusals(seq: str, labels: tuple[str, ...], fragment: str) -> Non
 
 def test_protected_form_templates_match_group_nets() -> None:
     tpl = _tpl()
-    pform = tpl["protected_forms"]["fmoc-tbu"]
-    base_sets = [
-        (tpl["natural_units"], pform["natural_units"], pform["natural_groups"]),
-        (tpl["d_units"], pform["d_units"], pform["d_groups"]),
-        (tpl["alias_units"], pform["alias_units"], pform["alias_groups"]),
-    ]
-    for base, prot, mapping in base_sets:
-        assert set(prot) == set(base)
-        assert set(mapping) <= set(prot)
-        for key in base:
-            b = _parse_formula(rdMolDescriptors.CalcMolFormula(Chem.MolFromSmiles(base[key] + "O")))
-            p = _parse_formula(rdMolDescriptors.CalcMolFormula(Chem.MolFromSmiles(prot[key] + "O")))
-            expected = dict(b)
-            if key in mapping:
-                for sym, n in _parse_formula(pform["groups"][mapping[key]]).items():
-                    expected[sym] = expected.get(sym, 0) + n
-            assert {k: v for k, v in p.items() if v} == {k: v for k, v in expected.items() if v}, key
-    # 保护单元手性：天然 L / D-型翻转与游离单元一致
-    for aa, unit in pform["natural_units"].items():
-        if aa == "G":
-            continue
-        assert _alpha_cip(unit) == ("R" if aa == "C" else "S"), aa
-        assert _alpha_cip(pform["d_units"][aa]) == ("S" if aa == "C" else "R"), aa
+    forms = tpl["protected_forms"]
+    assert set(forms) == {"fmoc-tbu", "fmoc-tbu-pmc", "fmoc-tbu-acm", "boc-bzl"}
+    for name, pform in forms.items():
+        assert pform["nterm_group"] in pform["groups"], name
+        base_sets = [
+            (tpl["natural_units"], pform["natural_units"], pform["natural_groups"]),
+            (tpl["d_units"], pform["d_units"], pform["d_groups"]),
+            (tpl["alias_units"], pform["alias_units"], pform["alias_groups"]),
+        ]
+        for base, prot, mapping in base_sets:
+            assert set(prot) == set(base), name
+            assert set(mapping) <= set(prot), name
+            for key in base:
+                b = _parse_formula(rdMolDescriptors.CalcMolFormula(Chem.MolFromSmiles(base[key] + "O")))
+                p = _parse_formula(rdMolDescriptors.CalcMolFormula(Chem.MolFromSmiles(prot[key] + "O")))
+                expected = dict(b)
+                if key in mapping:
+                    assert mapping[key] in pform["groups"], (name, key, mapping[key])
+                    for sym, n in _parse_formula(pform["groups"][mapping[key]]).items():
+                        expected[sym] = expected.get(sym, 0) + n
+                assert {k: v for k, v in p.items() if v} == {k: v for k, v in expected.items() if v}, (name, key)
+        # 保护单元手性：天然 L / D-型翻转与游离单元一致
+        for aa, unit in pform["natural_units"].items():
+            if aa == "G":
+                continue
+            assert _alpha_cip(unit) == ("R" if aa == "C" else "S"), (name, aa)
+            assert _alpha_cip(pform["d_units"][aa]) == ("S" if aa == "C" else "R"), (name, aa)
+    # fmoc-tbu 的单残基取代变体：只替换一个侧链保护基，其余保护单元与基团映射与 fmoc-tbu 相同
+    base = forms["fmoc-tbu"]
+    for name, side, grp, grp_formula in (
+        ("fmoc-tbu-pmc", "R", "Pmc", "C14H18O3S"),
+        ("fmoc-tbu-acm", "C", "Acm", "C3H5NO"),
+    ):
+        v = forms[name]
+        assert v["nterm_prefix"] == base["nterm_prefix"]
+        assert v["nterm_group"] == base["nterm_group"]
+        assert v["cterm_suffix"] == base["cterm_suffix"]
+        for sec, mkey in (
+            ("natural_units", "natural_groups"),
+            ("d_units", "d_groups"),
+            ("alias_units", "alias_groups"),
+        ):
+            assert set(v[sec]) == set(base[sec]), (name, sec)
+            assert set(v[mkey]) == set(base[mkey]), (name, mkey)
+            for aa in base[sec]:
+                if aa == side:
+                    assert v[mkey][aa] == grp and v[sec][aa] != base[sec][aa], (name, sec, aa)
+                else:
+                    assert v[sec][aa] == base[sec][aa], (name, sec, aa)
+                    assert v[mkey].get(aa) == base[mkey].get(aa), (name, mkey, aa)
+        old_grp = base["natural_groups"][side]
+        remaining = {
+            g
+            for m in (v["natural_groups"], v["d_groups"], v["alias_groups"])
+            for g in m.values()
+        }
+        expected_groups = (set(base["groups"]) - {old_grp}) | {grp}
+        if old_grp in remaining:
+            expected_groups.add(old_grp)
+        assert set(v["groups"]) == expected_groups
+        assert v["groups"][grp] == grp_formula
+    # boc-bzl：N 端 Boc；侧链保护映射与未保护残基
+    boc = forms["boc-bzl"]
+    assert boc["nterm_group"] == "Boc" and boc["nterm_prefix"] == "O=C(OC(C)(C)C)"
+    assert set(boc["groups"]) == {"Boc", "OBzl", "Bzl", "2-BrZ", "Acm", "2-ClZ", "Tos", "DNP", "For"}
+    assert boc["natural_groups"] == {
+        "S": "Bzl", "T": "Bzl", "C": "Acm", "D": "OBzl", "E": "OBzl",
+        "K": "2-ClZ", "R": "Tos", "H": "DNP", "Y": "2-BrZ", "W": "For",
+    }
+    assert boc["d_groups"] == boc["natural_groups"]
+    assert boc["alias_groups"] == {"Orn": "2-ClZ", "Dab": "2-ClZ", "Dap": "2-ClZ"}
     # 标记/偶联物 Biotin 游离酸与 N 端前缀同一构型
     prefixes = tpl["nterm_prefixes"]
     assert Chem.MolToSmiles(Chem.MolFromSmiles(tpl["labels"]["Biotin"])) == Chem.MolToSmiles(
@@ -717,14 +849,93 @@ def test_protected_form_renders_known_building_blocks() -> None:
     assert depict_peptide("G", options=DepictOptions(protected="none"))["smiles"] == depict_peptide("G")["smiles"]
 
 
+def test_protected_form_pmc_variant() -> None:
+    opts = DepictOptions(protected="fmoc-tbu-pmc")
+    r = depict_peptide("R", options=opts)
+    assert r["form"] == "Fmoc/tBu-Pmc 保护形式"
+    assert r["formula"] == "C35H42N4O7S"  # Fmoc-Arg(Pmc)-OH
+    assert r["formula_delta"] == "+C29H28O5S（Fmoc/tBu-Pmc 保护形式）"
+    assert r["mono_mass"] == pytest.approx(662.2774, abs=1e-3)
+    assert any("Pmc" in n and "C14H18O3S" in n for n in r["notes"])
+    assert any("arg_sulfonyl_transfer" in n for n in r["notes"])
+    # 其余残基与 fmoc-tbu 相同（Cys 仍是 Trt）
+    assert depict_peptide("C", options=opts)["formula"] == "C37H31NO4S"
+    assert depict_peptide("K", options=opts)["formula"] == "C26H32N2O6"
+    chain = depict_peptide("DEVDKCR", options=opts)
+    assert chain["formula_delta"] == "+C65H74O7S（Fmoc/tBu-Pmc 保护形式）"
+    assert chain["formula"] == "C98H131N11O21S2"
+    assert chain["mono_mass"] == pytest.approx(1861.8962, abs=1e-3)
+
+
+def test_protected_form_acm_variant() -> None:
+    opts = DepictOptions(protected="fmoc-tbu-acm")
+    c = depict_peptide("C", options=opts)
+    assert c["form"] == "Fmoc/tBu-Cys(Acm) 保护形式"
+    assert c["formula"] == "C21H22N2O5S"  # Fmoc-Cys(Acm)-OH
+    assert c["formula_delta"] == "+C18H15NO3（Fmoc/tBu-Cys(Acm) 保护形式）"
+    assert c["mono_mass"] == pytest.approx(414.1249, abs=1e-3)
+    assert any("Acm" in n and "乙酰氨甲基" in n for n in c["notes"])
+    # 其余残基与 fmoc-tbu 相同（Arg 仍是 Pbf，His 仍是 Trt）
+    assert depict_peptide("R", options=opts)["formula"] == "C34H40N4O7S"
+    assert depict_peptide("H", options=opts)["formula"] == "C40H33N3O4"
+    chain = depict_peptide("DEVDKCR", options=opts)
+    assert chain["formula_delta"] == "+C48H63NO8S（Fmoc/tBu-Cys(Acm) 保护形式）"
+    assert chain["formula"] == "C81H120N12O22S2"
+    assert chain["mono_mass"] == pytest.approx(1676.8082, abs=1e-3)
+
+
+def test_protected_form_boc_bzl_building_blocks() -> None:
+    opts = DepictOptions(protected="boc-bzl")
+    g = depict_peptide("G", options=opts)
+    assert g["form"] == "Boc/Bzl 保护形式"
+    assert g["formula"] == "C7H13NO4"  # Boc-Gly-OH
+    assert g["formula_delta"] == "+C5H8O2（Boc/Bzl 保护形式）"
+    assert g["mono_mass"] == pytest.approx(175.0845, abs=1e-3)
+    # 已知保护氨基酸：分子式与 PubChem 参考条目一致
+    building_blocks = {
+        "K": "C19H27ClN2O6",   # Boc-Lys(2-ClZ)-OH
+        "R": "C18H28N4O6S",    # Boc-Arg(Tos)-OH
+        "H": "C17H19N5O8",     # Boc-His(DNP)-OH
+        "C": "C11H20N2O5S",    # Boc-Cys(Acm)-OH
+        "Y": "C22H24BrNO7",    # Boc-Tyr(2-BrZ)-OH
+        "D": "C16H21NO6",      # Boc-Asp(OBzl)-OH
+        "S": "C15H21NO5",      # Boc-Ser(Bzl)-OH
+        "W": "C17H20N2O5",     # Boc-Trp(For)-OH
+    }
+    for seq, formula in building_blocks.items():
+        assert depict_peptide(seq, options=opts)["formula"] == formula, seq
+    # Asn/Gln 侧链不保护，仅 N 端 Boc
+    assert depict_peptide("N", options=opts)["formula"] == "C9H16N2O5"
+    assert depict_peptide("Q", options=opts)["formula"] == "C10H18N2O5"
+    assert any("Nτ-DNP" in n for n in depict_peptide("H", options=opts)["notes"])
+    # 链、非天然别名 Orn→2-ClZ 与 C 端修饰
+    chain = depict_peptide("DEVDKCR", options=opts)
+    assert chain["formula_delta"] == "+C44H42ClNO7S（Boc/Bzl 保护形式）"
+    assert chain["formula"] == "C77H99ClN12O21S2"
+    assert chain["mono_mass"] == pytest.approx(1626.6178, abs=1e-3)
+    orn = depict_peptide("X[Orn]G", options=opts)
+    assert orn["formula"] == "C20H28ClN3O7"
+    assert any("位置 1 Orn" in w and "未指定手性中心" in w for w in orn["warnings"])
+    amide = depict_peptide("DEVDK-[Amidated]", options=opts)
+    assert amide["formula"] == "C58H72ClN7O15"
+    assert amide["formula_delta"] == "+C34H31ClO4（Boc/Bzl 保护形式）"
+
+
 @pytest.mark.parametrize(
     ("seq", "opts", "fragment"),
     [
         ("G", DepictOptions(protected="boc"), "未内置保护形式 boc"),
+        ("G", DepictOptions(protected="pmc"), "未内置保护形式 pmc"),
         ("[Acetyl]-G", DepictOptions(protected="fmoc-tbu"), "与 N 端修饰冲突"),
+        ("[Acetyl]-G", DepictOptions(protected="boc-bzl"), "与 N 端修饰冲突"),
+        ("GA", DepictOptions(protected="boc-bzl", cyclization="head-to-tail"), "头尾成环冲突"),
         ("CGC", DepictOptions(protected="fmoc-tbu", disulfides=("1-3",)), "与二硫键冲突"),
+        ("CGC", DepictOptions(protected="fmoc-tbu-acm", disulfides=("1-3",)), "与二硫键冲突"),
         ("DEVD", DepictOptions(protected="fmoc-tbu", labels=("Biotin@N",)), "与位点标记冲突"),
+        ("DEVD", DepictOptions(protected="fmoc-tbu-pmc", labels=("Biotin@N",)), "与位点标记冲突"),
+        ("KE", DepictOptions(protected="boc-bzl", lactams=("1-2",)), "与侧链内酰胺冲突"),
         ("S[Phospho]G", DepictOptions(protected="fmoc-tbu"), "未内置侧链修饰 S[Phospho] 的保护模板"),
+        ("S[Phospho]G", DepictOptions(protected="boc-bzl"), "未内置侧链修饰 S[Phospho] 的保护模板"),
         ("K[Acetyl]G", DepictOptions(protected="fmoc-tbu"), "未内置侧链修饰 K[Acetyl] 的保护模板"),
         ("X[Aib][Oxidation]G", DepictOptions(protected="fmoc-tbu"), "加额外修饰"),
     ],
@@ -771,6 +982,78 @@ def test_conformer_failure_is_reported_honestly(monkeypatch) -> None:
     res = depict_peptide("GA", conformer_3d=True)
     assert res["conformer"]["status"] == "未生成" and res["sdf"] == ""
     assert "<svg" in res["svg"]  # 三维失败不影响二维渲染
+
+
+def test_conformer_ensemble_generation() -> None:
+    res = depict_peptide("GA", conformer_3d=True, conformer_ensemble=6)
+    cf = res["conformer"]
+    assert cf["status"] == "已生成"
+    assert "构象系综" in cf["method"] and cf["seed"] == CONFORMER_SEED
+    assert cf["atoms"] == 20
+    ens = cf["ensemble"]
+    assert ens["requested"] == 6 and ens["embedded"] == 6
+    assert 1 <= ens["kept"] <= 6
+    assert ens["rmsd_threshold_angstrom"] == 0.5
+    energies = ens["energies_kcal_mol"]
+    assert len(energies) == ens["kept"]
+    assert energies == sorted(energies)
+    assert cf["energy_kcal_mol"] == pytest.approx(min(energies))
+    assert ens["energy_max_kcal_mol"] == pytest.approx(max(energies))
+    assert "去重保留" in cf["note"] and "有限采样" in cf["note"] and "Boltzmann" in cf["note"]
+    records = [b for b in res["sdf"].split("$$$$\n") if b.strip()]
+    assert len(records) == ens["kept"]
+    for idx, block in enumerate(records, 1):
+        mol = Chem.MolFromMolBlock(block, removeHs=False)
+        assert mol is not None and mol.GetNumConformers() == 1 and mol.GetConformer().Is3D()
+        assert mol.GetProp("_Name").startswith(f"{res['proforma']} conf {idx}/{ens['kept']}")
+
+    # 显式系综数量隐含三维构象；默认仍是单一构象
+    implied = depict_peptide("GA", conformer_ensemble=3)
+    assert implied["conformer"]["status"] == "已生成"
+    assert implied["conformer"]["ensemble"]["requested"] == 3
+    single = depict_peptide("GA", conformer_3d=True)
+    assert "ensemble" not in single["conformer"] and "单一低能构象" in single["conformer"]["note"]
+
+
+def test_conformer_ensemble_rmsd_pruning(monkeypatch) -> None:
+    from rdkit.Chem import AllChem
+
+    _info, mol = build_peptide("GA")
+    monkeypatch.setattr(AllChem, "GetConformerRMS", lambda *a, **k: 0.1)
+    meta, sdf = build_conformer(mol, name="GA", ensemble=5)
+    assert meta["status"] == "已生成"
+    assert meta["ensemble"]["requested"] == 5 and meta["ensemble"]["embedded"] == 5
+    assert meta["ensemble"]["kept"] == 1 and sdf.count("$$$$") == 1
+    assert meta["energy_kcal_mol"] == pytest.approx(min(meta["ensemble"]["energies_kcal_mol"]))
+    monkeypatch.setattr(AllChem, "GetConformerRMS", lambda *a, **k: 1.0)
+    meta2, sdf2 = build_conformer(mol, name="GA", ensemble=5)
+    assert meta2["ensemble"]["kept"] == 5 and sdf2.count("$$$$") == 5
+
+
+def test_conformer_ensemble_failure_is_reported_honestly(monkeypatch) -> None:
+    from rdkit.Chem import AllChem
+
+    monkeypatch.setattr(AllChem, "EmbedMultipleConfs", lambda *a, **k: [])
+    _info, mol = build_peptide("GA")
+    meta, sdf = build_conformer(mol, name="GA", ensemble=4)
+    assert meta["status"] == "未生成" and sdf == ""
+    assert "嵌入失败" in meta["note"]
+    assert meta["ensemble"]["requested"] == 4
+    assert meta["ensemble"]["embedded"] == 0 and meta["ensemble"]["kept"] == 0
+    res = depict_peptide("GA", conformer_ensemble=4)
+    assert res["conformer"]["status"] == "未生成" and res["sdf"] == "" and "<svg" in res["svg"]
+
+
+@pytest.mark.parametrize("bad", [0, 21, -1, 2.5, "x", True])
+def test_conformer_ensemble_rejects_invalid_counts(bad) -> None:
+    with pytest.raises(DepictionError) as ei:
+        depict_peptide("GA", conformer_ensemble=bad)
+    assert "构象系综数量须为 1–20 的整数" in str(ei.value)
+    with pytest.raises(DepictionError):
+        describe_structure(parse_sequence("GA"), conformer_ensemble=bad)
+    _info, mol = build_peptide("GA")
+    with pytest.raises(DepictionError):
+        build_conformer(mol, ensemble=bad)
 
 
 def test_report_markdown_and_json_for_modified_structure(tmp_path: Path) -> None:
@@ -821,6 +1104,12 @@ def test_report_protected_form_heading_and_notes() -> None:
     assert data["structure"]["form"] == "Fmoc/tBu 保护形式"
     assert data["structure"]["formula_delta"] == st.formula_delta
 
+    pmc_report = analyze("DEVD", AnalysisContext(protected="fmoc-tbu-pmc"), slug="prot-pmc-demo")
+    assert pmc_report.structure.status == "已渲染"
+    assert pmc_report.structure.form == "Fmoc/tBu-Pmc 保护形式"
+    assert pmc_report.structure.hill_formula == "C45H62N4O13"
+    assert "结构形式：Fmoc/tBu-Pmc 保护形式" in render_markdown(pmc_report)
+
 
 def test_report_reflects_structure_option_refusal() -> None:
     report = analyze(
@@ -865,6 +1154,24 @@ def test_report_and_store_include_3d_conformer(tmp_path: Path) -> None:
 def test_conformer_not_generated_for_unrenderable() -> None:
     st = describe_structure(parse_sequence("GX[Formula:C4H7NO]"), conformer_3d=True)
     assert st.status == "未渲染" and st.conformer is None and st.sdf == ""
+
+
+def test_report_and_store_include_conformer_ensemble(tmp_path: Path) -> None:
+    report = analyze("GA", AnalysisContext(), slug="ens-demo", conformer_ensemble=4)
+    st = report.structure
+    assert st.status == "已渲染" and st.conformer and st.conformer["status"] == "已生成"
+    assert st.conformer["ensemble"]["requested"] == 4
+    md = render_markdown(report)
+    assert "三维构象：已生成" in md and "最低能量" in md and "构象系综" in md
+    bare = render_json(report)
+    assert bare["structure"]["conformer"]["ensemble"]["requested"] == 4
+    assert bare["structure"]["sdf_file"] is None
+    store = ReportStore(tmp_path)
+    json_path, _md_path = store.save(report)
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    assert data["structure"]["sdf_file"] == "assets/structure_3d.sdf"
+    sdf_text = (json_path.parent / "assets" / "structure_3d.sdf").read_text(encoding="utf-8")
+    assert sdf_text.count("$$$$") == data["structure"]["conformer"]["ensemble"]["kept"]
 
 
 # --------------------------------------------------------------------------
@@ -944,6 +1251,19 @@ def test_cli_depict_structural_options(capsys) -> None:
     assert prot["formula"] == "C17H15NO4" and prot["form"] == "Fmoc/tBu 保护形式"
     assert prot["formula_delta"] == "+C15H10O2（Fmoc/tBu 保护形式）"
 
+    assert main(["depict", "R", "--protected", "fmoc-tbu-pmc", "--json"]) == 0
+    pmc = json.loads(capsys.readouterr().out)
+    assert pmc["formula"] == "C35H42N4O7S" and pmc["form"] == "Fmoc/tBu-Pmc 保护形式"
+    assert pmc["formula_delta"] == "+C29H28O5S（Fmoc/tBu-Pmc 保护形式）"
+    assert main(["depict", "C", "--protected", "fmoc-tbu-acm", "--json"]) == 0
+    acm = json.loads(capsys.readouterr().out)
+    assert acm["formula"] == "C21H22N2O5S" and acm["form"] == "Fmoc/tBu-Cys(Acm) 保护形式"
+    assert acm["formula_delta"] == "+C18H15NO3（Fmoc/tBu-Cys(Acm) 保护形式）"
+    assert main(["depict", "G", "--protected", "boc-bzl", "--json"]) == 0
+    boc = json.loads(capsys.readouterr().out)
+    assert boc["formula"] == "C7H13NO4" and boc["form"] == "Boc/Bzl 保护形式"
+    assert boc["formula_delta"] == "+C5H8O2（Boc/Bzl 保护形式）"
+
 
 def test_cli_depict_sdf_and_conformer(tmp_path: Path, capsys) -> None:
     sdf = tmp_path / "out" / "ga.sdf"
@@ -979,8 +1299,14 @@ def test_cli_depict_new_refusals_exit_2(tmp_path: Path, capsys, monkeypatch) -> 
     assert "与侧链内酰胺冲突" in capsys.readouterr().err
     assert main(["depict", "DEVD", "--protected", "boc"]) == 2
     assert "未内置保护形式" in capsys.readouterr().err
-    assert main(["depict", "DEVD", "--label", "FITC@N"]) == 2
+    assert main(["depict", "CGC", "--disulfide", "1-3", "--protected", "fmoc-tbu-acm"]) == 2
+    assert "与二硫键冲突" in capsys.readouterr().err
+    assert main(["depict", "DEVD", "--label", "Cy5@N"]) == 2
     assert "未内置标记/偶联物" in capsys.readouterr().err
+    assert main(["depict", "GA", "--conformer-ensemble", "0", "--json"]) == 2
+    assert "构象系综数量须为 1–20" in capsys.readouterr().err
+    assert main(["depict", "GA", "--conformer-ensemble", "21", "--json"]) == 2
+    assert "构象系综数量须为 1–20" in capsys.readouterr().err
     # 三维构象生成失败时 --sdf 拒绝写文件（退出码 2），不编造结构
     import pepsynth.cli as cli_mod
 
@@ -1029,3 +1355,57 @@ def test_cli_analyze_with_structure_options(tmp_path: Path, capsys) -> None:
     assert prot["structure"]["sdf_file"] is None
     md_prot = (out / "reports" / prot_slug / "v1.md").read_text(encoding="utf-8")
     assert "### 1.1 二维结构式（Fmoc/tBu 保护形式）" in md_prot
+
+    assert main([
+        "analyze", "DEVD", "--protected", "boc-bzl", "--name", "boc-demo", "--out", str(out)
+    ]) == 0
+    capsys.readouterr()
+    boc_slug = slugify("DEVD", "boc-demo")
+    boc = json.loads((out / "reports" / boc_slug / "v1.json").read_text(encoding="utf-8"))
+    assert boc["structure"]["form"] == "Boc/Bzl 保护形式"
+    assert boc["structure"]["hill_formula"] == "C44H54N4O13"
+    assert boc["structure"]["formula_delta"] == "+C26H26O2（Boc/Bzl 保护形式）"
+    md_boc = (out / "reports" / boc_slug / "v1.md").read_text(encoding="utf-8")
+    assert "### 1.1 二维结构式（Boc/Bzl 保护形式）" in md_boc
+
+
+def test_cli_depict_fluorescent_labels(capsys) -> None:
+    assert main(["depict", "DEVD", "--label", "FITC@N", "--json"]) == 0
+    fitc = json.loads(capsys.readouterr().out)
+    assert fitc["form"] == "线性前体 + 标记/偶联物"
+    assert fitc["formula"] == "C39H39N5O16S"
+    assert fitc["formula_delta"] == "+C21H11NO5S（FITC@N）"
+    assert main(["depict", "DEVD", "--label", "5-FAM@N", "--json"]) == 0
+    fam5 = json.loads(capsys.readouterr().out)
+    assert fam5["formula"] == "C39H38N4O17"
+    assert fam5["formula_delta"] == "+C21H10O6（5-FAM@N）"
+    assert main(["depict", "DEVDK", "--label", "6-FAM@K5", "--json"]) == 0
+    fam6 = json.loads(capsys.readouterr().out)
+    assert fam6["formula"] == "C45H50N6O18"
+
+
+def test_cli_depict_and_analyze_conformer_ensemble(tmp_path: Path, capsys) -> None:
+    sdf = tmp_path / "out" / "ga_ens.sdf"
+    assert main(["depict", "GA", "--conformer-ensemble", "5", "--sdf", str(sdf), "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    cf = data["conformer"]
+    assert cf["status"] == "已生成" and cf["ensemble"]["requested"] == 5
+    assert 1 <= cf["ensemble"]["kept"] <= 5
+    assert sdf.is_file() and sdf.read_text(encoding="utf-8").count("$$$$") == cf["ensemble"]["kept"]
+
+    out = tmp_path / "out"
+    assert main([
+        "analyze", "GA", "--conformer-ensemble", "4", "--name", "ens-cli", "--out", str(out)
+    ]) == 0
+    stdout = capsys.readouterr().out
+    assert "结构式：已渲染" in stdout and "三维构象：已生成" in stdout
+    slug = slugify("GA", "ens-cli")
+    js = out / "reports" / slug / "v1.json"
+    payload = json.loads(js.read_text(encoding="utf-8"))
+    assert payload["structure"]["conformer"]["ensemble"]["requested"] == 4
+    assert payload["structure"]["sdf_file"] == "assets/structure_3d.sdf"
+    md = (out / "reports" / slug / "v1.md").read_text(encoding="utf-8")
+    assert "三维构象：已生成" in md and "构象系综" in md and "最低能量" in md
+
+    assert main(["analyze", "GA", "--conformer-ensemble", "21", "--stdout"]) == 2
+    assert "构象系综数量须为 1–20" in capsys.readouterr().err

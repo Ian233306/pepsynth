@@ -66,7 +66,7 @@ Markdown 带 YAML frontmatter（序列、修饰、日期、规则库版本、策
 - `Ac-DEVD-NH2` 这类简写——ProForma 只在末端修饰处用 `-`
 - 歧义残基 `B` / `Z` / `J`
 - 未给结构的 `X`（不按天然残基猜测）
-- 不在受控词表里的修饰名（`5-FAM`、`Glutaryl`、`Nicotinyl` 等 UNIMOD 没有），请改用结构换算得到的 `[Formula:...]`（`python -m pepsynth draw` 或 `draw --convert`）
+- 不在受控词表里的修饰名（`Glutaryl`、`Nicotinyl` 等 UNIMOD 没有），请改用结构换算得到的 `[Formula:...]`（`python -m pepsynth draw` 或 `draw --convert`）。荧光素/生物素等标记不在序列修饰里写（如 `K[5-FAM]` 会被拒绝为未收录修饰），请用整肽渲染的 `--label NAME@SITE` 显式选项（内置 `Biotin`、`5-FAM`、`6-FAM`、`FITC`）
 - `[+质量]`、`[+15.9949]` 这类质量差写法（ProForma 解析器 peptacular 无法由质量差反推元素组成，会报 `Cannot calculate composition with delta mass changes`）；请改用 `[Formula:...]`
 
 内置别名表（`pepsynth/residues.py`）覆盖 Aib、Abu、Nva、Nle、Tle、Sar、β-Ala、Orn、Dab、Dap、Cha、Nal、Bpa、Pip、Tic、Hyp、5-Ava、Ahx，以及全部手性天然残基的 `D-{单字母}` / `D-{三字母}` 写法。每条都带残基式、期望质量、类别与 SPPS 注意事项，测试会逐条校验「式算出的质量 = 独立给出的期望质量」。
@@ -89,7 +89,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 - `sidechain`：涉及哪些残基由用户提供，工具不推断，成环后的质量与电荷变化需人工确认。
 - `disulfide`：分子量按还原态（游离巯基）计算；每形成一个二硫键减少 2.0157 Da，工具不推断二硫键数量与配对方式。
 
-以上上下文**不改变**档案/风险/策略/性质的计算值；整肽二维结构式（及可选三维 SDF）会在**显式给出位点/配对/保护形式**时把结构变化叠加进图形：`--cyclization head-to-tail` 直接成环，`--disulfide i-j`、`--lactam i-j`、`--label NAME@SITE`、`--protected fmoc-tbu`、`--conformer-3d`（详见「整肽二维结构式渲染」）。
+以上上下文**不改变**档案/风险/策略/性质的计算值；整肽二维结构式（及可选三维 SDF）会在**显式给出位点/配对/保护形式**时把结构变化叠加进图形：`--cyclization head-to-tail` 直接成环，`--disulfide i-j`、`--lactam i-j`、`--label NAME@SITE`、`--protected <策略>`（`fmoc-tbu`、`fmoc-tbu-pmc`、`fmoc-tbu-acm`、`boc-bzl`）、`--conformer-3d` / `--conformer-ensemble N`（详见「整肽二维结构式渲染」）。
 
 
 ## 输出内容
@@ -143,7 +143,7 @@ pepsynth/
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG，已人工复核 2026-12-13）
-tests/            378 个用例（参数化展开后；204 个测试函数）
+tests/            403 个用例（参数化展开后；217 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
@@ -269,7 +269,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 
 ## 整肽二维结构式渲染
 
-把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式，并按需生成三维构象（SDF）；自动并入 `analyze` 报告。
+把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式，并按需生成三维构象（SDF，单一构象或 `--conformer-ensemble` 构象系综）；自动并入 `analyze` 报告。
 
 ```bash
 pip install -e ".[draw]"          # 需要 RDKit（与 draw / block 命令共用）
@@ -281,19 +281,24 @@ python -m pepsynth depict --file seq.txt --svg out/seq.svg                    # 
 python -m pepsynth depict "DEVD" --cyclization head-to-tail --svg out/ring.svg   # 头尾成环
 python -m pepsynth depict "CGCKEK" --disulfide 1-3 --lactam 4-5 --label Biotin@K6 --json
 python -m pepsynth depict "DEVDK" --protected fmoc-tbu --svg out/protected.svg   # Fmoc/tBu 保护前体
-python -m pepsynth depict "GA" --sdf out/ga.sdf --svg out/ga.svg             # 另外生成三维构象 SDF
+python -m pepsynth depict "R" --protected fmoc-tbu-pmc --json                  # 变体：Arg→Pmc
+python -m pepsynth depict "DEVDKCG" --protected boc-bzl --svg out/boc.svg      # Boc/Bzl 保护前体
+python -m pepsynth depict "DEVD" --label FITC@N --svg out/fitc.svg            # FITC：异硫氰酸酯→硫脲键
+python -m pepsynth depict "DEVDK" --label 5-FAM@N --label 6-FAM@K5 --json     # 5-FAM/6-FAM：羧基→酰胺键
+python -m pepsynth depict "GA" --sdf out/ga.sdf --svg out/ga.svg             # 另外生成三维构象 SDF（单一构象）
+python -m pepsynth depict "GA" --conformer-ensemble 8 --sdf out/ga_ens.sdf  # 构象系综（多构象 SDF，RMSD 去重）
 python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N --conformer-3d
 ```
 
 ### 结构来源：内置模板拼接
 
-- 模板库 `pepsynth/rules/depiction.yaml`（`depiction@2026-12-15.2`，版本独立于报告 `rules_version`，在 `rules` 命令与报告「渲染方式」中单列），每块以主链氨基 N 开头、羰基 C(=O) 结尾；N 端前缀接在前、C 端后缀接在后（默认游离酸 `O`），直接拼接即得酰胺键。结构变化（成环/二硫键/内酰胺/标记）通过 RDKit 分子片段连接对象（占位原子 + 残基/角色标记）装配后再成键，保护形式使用独立的保护单元模板。
+- 模板库 `pepsynth/rules/depiction.yaml`（`depiction@2026-12-15.4`，版本独立于报告 `rules_version`，在 `rules` 命令与报告「渲染方式」中单列），每块以主链氨基 N 开头、羰基 C(=O) 结尾；N 端前缀接在前、C 端后缀接在后（默认游离酸 `O`），直接拼接即得酰胺键。结构变化（成环/二硫键/内酰胺/标记）通过 RDKit 分子片段连接对象（占位原子 + 残基/角色标记）装配后再成键，保护形式使用独立的保护单元模板。
 - 覆盖范围：**20** 种天然 L-残基、**19** 种 D-构型模板（Gly 无手性中心，无 D 模板）、**18** 个别名残基模板（Aib、Abu、Nva、Nle、Tle、Sar、β-Ala、Orn、Dab、Dap、Cha、Nal、Bpa、Pip、Tic、Hyp、5-Ava、Ahx）、**11** 条侧链修饰模板（`M[Oxidation]`、`M[Dioxidation]`、`C[Carbamidomethyl]`、`S/T/Y[Phospho]`、`K[Acetyl]`、`K[Methyl]`、`K[Dimethyl]`、`N[Deamidated]`、`Q[Deamidated]`）、**9** 种 N 端修饰（Acetyl、Formyl、Methyl、Carbamyl、Succinyl、Benzoyl、Myristoyl、Palmitoyl、Biotin）、**3** 种 C 端修饰（Amidated、Methyl、Ethyl）。D-构型别名（`X[D-Ala]` 等）走对应 D 模板，α-碳构型翻转。
-- 附加模板：标记/偶联物 `labels`（当前收录 `Biotin` 游离酸，连接时脱 H2O，与 N 端 `[Biotin]` 前缀同一构型）；保护形式 `protected_forms.fmoc-tbu`（N 端 Fmoc；Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc，含 20 L / 19 D / 18 别名的保护单元与各基团净增量分子式）。
-- 渲染前自校验：无结构变化时，拼接得到的分子经 RDKit 计算，分子式必须与序列解析的化学式**逐字符一致**、单同位素质量差 ≤ 0.005 Da；有结构变化/保护形式时，绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」的期望值（例如头尾成环 −H2O、每个二硫键 −H2、每个内酰胺 −H2O、每个标记/偶联物 +（游离酸 − H2O）、保护形式 + Fmoc + 各残基保护基净增量），不一致则拒绝渲染（「结构模板拼接结果与内置解析不一致」）。
-- 模板本身有测试锁定：20 个天然残基模板与 RDKit `MolFromSequence` 规范 SMILES 一致；L/D α-碳 CIP 及 Ile/Thr 侧链手性中心逐一核对；18 个别名模板与 `rules/blocks.yaml` 及残基表（式 + 质量）逐条一致；Biotin 前缀手性为 (3aS,4S,6aR)、十四酰/十六酰碳数逐项断言；57 个保护单元（20 L / 19 D / 18 别名）逐条校验「保护单元 = 游离单元 + 保护基净增量」并核对 L/D 手性，若干 Fmoc-AA(PG)-OH 已知分子式（Fmoc-Gly-OH C17H15NO4、Fmoc-Lys(Boc)-OH C26H32N2O6、Fmoc-Arg(Pbf)-OH C34H40N4O7S、Fmoc-His(Trt)-OH C40H33N3O4）断言。
+- 附加模板：标记/偶联物 `labels`（4 个）：`Biotin` 游离酸（生物素羧基经酰胺键连接，脱 H2O，与 N 端 `[Biotin]` 前缀同一构型）；`5-FAM`、`6-FAM`（5-/6-羧基荧光素，PubChem CID 123755 / 76806，羧基经酰胺键连接，脱 H2O）；`FITC`（荧光素 5-异硫氰酸酯，PubChem CID 18730，经 R-N=C=S 与伯胺加成成硫脲键，不脱去小分子）。四者均按规范 SMILES 的闭环内酯式录入，未展开开环/内酯互变异构。保护形式 `protected_forms`（4 种完整策略，各含 N 端前缀、20 L / 19 D / 18 别名的保护单元与各基团净增量分子式）：`fmoc-tbu`（N 端 Fmoc；Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc）；`fmoc-tbu-pmc`（相对 fmoc-tbu 仅 Arg→Pmc，2,2,5,7,8-五甲基色满-6-磺酰基，净增量 C14H18O3S）；`fmoc-tbu-acm`（相对 fmoc-tbu 仅 Cys→Acm，乙酰氨甲基，净增量 C3H5NO）；`boc-bzl`（N 端 Boc；Asp/Glu→OBzl、Ser/Thr→Bzl、Tyr→2-BrZ、Cys→Acm、Lys/Orn/Dab/Dap→2-ClZ、Arg→Tos、His→DNP（Nτ）、Trp→For，Asn/Gln 不保护）。
+- 渲染前自校验：无结构变化时，拼接得到的分子经 RDKit 计算，分子式必须与序列解析的化学式**逐字符一致**、单同位素质量差 ≤ 0.005 Da；有结构变化/保护形式时，绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」的期望值（例如头尾成环 −H2O、每个二硫键 −H2、每个内酰胺 −H2O、每个羧基型标记 +（游离酸 − H2O）、异硫氰酸酯型标记 +（模板分子式，加成不脱去小分子）、保护形式 + Fmoc + 各残基保护基净增量），不一致则拒绝渲染（「结构模板拼接结果与内置解析不一致」）。
+- 模板本身有测试锁定：20 个天然残基模板与 RDKit `MolFromSequence` 规范 SMILES 一致；L/D α-碳 CIP 及 Ile/Thr 侧链手性中心逐一核对；18 个别名模板与 `rules/blocks.yaml` 及残基表（式 + 质量）逐条一致；Biotin 前缀手性为 (3aS,4S,6aR)、十四酰/十六酰碳数逐项断言；5-FAM/6-FAM/FITC 的规范 SMILES 分子式、单同位素质量（C21H12O7 376.0583；C21H11NO5S 389.0358）与单一反应基团（羧基 / 异硫氰酸酯）逐条断言；4 种保护形式共 228 个保护单元（4 × 57）逐条校验「保护单元 = 游离单元 + 保护基净增量」并核对 L/D 手性，取代变体（`fmoc-tbu-pmc` / `fmoc-tbu-acm`）只替换单个侧链保护基、其余单元与基团映射与 `fmoc-tbu` 一致；若干已知保护氨基酸分子式（与 PubChem 参考条目核对：Fmoc-Gly-OH C17H15NO4、Fmoc-Lys(Boc)-OH C26H32N2O6、Fmoc-Arg(Pbf)-OH C34H40N4O7S、Fmoc-His(Trt)-OH C40H33N3O4、Fmoc-Arg(Pmc)-OH C35H42N4O7S、Fmoc-Cys(Acm)-OH C21H22N2O5S、Boc-Gly-OH C7H13NO4、Boc-Lys(2-ClZ)-OH C19H27ClN2O6、Boc-Arg(Tos)-OH C18H28N4O6S、Boc-His(DNP)-OH C17H19N5O8、Boc-Cys(Acm)-OH C11H20N2O5S、Boc-Tyr(2-BrZ)-OH C22H24BrNO7、Boc-Asp(OBzl)-OH C16H21NO6、Boc-Ser(Bzl)-OH C15H21NO5、Boc-Trp(For)-OH C17H20N2O5）与链级分子式/质量断言。
 - 画布尺寸默认按二维坐标自动（每 Å 32 px、四周留白 48 px，下限 560×280，上限 8000×8000）；只给 `--width` 或 `--height` 时按坐标长宽比推算另一边；非正数或超限报「像素」错误。
-- 渲染结果缓存（按序列 + 结构选项 + 画布尺寸 + 是否三维，最多 32 条），调用方拿到的是副本，改返回值不会污染缓存。
+- 渲染结果缓存（按序列 + 结构选项 + 画布尺寸 + 是否三维 + 构象系综数量，最多 32 条），调用方拿到的是副本，改返回值不会污染缓存。
 
 ### 结构变化与选项（显式给出才绘制，不猜测）
 
@@ -306,23 +311,28 @@ python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N 
 | `--cyclization disulfide` | — | 仅当同时给出 `--disulfide i-j` 时绘制；否则只记说明（提示用 `--disulfide i-j` 指定配对，二维结构式未体现该二硫键） |
 | `--disulfide i-j` | 1-based 位置对，可重复 | 两个未修饰 Cys（含 D-Cys）侧链 S–S 键（−H2）；非 Cys、修饰 Cys、同一配对重复、一个 Cys 参与多对均拒绝 |
 | `--lactam i-j` | 1-based 位置对，可重复，可写任意顺序 | 一侧为侧链伯胺残基（Lys、D-Lys、Orn、Dab、Dap），另一侧为侧链羧基残基（Asp、Glu、D-Asp、D-Glu），未修饰；侧链成酰胺键（−H2O）；每个侧链官能团只成键一次 |
-| `--label NAME@SITE` | 可重复；`SITE` 为 `N` 或残基位置（可带前缀，如 `K5` / `5` / `D-K1`） | 标记/偶联物的游离酸模板经羧基与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺缩合成酰胺（+（游离酸 − H2O））；N 端/侧链位点冲突、前缀不符、修饰残基、未知标记均拒绝；`--label NAME`（未写 `@SITE`）只记「未指定连接位点，未体现」 |
-| `--protected fmoc-tbu` | `none`（默认）或保护形式键 | 绘制 SPPS 保护前体（N 端 Fmoc + 侧链保护）；N 端修饰、二硫键、侧链内酰胺、位点标记、侧链修饰残基均与保护形式冲突并拒绝；允许 C 端修饰；未知保护形式拒绝 |
+| `--label NAME@SITE` | 可重复；`SITE` 为 `N` 或残基位置（可带前缀，如 `K5` / `5` / `D-K1`） | 内置 4 个标记：羧基型（`Biotin`、`5-FAM`、`6-FAM`）游离酸模板经羧基与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺缩合成酰胺（+（游离酸 − H2O））；异硫氰酸酯型（`FITC`）经 R-N=C=S 与伯胺加成成硫脲（+ 模板分子式，不脱去小分子）。N 端/侧链位点冲突、前缀不符、修饰残基、未知标记均拒绝；`--label NAME`（未写 `@SITE`）只记「未指定连接位点，未体现」 |
+| `--protected KEY` | `none`（默认）；`fmoc-tbu`、`fmoc-tbu-pmc`、`fmoc-tbu-acm`、`boc-bzl` | 绘制 SPPS 保护前体（N 端保护 + 侧链保护）；N 端修饰、头尾成环、二硫键、侧链内酰胺、位点标记、侧链修饰残基均与保护形式冲突并拒绝；允许 C 端修饰；未知保护形式拒绝 |
 | `--conformer-3d` / `depict --sdf FILE` | — | 生成单一三维构象（SDF）；`analyze --conformer-3d` 把元数据写进 JSON/Markdown 并落盘 SDF；见下「三维构象」 |
+| `--conformer-ensemble N` | 1–20 整数（默认 1） | 三维构象系综：N>1 时自动隐含 `--conformer-3d`；ETKDGv3 嵌入 N 个构象 → MMFF94（回退 UFF）逐个优化 → 按重原子对齐 RMSD（不含对称等价原子重排）≥ 0.5 Å 贪心去重；SDF 每条保留构象一条记录（标题含序号与能量）。超范围拒绝（退出码 2）；属有限采样，见下「三维构象」 |
 
 组合示例：`--cyclization head-to-tail --disulfide 1-3 --lactam 4-5 --label Biotin@K6`（要求对应位点确实匹配）一次装配全部结构变化并各自做闭环校验；任一选项不合法都会整体拒绝，并一次性列出所有未解析项。
 
-### 保护形式（Fmoc/tBu 保护前体）
+### 保护形式（SPPS 保护前体，4 种策略）
 
-- 仅收录 `fmoc-tbu`：N 端 Fmoc 前缀 `O=C(OCC1c2ccccc2-c2ccccc21)`；侧链保护按残基：Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc；其余残基（Gly/Ala/Val/Leu/Ile/Met/Phe/Pro 及 Aib/Abu/Nva/Nle/Tle/Sar/β-Ala/Cha/Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx）不保护。
-- 说明里明确：仅表示保护前体结构（非最终产物）；脱保护后的产物结构用 `--protected none`；His 侧链按 Nτ-Trt 画法，未体现 Nπ-Trt 区域异构体。Pbf 按 2,2,5,7,8-五甲基色满-6-磺酰基连接（色满环 5,7,8-三甲基 + 2,2-二甲基，磺酰基在 6 位）。
-- 报告渲染方式注明结构形式为保护形式；一致性校验把「第 1 节线性前体档案 + 保护基净增量」与成图分子式/质量比对。
+- `fmoc-tbu`：N 端 Fmoc 前缀 `O=C(OCC1c2ccccc2-c2ccccc21)`；侧链保护按残基：Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc；其余残基（Gly/Ala/Val/Leu/Ile/Met/Phe/Pro 及 Aib/Abu/Nva/Nle/Tle/Sar/β-Ala/Cha/Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx）不保护。
+- `fmoc-tbu-pmc`：相对 `fmoc-tbu` 仅 Arg→Pmc（2,2,5,7,8-五甲基色满-6-磺酰基，色满环 5,7,8-三甲基 + 2,2-二甲基，磺酰基在 6 位；净增量 C14H18O3S，比 Pbf 多一个环碳），其余保护单元与 `fmoc-tbu` 相同；说明中提示 Pmc 在 TFA 条件下可向 Trp 等位点转移磺酰基（见机理库 `arg_sulfonyl_transfer` 条目），具体风险需结合序列与清除剂评估。
+- `fmoc-tbu-acm`：相对 `fmoc-tbu` 仅 Cys→Acm（乙酰氨甲基，-S-CH2-NH-C(=O)CH3，净增量 C3H5NO；对 TFA 稳定，可经碘氧化或银盐/汞盐等条件正交脱除，常用于定向二硫键），其余保护单元（含 Arg→Pbf、His→Trt）与 `fmoc-tbu` 相同；本形式中所有 Cys 均按 Acm 保护，不绘制 Cys(Trt) 与 Cys(Acm) 混用。
+- `boc-bzl`：N 端 Boc 前缀 `O=C(OC(C)(C)C)`；侧链保护：Asp/Glu→OBzl、Ser/Thr→Bzl、Tyr→2-BrZ、Cys→Acm、Lys/Orn/Dab/Dap→2-ClZ、Arg→Tos、His→DNP（Nτ）、Trp→For；Asn/Gln 侧链不保护；其余残基（Gly/Ala/Val/Leu/Ile/Met/Phe/Pro 及 Aib/Abu/Nva/Nle/Tle/Sar/β-Ala/Cha/Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx）不保护。说明中提示：卤代苄基型保护（2-BrZ / 2-ClZ）用于抑制酸解时苄基碳正离子对富电子侧链的烷基化；Cys(Acm) 对 TFA/HF 稳定、His(DNP) 对 TFA/HF 稳定；两者均需另行正交脱除；未内置 Z/Bzl/Cys(Mob)/His(Bom)/Arg(Mts/硝基) 等变体。
+- 所有策略的说明里明确：仅表示保护前体结构（非最终产物）；脱保护后的产物结构用 `--protected none`；His 侧链按 Nτ-Trt（或 Nτ-DNP）画法，未体现 Nπ 区域异构体；Pmc/Pbf 均按色满-6-磺酰基连接。
+- 报告渲染方式注明结构形式为保护形式；一致性校验把「第 1 节线性前体档案 + N 端保护基 + 各残基保护基净增量」与成图分子式/质量比对。
 
 ### 三维构象（SDF）
 
-- 仅在 `depict --sdf FILE` 或 `--conformer-3d`、`analyze --conformer-3d` 时生成；由 RDKit `ETKDGv3`（固定随机种子 `0xF00D`，开启大环扭转偏好，失败时回退随机坐标再嵌入）加氢嵌入，再用 MMFF94 优化（力场不可用时回退 UFF，并如实记录方法），输出 V2000 SDF；元数据含 `status / method / seed / energy_kcal_mol / atoms / note`。
-- 明确定位：**单一低能构象**，不代表构象系综、不保证全局最小、不代表真实溶液构象；跨版本 RDKit 结果可能不同（种子固定只保证同环境可复现）。
-- 嵌入或优化失败时状态为「未生成」并写明原因（不抛异常、不影响二维渲染）；`depict --sdf` 在未生成时拒绝写文件（退出码 2），不伪造结构。
+- 仅在 `depict --sdf FILE` 或 `--conformer-3d`、`--conformer-ensemble N`（N>1）、`analyze --conformer-3d`、`analyze --conformer-ensemble N` 时生成；由 RDKit `ETKDGv3`（固定随机种子 `0xF00D`，开启大环扭转偏好，失败时回退随机坐标再嵌入）加氢嵌入，再用 MMFF94 优化（力场不可用时回退 UFF，并如实记录方法），输出 V2000 SDF；元数据含 `status / method / seed / energy_kcal_mol / atoms / note`（系综另含 `ensemble`）。
+- 构象系综（`--conformer-ensemble N`，1 < N ≤ 20）：`EmbedMultipleConfs` 嵌入 N 个构象（实际嵌入数可能少于请求数，如实记录），逐个力场优化后按能量升序、以重原子对齐 RMSD ≥ 0.5 Å 贪心去重（`GetConformerRMS`，不含对称等价原子重排）；SDF 每条保留构象一条记录（标题 `<序列> conf k/K E=… kcal/mol`），`energy_kcal_mol` 记保留构象的最低能量；`ensemble` 字段：`requested / embedded / kept / rmsd_threshold_angstrom / energies_kcal_mol / energy_max_kcal_mol`。注中明确：请求/嵌入/去重保留数、能量区间、未收敛数（若有），以及「有限采样，未做穷举搜索或 Boltzmann 加权，不代表真实溶液构象分布」。
+- 明确定位：默认**单一低能构象**，不代表构象系综、不保证全局最小、不代表真实溶液构象；系综模式也只是有限采样 + RMSD 去重，未做构象聚类、Boltzmann 加权或自由能计算。跨版本 RDKit 结果可能不同（种子固定只保证同环境可复现）。
+- 嵌入或优化失败时状态为「未生成」并写明原因（不抛异常、不影响二维渲染；系综全部嵌入失败时 `embedded`/`kept` 为 0）；`depict --sdf` 在未生成时拒绝写文件（退出码 2），不伪造结构。
 
 ### 不猜测结构：会拒绝的输入
 
@@ -335,27 +345,27 @@ python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N 
 | 别名或非天然残基再叠修饰 | `X[Aib][Oxidation]G` | 别名模板带额外修饰 |
 | 未内置或多个 N/C 端修饰 | `[Dimethyl]-G`、`[Trimethyl]-G`、`[trifluoro]-G`、`[Acetyl][Methyl]-G` | 未内置 N 端修饰 / N 端有多个修饰 |
 | 多个未解析位置 | `GX[Formula:C4H7NO]M[Trioxidation]` | 一次性列出位置 2、3 |
-| 结构选项不合法/冲突 | `--disulfide 1-2`（位置 2 非 Cys）、`[Acetyl]-GA --cyclization head-to-tail`、`KE --lactam 1-2 --protected fmoc-tbu`、`--label FITC@N`、`--protected boc` | 逐项给出冲突/未内置原因；未写 `@SITE` 的 `--label` 只记说明不拒绝 |
+| 结构选项不合法/冲突 | `--disulfide 1-2`（位置 2 非 Cys）、`[Acetyl]-GA --cyclization head-to-tail`、`KE --lactam 1-2 --protected fmoc-tbu`、`--label Cy5@N`、`--protected boc`、`--conformer-ensemble 0` / `21` | 逐项给出冲突/未内置原因（系综数量须为 1–20 的整数）；未写 `@SITE` 的 `--label` 只记说明不拒绝 |
 
 RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正常生成，不伪造图。
 
 ### 只提示、不替人下结论
 
 - 模板里未指定构型的手性中心会在报告中列出警告：`位置 N <标签>：<残基/侧链/端基模板>含 k 个未指定手性中心，图中未指定构型，不代表特定立体异构体`。例如 `Abu`、`Nva`、`Nle`、`Tle`、`Orn`、`Dab`、`Dap`、`Cha`、`Nal`、`Bpa`、`Pip`、`Tic`、`Hyp`（2 个）以及 `M[Oxidation]`（亚砜硫 1 个，另注明 R/S 混合物）；`Aib`、`Sar`、`β-Ala`、`5-Ava`、`Ahx` 无手性中心，不告警。保护形式下这些别名残基仍逐位置告警。
-- `N[Deamidated]` 注明按 α-肽键连接的 L-Asp 绘制、未体现 isoAsp 等异构产物；`Q[Deamidated]` 注明按 L-Glu 绘制、未体现 γ-谷氨酰等异构产物；`[Biotin]` 标注与 `Biotin@SITE` 注明按 (+)-生物素 (3aS,4S,6aR) 绘制、经生物素羧基形成酰胺键。
+- `N[Deamidated]` 注明按 α-肽键连接的 L-Asp 绘制、未体现 isoAsp 等异构产物；`Q[Deamidated]` 注明按 L-Glu 绘制、未体现 γ-谷氨酰等异构产物；`[Biotin]` 标注与 `Biotin@SITE` 注明按 (+)-生物素 (3aS,4S,6aR) 绘制、经生物素羧基形成酰胺键；`5-FAM`/`6-FAM`/`FITC` 标注 PubChem CID、闭环内酯式与未展开开环/内酯互变异构，`FITC` 另注明经异硫氰酸酯与伯胺加成形成硫脲键（不脱去小分子）。
 - 每个结构变化都在「说明」里写明位置与键型（例如「二硫键：第 1 位 C — 第 3 位 C（S–S 键，脱去 2 H）」）；报告「渲染方式」写明结构形式（`线性前体` 时仍写「仅线性前体结构」）。
 
 ### 报告与落盘
 
-- `analyze` 自动生成二维结构式：Markdown 第 1 节末尾为 `### 1.1 二维结构式（<结构形式>）`（线性前体 / 头尾成环 / 线性前体 + 二硫键 + 侧链内酰胺 + 标记/偶联物 / Fmoc/tBu 保护形式 等：图、渲染方式、一致性校验、规范 SMILES、说明、警告；有结构变化时一致性校验注明「第 1 节线性前体档案 + 结构变化（…）」，并声明第 1 节序列档案为输入线性序列的组成）；无法渲染时写「二维结构式：未渲染」+ 位置/原因清单，不生成图。`--conformer-3d` 时追加「三维构象：已生成（方法、原子数、能量、种子）」、SDF 链接与「单一低能构象」注。
+- `analyze` 自动生成二维结构式：Markdown 第 1 节末尾为 `### 1.1 二维结构式（<结构形式>）`（线性前体 / 头尾成环 / 线性前体 + 二硫键 + 侧链内酰胺 + 标记/偶联物 / Fmoc/tBu、Fmoc/tBu-Pmc、Fmoc/tBu-Cys(Acm)、Boc/Bzl 保护形式 等：图、渲染方式、一致性校验、规范 SMILES、说明、警告；有结构变化时一致性校验注明「第 1 节线性前体档案 + 结构变化（…）」，并声明第 1 节序列档案为输入线性序列的组成）；无法渲染时写「二维结构式：未渲染」+ 位置/原因清单，不生成图。`--conformer-3d` 时追加「三维构象：已生成（方法、原子数、能量、种子）」、SDF 链接与「单一低能构象」注；`--conformer-ensemble N`（N>1）时方法注明「构象系综」、能量记为「最低能量」，并在注中写明请求/嵌入/保留数、能量区间与「有限采样，未做穷举搜索或 Boltzmann 加权」。
 - 落盘时写 `reports/<slug>/assets/structure.svg`（及可选 `assets/structure_3d.sdf`），Markdown 用相对路径引用；JSON 顶层 `structure` 块字段：`status / proforma / length / hill_formula / mono_mass / avg_mass / smiles / template_version / source / reason / unresolved / warnings / notes / form / formula_delta / conformer / file / sdf_file`，不含 SVG 与 SDF 正文。`--stdout` 模式不写文件，Markdown 注明「已生成但未落盘」。
 - `depict --json` 输出同样的元数据（`form / formula_delta / conformer / width / height / svg_file / png_file / sdf_file`，不含 SVG/SDF 正文）；`depict --sdf` 未同时给 `--svg/--png/--json` 时打印文本摘要（含 SDF 路径与三维构象状态）。
 - 模板核对顺带修复了 `rules/blocks.yaml` 中 Cha 的 SMILES（原写法实为环己基甘氨酸，比 Cha 少一个 CH₂，与残基表 C9H15NO 不符），blocks 规则版本升至 `2026-12-15.1`，并新增回归测试锁定别名游离酸质量与残基表一致。
 
 ### 边界
 
-- 结构变化只在**显式给出**且模板支持时才绘制：头尾成环；两个未修饰 Cys（含 D-Cys）的二硫键；Lys/Orn/Dab/Dap 与 Asp/Glu（含 D 型）之间的侧链内酰胺；`Biotin` 标记经酰胺键连到 N 端或侧链伯胺；`Fmoc/tBu` 保护前体。其它环化方式（如订书肽/烃基桥、二芳基醚、其它侧链-主链内酰胺）、其它标记/偶联物（FITC、DOTA、PEG 等）、其它保护基组合（Boc/苄基策略、Pmc 等）、树脂与盐形式均**不绘制**（拒绝或只记说明），不猜测结构。
-- 三维构象仅作展示（单一 ETKDGv3 + MMFF94/UFF 低能构象），不代表构象系综或真实溶液构象；不做构象搜索/聚类/自由能计算；保护形式的三维构象同样按规则生成但力场参数不保证对非标准保护基最优（能量字段仅记录所选力场计算值）。
+- 结构变化只在**显式给出**且模板支持时才绘制：头尾成环；两个未修饰 Cys（含 D-Cys）的二硫键；Lys/Orn/Dab/Dap 与 Asp/Glu（含 D 型）之间的侧链内酰胺；标记/偶联物 `Biotin`、`5-FAM`、`6-FAM`（羧基经酰胺键）与 `FITC`（异硫氰酸酯经硫脲键）连到 N 端或侧链伯胺；`fmoc-tbu`、`fmoc-tbu-pmc`、`fmoc-tbu-acm`、`boc-bzl` 四种保护前体。其它环化方式（如订书肽/烃基桥、二芳基醚、其它侧链-主链内酰胺）、其它标记/偶联物（Cy5、DOTA、PEG 等）、其它保护基/策略组合（未收录的 Alloc/ivDde/Mtt、Cys(Mob)、His(Bom)、Arg(Mts/硝基)、Z/Bzl 变体、同一肽中混合不同策略或保护基等）、树脂结合态与盐形式均**不绘制**（拒绝或只记说明），不猜测结构。
+- 三维构象仅作展示：默认单一 ETKDGv3 + MMFF94/UFF 低能构象；`--conformer-ensemble N` 为有限采样的多构象并按重原子对齐 RMSD（0.5 Å，不含对称等价原子重排）去重，未做穷举搜索、构象聚类、Boltzmann 加权或自由能计算，不代表真实溶液构象分布；保护形式的三维构象同样按规则生成但力场参数不保证对非标准保护基最优（能量字段仅记录所选力场计算值）。
 - `[Formula:...]` 序列仍不能整肽绘制（元素组成不足以还原结构）；`depiction.yaml` 未收录的修饰一律拒绝而非近似绘制。结构与新选项不参与分子量/电荷等第 1–4 节计算。
 - 布局为 RDKit CoordGen 自动结果，长肽（45 残基级）与多环结构可读但不会自动折成蛇形/多行排布，也未提供手工调整。
 
@@ -455,7 +465,7 @@ python -m pytest -q
 - 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；未复核图报告显示「草稿—待人工复核」，复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期（当前 7 张已于 2026-12-13 复核；改图须重置标记重新复核。逐张复核项、文献核对表与签署表见 `pepsynth/rules/diagrams/review_checklist.md`）；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
 - 砌块规划的保护基映射与评分为启发式；逆合成路线需外部 AiZynthFinder 环境（Python <3.13 + Zenodo 权重），未接入时显式标注；商业可及性始终留给人工。
 - 交互结构绘图（Ketcher）只会输出元素组成级 `[Formula:...]`：不保留立体化学与同分异构体信息（有歧义时只警告、列候选），不接受净电荷非零/多组分/同位素/自由基/通配原子结构；`[+质量]` 写法不受 ProForma 解析器支持。绘图前端产物约 30 MB 随仓库分发，页面交互的视觉细节未经截图复核。
-- 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 18 别名 / 11 侧链修饰 / 9 N 端 / 3 C 端 / 1 标记 Biotin / 1 保护形式 fmoc-tbu），未收录的修饰、标记或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化/标记/保护基、树脂与盐形式；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象（仅作展示，非系综）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。
+- 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 18 别名 / 11 侧链修饰 / 9 N 端 / 3 C 端 / 4 标记 Biotin、5-FAM、6-FAM、FITC / 4 保护形式 fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl，各含 20 L / 19 D / 18 别名保护单元），未收录的修饰、标记或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化/标记/保护基、树脂与盐形式；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象，或 `--conformer-ensemble N`（≤20）的有限采样多构象按对齐 RMSD 0.5 Å 去重（仅作展示，非穷举搜索、未做 Boltzmann 加权，不代表真实溶液构象分布）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。
 - 性质预测中，毒性/膜通透性等模型依赖项在未接入外部模型时一律「未知—待验证」；本地启发式阈值自定，相关性未验证。DBAASP 溶血/细胞毒性记录为实验条目转录（单源、未归一化、不推算 HC50、不判定溶血高低），未命中或表缺失同样标「未知—待验证」。
 - 净电荷用标准 pKa，未计非天然残基侧链与词表外的修饰——这些都会进 `净电荷未计入项`。
 - 环化/二硫键/内酰胺/标记/保护形式选项不参与任何计算（第 1 节线性前体档案、第 2–4 节仍按输入线性序列计算），只在二维结构式（及可选 SDF）中按显式选项绘制变化；成环后的分子量、电荷与二硫键配对一律留给人。

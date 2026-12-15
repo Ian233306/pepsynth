@@ -244,7 +244,7 @@ class AnalysisContext:
     labels: list[str] = field(default_factory=list)  # "NAME" 仅记录说明；"NAME@SITE" 绘制连接结构（SITE=N 或残基位置）
     disulfides: list[str] = field(default_factory=list)  # 二硫键配对 "i-j"（两个未修饰 Cys 位置）
     lactams: list[str] = field(default_factory=list)  # 侧链内酰胺配对 "i-j"（胺基残基-羧基残基）
-    protected: str = "none"  # none / rules/depiction.yaml protected_forms 键（如 fmoc-tbu）
+    protected: str = "none"  # none / rules/depiction.yaml protected_forms 键（fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None
@@ -302,7 +302,7 @@ class StructureDepiction:
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     svg: str = ""  # 落盘时写入 assets/structure.svg，不进 JSON 正文
-    form: str = "线性前体"  # 结构形式：线性前体 / 头尾成环 / 二硫键 / 侧链内酰胺 / 标记/偶联物 / Fmoc/tBu 保护形式…
+    form: str = "线性前体"  # 结构形式：线性前体 / 头尾成环 / 二硫键 / 侧链内酰胺 / 标记/偶联物 / Fmoc/tBu 等保护形式…
     formula_delta: str = ""  # 相对线性前体的分子式变化说明（空表示无变化）
     conformer: dict | None = None  # 三维构象元数据（仅 --conformer-3d 时生成）
     sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/structure_3d.sdf，不进 JSON 正文

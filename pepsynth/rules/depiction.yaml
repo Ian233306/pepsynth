@@ -1,4 +1,4 @@
-version: "2026-12-15.2"
+version: "2026-12-15.4"
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -15,8 +15,10 @@ version: "2026-12-15.2"
 #   必须与 composition_masses 完全一致，否则拒绝输出；
 # - 附加结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）同样做闭环校验：
 #   绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」，
-#   否则拒绝输出。labels 中的模板是游离酸，连接时脱去 H2O；protected_forms.fmoc-tbu.groups
-#   与 *_groups 给出各保护基的净增量分子式，用于独立校验保护单元模板。
+#   否则拒绝输出。标记/偶联物（labels）默认 reactive=carboxyl：模板为游离酸，连接时脱去 H2O；
+#   reactive=isothiocyanate：模板含 R-N=C=S，与伯胺加成成硫脲键（原子守恒，不脱去小分子）；
+#   protected_forms.<KEY>.groups 与 *_groups 给出各保护基的净增量分子式，用于独立校验保护单元模板
+#   （当前 4 种策略：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）。
 # 未收录的残基/修饰、位点不明确的成环或标注一律拒绝绘制或只记为说明，不猜测结构。
 
 natural_units:
@@ -127,15 +129,37 @@ cterm_suffixes:
   Methyl: "OC"
   Ethyl: "OCC"
 
-# 标记/偶联物（--label NAME@SITE）：游离酸形式的结构模板，经羧基与 N 端或侧链伯胺
-# 缩合成酰胺键连接（脱去 H2O）。未写 @位点 的 --label 只记说明，不猜测连接位点。
+# 标记/偶联物（--label NAME@SITE）：只与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺成键。
+# 写法：字符串 = 游离酸（reactive=carboxyl，经羧基缩合成酰胺，脱去 H2O）；
+#       映射 = {smiles, reactive, source}，reactive 可为 carboxyl 或 isothiocyanate（经 R-N=C=S
+#       与伯胺加成成硫脲键，不脱去小分子）。结构照 PubChem 规范 SMILES（闭环内酯式）录入。
+# 未写 @位点 的 --label 只记说明，不猜测连接位点。
 labels:
   Biotin: "O=C(O)CCCC[C@@H]1SC[C@@H]2NC(=O)N[C@H]12"
+  5-FAM:
+    smiles: "O=C(O)c1ccc2c(c1)C(=O)OC21c2ccc(O)cc2Oc2cc(O)ccc21"
+    reactive: "carboxyl"
+    source: "PubChem CID 123755"
+  6-FAM:
+    smiles: "O=C(O)c1ccc2c(c1)C1(OC2=O)c2ccc(O)cc2Oc2cc(O)ccc21"
+    reactive: "carboxyl"
+    source: "PubChem CID 76806"
+  FITC:
+    smiles: "O=C1OC2(c3ccc(O)cc3Oc3cc(O)ccc32)c2ccc(N=C=S)cc21"
+    reactive: "isothiocyanate"
+    source: "PubChem CID 18730"
 
 label_notes:
   Biotin: "按天然 (+)-生物素 (3aS,4S,6aR) 构型绘制；经生物素羧基与 N 端或侧链伯胺形成酰胺键连接。"
+  5-FAM: "按 PubChem CID 123755（5-羧基荧光素）规范结构绘制（闭环内酯式）；经羧基与伯胺形成酰胺键连接；未展开荧光素的开环/内酯互变异构。"
+  6-FAM: "按 PubChem CID 76806（6-羧基荧光素）规范结构绘制（闭环内酯式）；经羧基与伯胺形成酰胺键连接；未展开开环/内酯互变异构。"
+  FITC: "按 PubChem CID 18730（荧光素 5-异硫氰酸酯）规范结构绘制（闭环内酯式）；经异硫氰酸酯与伯胺加成形成硫脲键（不脱去小分子）；未展开开环/内酯互变异构。"
 
 # 保护形式（--protected KEY）：用于展示 SPPS 保护前体结构（非最终产物），不猜测保护基位置。
+# 当前收录：fmoc-tbu（Fmoc/tBu）、fmoc-tbu-pmc（Arg→Pmc）、fmoc-tbu-acm（Cys→Acm）、
+# boc-bzl（Boc/Bzl）。每一种都是完整的保护单元集合（20 L / 19 D / 18 别名）与基团净增量表；
+# 变体只替换单个侧链保护基，其余保护单元与 fmoc-tbu 相同。名称中的基团写法即画法，未收录的
+# 替代保护基（如 Alloc/ivDde/Mtt、Cys(Mob)、His(Bom)、Arg(Mts) 等）不绘制。
 # nterm_prefix 是拼在首个残基 N 前的酰基前缀；cterm_suffix 为默认 C 端后缀（输入显式 C 端
 # 修饰时仍按 cterm_suffixes 取后缀）。groups 是各保护基的净增量分子式（相对游离肽），
 # *_groups 标出每个残基所用保护基，用于绘制结果的独立分子式/质量闭环校验。
@@ -176,18 +200,18 @@ protected_forms:
       W: "N[C@@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
       P: "N1CCC[C@H]1C(=O)"
     natural_groups:
-      S: tBu
-      T: tBu
-      C: Trt
-      D: OtBu
-      E: OtBu
-      N: Trt
-      Q: Trt
-      K: Boc
-      R: Pbf
-      H: Trt
-      Y: tBu
-      W: Boc
+      S: "tBu"
+      T: "tBu"
+      C: "Trt"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pbf"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
     d_units:
       A: "N[C@H](C)C(=O)"
       V: "N[C@H](C(C)C)C(=O)"
@@ -209,18 +233,18 @@ protected_forms:
       W: "N[C@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
       P: "N1CCC[C@@H]1C(=O)"
     d_groups:
-      S: tBu
-      T: tBu
-      C: Trt
-      D: OtBu
-      E: OtBu
-      N: Trt
-      Q: Trt
-      K: Boc
-      R: Pbf
-      H: Trt
-      Y: tBu
-      W: Boc
+      S: "tBu"
+      T: "tBu"
+      C: "Trt"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pbf"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
     alias_units:
       Aib: "NC(C)(C)C(=O)"
       Abu: "NC(CC)C(=O)"
@@ -241,10 +265,338 @@ protected_forms:
       5-Ava: "NCCCCC(=O)"
       Ahx: "NCCCCCC(=O)"
     alias_groups:
-      Orn: Boc
-      Dab: Boc
-      Dap: Boc
+      Orn: "Boc"
+      Dab: "Boc"
+      Dap: "Boc"
     notes:
       - "His 侧链按 Nτ-Trt 画法（三苯甲基在 tele 氮），未体现 Nπ-Trt 区域异构体。"
+      - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
+      - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"
+  fmoc-tbu-pmc:
+    name: "Fmoc/tBu-Pmc 保护形式"
+    description: "N 端 Fmoc；侧链 Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pmc、Asn/Gln/His→Trt、Trp→Boc（相对 fmoc-tbu 仅 Arg 改为 Pmc）"
+    nterm_prefix: "O=C(OCC1c2ccccc2-c2ccccc21)"
+    nterm_group: "Fmoc"
+    cterm_suffix: "O"
+    groups:
+      Fmoc: "C15H10O2"
+      OtBu: "C4H8"
+      tBu: "C4H8"
+      Boc: "C5H8O2"
+      Trt: "C19H14"
+      Pmc: "C14H18O3S"
+    natural_units:
+      G: "NCC(=O)"
+      A: "N[C@@H](C)C(=O)"
+      V: "N[C@@H](C(C)C)C(=O)"
+      L: "N[C@@H](CC(C)C)C(=O)"
+      I: "N[C@@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@@H](COC(C)(C)C)C(=O)"
+      T: "N[C@@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      M: "N[C@@H](CCSC)C(=O)"
+      D: "N[C@@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)"
+      H: "N[C@@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@H]1C(=O)"
+    natural_groups:
+      S: "tBu"
+      T: "tBu"
+      C: "Trt"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pmc"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
+    d_units:
+      A: "N[C@H](C)C(=O)"
+      V: "N[C@H](C(C)C)C(=O)"
+      L: "N[C@H](CC(C)C)C(=O)"
+      I: "N[C@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@H](COC(C)(C)C)C(=O)"
+      T: "N[C@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      M: "N[C@H](CCSC)C(=O)"
+      D: "N[C@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)"
+      H: "N[C@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@@H]1C(=O)"
+    d_groups:
+      S: "tBu"
+      T: "tBu"
+      C: "Trt"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pmc"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
+    alias_units:
+      Aib: "NC(C)(C)C(=O)"
+      Abu: "NC(CC)C(=O)"
+      Nva: "NC(CCC)C(=O)"
+      Nle: "NC(CCCC)C(=O)"
+      Tle: "NC(C(C)(C)C)C(=O)"
+      Sar: "N(C)CC(=O)"
+      beta-Ala: "NCCC(=O)"
+      Orn: "NC(CCCNC(=O)OC(C)(C)C)C(=O)"
+      Dab: "NC(CCNC(=O)OC(C)(C)C)C(=O)"
+      Dap: "NC(CNC(=O)OC(C)(C)C)C(=O)"
+      Cha: "NC(CC1CCC(CC1))C(=O)"
+      Nal: "NC(Cc1ccc2ccccc2c1)C(=O)"
+      Bpa: "NC(Cc1ccc(C(=O)c2ccccc2)cc1)C(=O)"
+      Pip: "N1CCCCC1C(=O)"
+      Tic: "N1Cc2ccccc2CC1C(=O)"
+      Hyp: "N1CC(O)CC1C(=O)"
+      5-Ava: "NCCCCC(=O)"
+      Ahx: "NCCCCCC(=O)"
+    alias_groups:
+      Orn: "Boc"
+      Dab: "Boc"
+      Dap: "Boc"
+    notes:
+      - "Arg 侧链按 Pmc（2,2,5,7,8-五甲基色满-6-磺酰基）保护：色满环含 5,7,8-三甲基、2,2-二甲基与 C3–C4 两个亚甲基，磺酰基在 6 位；净增量 C14H18O3S（比 Pbf 多一个环碳）。"
+      - "文献报道 Pmc 在 TFA 脱保护条件下可向 Trp 等位点转移磺酰基（见机理库 arg_sulfonyl_transfer 条目），具体风险需结合序列与清除剂评估。"
+      - "His 侧链按 Nτ-Trt 画法（三苯甲基在 tele 氮），未体现 Nπ-Trt 区域异构体。"
+      - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
+      - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"
+  fmoc-tbu-acm:
+    name: "Fmoc/tBu-Cys(Acm) 保护形式"
+    description: "N 端 Fmoc；侧链 Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Acm、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc（相对 fmoc-tbu 仅 Cys 改为 Acm）"
+    nterm_prefix: "O=C(OCC1c2ccccc2-c2ccccc21)"
+    nterm_group: "Fmoc"
+    cterm_suffix: "O"
+    groups:
+      Fmoc: "C15H10O2"
+      OtBu: "C4H8"
+      tBu: "C4H8"
+      Boc: "C5H8O2"
+      Acm: "C3H5NO"
+      Trt: "C19H14"
+      Pbf: "C13H16O3S"
+    natural_units:
+      G: "NCC(=O)"
+      A: "N[C@@H](C)C(=O)"
+      V: "N[C@@H](C(C)C)C(=O)"
+      L: "N[C@@H](CC(C)C)C(=O)"
+      I: "N[C@@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@@H](COC(C)(C)C)C(=O)"
+      T: "N[C@@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@@H](CSCNC(C)=O)C(=O)"
+      M: "N[C@@H](CCSC)C(=O)"
+      D: "N[C@@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)"
+      H: "N[C@@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@H]1C(=O)"
+    natural_groups:
+      S: "tBu"
+      T: "tBu"
+      C: "Acm"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pbf"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
+    d_units:
+      A: "N[C@H](C)C(=O)"
+      V: "N[C@H](C(C)C)C(=O)"
+      L: "N[C@H](CC(C)C)C(=O)"
+      I: "N[C@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@H](COC(C)(C)C)C(=O)"
+      T: "N[C@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@H](CSCNC(C)=O)C(=O)"
+      M: "N[C@H](CCSC)C(=O)"
+      D: "N[C@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)"
+      H: "N[C@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@@H]1C(=O)"
+    d_groups:
+      S: "tBu"
+      T: "tBu"
+      C: "Acm"
+      D: "OtBu"
+      E: "OtBu"
+      N: "Trt"
+      Q: "Trt"
+      K: "Boc"
+      R: "Pbf"
+      H: "Trt"
+      Y: "tBu"
+      W: "Boc"
+    alias_units:
+      Aib: "NC(C)(C)C(=O)"
+      Abu: "NC(CC)C(=O)"
+      Nva: "NC(CCC)C(=O)"
+      Nle: "NC(CCCC)C(=O)"
+      Tle: "NC(C(C)(C)C)C(=O)"
+      Sar: "N(C)CC(=O)"
+      beta-Ala: "NCCC(=O)"
+      Orn: "NC(CCCNC(=O)OC(C)(C)C)C(=O)"
+      Dab: "NC(CCNC(=O)OC(C)(C)C)C(=O)"
+      Dap: "NC(CNC(=O)OC(C)(C)C)C(=O)"
+      Cha: "NC(CC1CCC(CC1))C(=O)"
+      Nal: "NC(Cc1ccc2ccccc2c1)C(=O)"
+      Bpa: "NC(Cc1ccc(C(=O)c2ccccc2)cc1)C(=O)"
+      Pip: "N1CCCCC1C(=O)"
+      Tic: "N1Cc2ccccc2CC1C(=O)"
+      Hyp: "N1CC(O)CC1C(=O)"
+      5-Ava: "NCCCCC(=O)"
+      Ahx: "NCCCCCC(=O)"
+    alias_groups:
+      Orn: "Boc"
+      Dab: "Boc"
+      Dap: "Boc"
+    notes:
+      - "Cys 侧链按 Acm（乙酰氨甲基）保护（-S-CH2-NH-C(=O)CH3）：对 TFA 稳定，可经碘氧化或银盐/汞盐等条件正交脱除，常用于定向二硫键；本形式中所有 Cys 均按 Acm 保护。"
+      - "His 侧链按 Nτ-Trt 画法（三苯甲基在 tele 氮），未体现 Nπ-Trt 区域异构体。"
+      - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
+      - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"
+  boc-bzl:
+    name: "Boc/Bzl 保护形式"
+    description: "N 端 Boc；侧链 Asp/Glu→OBzl、Ser/Thr→Bzl、Tyr→2-BrZ、Cys→Acm、Lys/Orn/Dab/Dap→2-ClZ、Arg→Tos、His→DNP、Trp→For"
+    nterm_prefix: "O=C(OC(C)(C)C)"
+    nterm_group: "Boc"
+    cterm_suffix: "O"
+    groups:
+      Boc: "C5H8O2"
+      OBzl: "C7H6"
+      Bzl: "C7H6"
+      2-BrZ: "C8H5BrO2"
+      Acm: "C3H5NO"
+      2-ClZ: "C8H5ClO2"
+      Tos: "C7H6O2S"
+      DNP: "C6H2N2O4"
+      For: "CO"
+    natural_units:
+      G: "NCC(=O)"
+      A: "N[C@@H](C)C(=O)"
+      V: "N[C@@H](C(C)C)C(=O)"
+      L: "N[C@@H](CC(C)C)C(=O)"
+      I: "N[C@@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@@H](COCc1ccccc1)C(=O)"
+      T: "N[C@@H]([C@@H](C)OCc1ccccc1)C(=O)"
+      C: "N[C@@H](CSCNC(C)=O)C(=O)"
+      M: "N[C@@H](CCSC)C(=O)"
+      D: "N[C@@H](CC(=O)OCc1ccccc1)C(=O)"
+      E: "N[C@@H](CCC(=O)OCc1ccccc1)C(=O)"
+      N: "N[C@@H](CC(N)=O)C(=O)"
+      Q: "N[C@@H](CCC(N)=O)C(=O)"
+      K: "N[C@@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)"
+      R: "N[C@@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)"
+      H: "N[C@@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)"
+      F: "N[C@@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)"
+      W: "N[C@@H](Cc1cn(C=O)c2ccccc12)C(=O)"
+      P: "N1CCC[C@H]1C(=O)"
+    natural_groups:
+      S: "Bzl"
+      T: "Bzl"
+      C: "Acm"
+      D: "OBzl"
+      E: "OBzl"
+      K: "2-ClZ"
+      R: "Tos"
+      H: "DNP"
+      Y: "2-BrZ"
+      W: "For"
+    d_units:
+      A: "N[C@H](C)C(=O)"
+      V: "N[C@H](C(C)C)C(=O)"
+      L: "N[C@H](CC(C)C)C(=O)"
+      I: "N[C@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@H](COCc1ccccc1)C(=O)"
+      T: "N[C@H]([C@@H](C)OCc1ccccc1)C(=O)"
+      C: "N[C@H](CSCNC(C)=O)C(=O)"
+      M: "N[C@H](CCSC)C(=O)"
+      D: "N[C@H](CC(=O)OCc1ccccc1)C(=O)"
+      E: "N[C@H](CCC(=O)OCc1ccccc1)C(=O)"
+      N: "N[C@H](CC(N)=O)C(=O)"
+      Q: "N[C@H](CCC(N)=O)C(=O)"
+      K: "N[C@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)"
+      R: "N[C@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)"
+      H: "N[C@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)"
+      F: "N[C@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)"
+      W: "N[C@H](Cc1cn(C=O)c2ccccc12)C(=O)"
+      P: "N1CCC[C@@H]1C(=O)"
+    d_groups:
+      S: "Bzl"
+      T: "Bzl"
+      C: "Acm"
+      D: "OBzl"
+      E: "OBzl"
+      K: "2-ClZ"
+      R: "Tos"
+      H: "DNP"
+      Y: "2-BrZ"
+      W: "For"
+    alias_units:
+      Aib: "NC(C)(C)C(=O)"
+      Abu: "NC(CC)C(=O)"
+      Nva: "NC(CCC)C(=O)"
+      Nle: "NC(CCCC)C(=O)"
+      Tle: "NC(C(C)(C)C)C(=O)"
+      Sar: "N(C)CC(=O)"
+      beta-Ala: "NCCC(=O)"
+      Orn: "NC(CCCNC(=O)OCc1ccccc1Cl)C(=O)"
+      Dab: "NC(CCNC(=O)OCc1ccccc1Cl)C(=O)"
+      Dap: "NC(CNC(=O)OCc1ccccc1Cl)C(=O)"
+      Cha: "NC(CC1CCC(CC1))C(=O)"
+      Nal: "NC(Cc1ccc2ccccc2c1)C(=O)"
+      Bpa: "NC(Cc1ccc(C(=O)c2ccccc2)cc1)C(=O)"
+      Pip: "N1CCCCC1C(=O)"
+      Tic: "N1Cc2ccccc2CC1C(=O)"
+      Hyp: "N1CC(O)CC1C(=O)"
+      5-Ava: "NCCCCC(=O)"
+      Ahx: "NCCCCCC(=O)"
+    alias_groups:
+      Orn: "2-ClZ"
+      Dab: "2-ClZ"
+      Dap: "2-ClZ"
+    notes:
+      - "Boc 策略：N 端 Boc 在每轮循环由 TFA 脱除；侧链保护为苄基类/磺酰基/酰胺甲基型，通常在全保护肽经 HF 或等效强酸裂解时脱除（Cys(Acm)、His(DNP) 需另行正交脱除，见下）；未表示树脂/linker 或裂解产物。"
+      - "Cys 按 Acm（乙酰氨甲基）保护：对 TFA 与 HF 稳定，需碘氧化或银盐/汞盐等条件脱除；未内置 Cys(Mob)、Cys(4-MeBzl) 等变体。"
+      - "Tyr 按 2-BrZ（2-溴苄氧羰基）、Lys/Orn/Dab/Dap 按 2-ClZ（2-氯苄氧羰基）保护；卤素取代用于抑制酸解时苄基碳正离子对富电子侧链的烷基化；未内置 Z（苄氧羰基）或 Bzl 变体。"
+      - "Arg 按 Tos（对甲苯磺酰基）保护；Trp 按吲哚氮甲酰基（For）保护；Asn/Gln 侧链酰胺不保护；未内置 Arg(Mts/硝基)、His(Bom) 等变体。"
+      - "His 侧链按 Nτ-DNP（2,4-二硝基苯基在 tele 氮）画法，未体现 Nπ-DNP 区域异构体；DNP 对 TFA/HF 稳定，需硫醇等条件脱除。"
       - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
       - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"

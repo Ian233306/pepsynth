@@ -104,6 +104,7 @@ def analyze(
     predictions: dict | None = None,
     predictions_status: str = "",
     conformer_3d: bool = False,
+    conformer_ensemble: int = 1,
 ) -> Report:
     parsed = parse_sequence(sequence)
     profile = build_profile(parsed, ph=ctx.ph, cyclization=ctx.cyclization)
@@ -118,6 +119,7 @@ def analyze(
         parsed,
         options=options_from_context(ctx),
         conformer_3d=conformer_3d,
+        conformer_ensemble=conformer_ensemble,
     )
     applied = apply_manual(risks, dims, mech_refs, profile, manual or [])
 

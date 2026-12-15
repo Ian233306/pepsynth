@@ -112,7 +112,9 @@ def _structure_lines(
         if st.conformer:
             if st.conformer.get("status") == "已生成":
                 energy = st.conformer.get("energy_kcal_mol")
-                e_txt = f"，能量 {energy:.2f} kcal/mol" if isinstance(energy, (int, float)) else ""
+                is_ensemble = isinstance(st.conformer.get("ensemble"), dict)
+                e_label = "最低能量" if is_ensemble else "能量"
+                e_txt = f"，{e_label} {energy:.2f} kcal/mol" if isinstance(energy, (int, float)) else ""
                 out.append(
                     f"- 三维构象：已生成（{st.conformer.get('method', '')}，"
                     f"{st.conformer.get('atoms', 0)} 原子{e_txt}，随机种子 {st.conformer.get('seed', '')}）"

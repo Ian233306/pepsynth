@@ -6,15 +6,18 @@
   逐项说明原因，不猜测结构。
 - 默认只画线性前体；只有显式给出选项时才叠加结构变化：头尾成环（cyclization=head-to-tail）、
   二硫键（disulfides，需指定两个 Cys 位点）、侧链内酰胺（lactams，需指定胺基残基-羧基残基）、
-  标记/偶联物（labels，写 NAME@SITE 才绘制）、保护形式（protected，如 fmoc-tbu）。
+  标记/偶联物（labels，写 NAME@SITE 才绘制）、保护形式（protected：fmoc-tbu、fmoc-tbu-pmc、
+  fmoc-tbu-acm、boc-bzl）。
   未给出位点/配对时不猜测，只记为说明；冲突或不支持的组合拒绝渲染。
 - 闭环校验：绘制结构的 Hill 分子式必须与内置 ProForma 解析完全一致、单同位素质量差
   ≤ 0.005 Da；有结构变化或保护形式时，与「线性前体档案 + 变化量/保护基净增量」的
   期望值比较，不一致则拒绝输出。
 - 立体化学：天然 L 型与 D-型别名显式指定；模板中任一残基/修饰若含未指定手性中心
   （例如来自 blocks.yaml 的非天然别名、甲硫氨酸亚砜的硫），逐条警告，不宣称特定异构体。
-- 三维构象（SDF）由 RDKit ETKDGv3 + MMFF94（回退 UFF）生成单一低能构象，只作展示，
-  不代表构象系综；生成失败如实记录「未生成」，不编造结构。
+- 三维构象（SDF）由 RDKit ETKDGv3 + MMFF94（回退 UFF）生成：默认单一低能构象，只作展示，
+  不代表构象系综；给出 --conformer-ensemble N（1–20）时生成多构象系综并按对齐 RMSD 去重，
+  仍属有限采样（非穷举、未做 Boltzmann 加权），不代表真实溶液构象分布。生成失败如实记录
+  「未生成」，不编造结构。
 """
 
 from __future__ import annotations
@@ -40,6 +43,8 @@ MIN_HEIGHT = 280
 MAX_SIDE = 8000
 
 CONFORMER_SEED = 0xF00D
+MAX_CONFORMER_ENSEMBLE = 20
+ENSEMBLE_RMSD_THRESHOLD = 0.5
 
 _KIND_LABEL = {
     "natural": "天然残基模板",
@@ -77,6 +82,30 @@ def _rdkit():
 
 def _templates() -> dict[str, Any]:
     return load(DEPICTION_TEMPLATES)
+
+
+def _label_spec(entry: Any, name: str) -> dict[str, str]:
+    if isinstance(entry, dict):
+        smiles = str(entry.get("smiles", "")).strip()
+        reactive = str(entry.get("reactive", "carboxyl") or "carboxyl").strip()
+        source = str(entry.get("source", "") or "")
+    else:
+        smiles = str(entry).strip()
+        reactive = "carboxyl"
+        source = ""
+    if not smiles or reactive not in ("carboxyl", "isothiocyanate"):
+        raise DepictionError(
+            f"内部错误：标记/偶联物模板 {name} 定义不完整（需要 smiles 与 reactive=carboxyl|isothiocyanate）"
+        )
+    return {"smiles": smiles, "reactive": reactive, "source": source}
+
+
+def _label_link_note(name: str, labels_tpl: dict[str, Any], where: str) -> str:
+    reactive = _label_spec(labels_tpl[name], name)["reactive"]
+    joiner = " " if where[:1].isascii() and where[:1].isalnum() else ""
+    if reactive == "isothiocyanate":
+        return f"标记/偶联物：{name} 经硫脲键连接至{joiner}{where}（伯胺与异硫氰酸酯加成，不脱去小分子）。"
+    return f"标记/偶联物：{name} 经酰胺键连接至{joiner}{where}（脱去 H2O）。"
 
 
 def depiction_template_version() -> str:
@@ -598,7 +627,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
             plan.site_labels.append((name, "nterm", None, raw))
             first = parsed.residues[0] if parsed.residues else None
             where = f"N 端（第 1 位 {first.label} 的 α-氨基）" if first else "N 端"
-            plan.notes.append(f"标记/偶联物：{name} 经酰胺键连接至 {where}（脱去 H2O）。")
+            plan.notes.append(_label_link_note(name, labels_tpl, where))
             if name in label_notes:
                 plan.notes.append(f"标记/偶联物 {name}：{label_notes[name]}")
             continue
@@ -647,7 +676,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
             continue
         sidechain_label[pos] = name
         plan.site_labels.append((name, "sidechain", pos, raw))
-        plan.notes.append(f"标记/偶联物：{name} 经酰胺键连接至第 {pos} 位 {r.label} 侧链伯胺（脱去 H2O）。")
+        plan.notes.append(_label_link_note(name, labels_tpl, f"第 {pos} 位 {r.label} 侧链伯胺"))
         if name in label_notes:
             plan.notes.append(f"标记/偶联物 {name}：{label_notes[name]}")
 
@@ -930,6 +959,34 @@ def _acylate(Chem, mol: Any, n_idx: int, acid: Any) -> Any:
     return out
 
 
+def _thiocarbamoyl(Chem, mol: Any, n_idx: int, label: Any) -> Any:
+    """把含 R-N=C=S 的标记模板与 mol 的胺氮加成成硫脲键（原子守恒，不脱去小分子）。"""
+    patt = Chem.MolFromSmarts("[NX2]=[CX2]=[SX1]")
+    matches = label.GetSubstructMatches(patt)
+    if len(matches) != 1:
+        raise DepictionError("内部错误：标记/偶联物模板不是单一异硫氰酸酯")
+    n_lab, c_lab, _s_lab = matches[0]
+    rw = Chem.RWMol(label)
+    bond = rw.GetBondBetweenAtoms(n_lab, c_lab)
+    if bond is None or bond.GetBondType() != Chem.BondType.DOUBLE:
+        raise DepictionError("内部错误：异硫氰酸酯模板的 N=C 键异常")
+    bond.SetBondType(Chem.BondType.SINGLE)
+    frag = rw.GetMol()
+    try:
+        Chem.SanitizeMol(frag)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(f"标记/偶联物硫脲加成前处理失败，拒绝渲染：{exc}") from exc
+    combo = Chem.RWMol(Chem.CombineMols(mol, frag))
+    off = mol.GetNumAtoms()
+    combo.AddBond(n_idx, c_lab + off, Chem.BondType.SINGLE)
+    out = combo.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(f"标记/偶联物硫脲加成后的结构无法通过化学价校验，拒绝渲染：{exc}") from exc
+    return out
+
+
 # --------------------------------------------------------------------------
 # 分子式/质量闭环校验
 # --------------------------------------------------------------------------
@@ -1031,14 +1088,18 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             expected_mono -= _counts_mono(pt, _H2O_COUNTS)
             delta_parts.append(f"-H2O（侧链内酰胺 {donor}-{acceptor}）")
         for name, site_kind, pos, raw in plan.site_labels:
-            acid_smiles = str(labels_tpl[name])
-            acid = Chem.MolFromSmiles(acid_smiles)
-            if acid is None:
+            spec = _label_spec(labels_tpl[name], name)
+            label_mol = Chem.MolFromSmiles(spec["smiles"])
+            if label_mol is None:
                 raise DepictionError(f"内部错误：标记/偶联物模板 {name} 的 SMILES 无法解析")
-            acid_counts = _formula_counts(rdMolDescriptors.CalcMolFormula(acid))
-            delta = _add_counts(acid_counts, {k: -v for k, v in _H2O_COUNTS.items()})
+            label_counts = _formula_counts(rdMolDescriptors.CalcMolFormula(label_mol))
             target = _find_label_target(mol, site_kind, pos)
-            mol = _acylate(Chem, mol, target, acid)
+            if spec["reactive"] == "isothiocyanate":
+                delta = label_counts
+                mol = _thiocarbamoyl(Chem, mol, target, label_mol)
+            else:
+                delta = _add_counts(label_counts, {k: -v for k, v in _H2O_COUNTS.items()})
+                mol = _acylate(Chem, mol, target, label_mol)
             expected_counts = _add_counts(expected_counts, delta)
             expected_mono += _counts_mono(pt, delta)
             delta_parts.append(f"+{render_formula(delta)}（{raw}）")
@@ -1140,11 +1201,134 @@ def render_structure_png(mol: Any, width: int, height: int) -> bytes:
 # --------------------------------------------------------------------------
 
 
-def build_conformer(mol: Any, *, seed: int = CONFORMER_SEED, name: str = "") -> tuple[dict, str]:
-    """生成单一三维构象（ETKDGv3 嵌入 + MMFF94，回退 UFF）。返回 (元数据, SDF 文本)。
+def _normalize_ensemble(value: Any) -> int:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        raise DepictionError(f"构象系综数量须为 1–{MAX_CONFORMER_ENSEMBLE} 的整数：{value}") from None
+    if isinstance(value, bool) or n != value or not 1 <= n <= MAX_CONFORMER_ENSEMBLE:
+        raise DepictionError(f"构象系综数量须为 1–{MAX_CONFORMER_ENSEMBLE} 的整数：{value}")
+    return n
 
-    不修改传入的二维分子；失败时如实返回「未生成」与原因，不抛异常、不编造结构。
+
+def _optimize_conformers(AllChem, mh: Any) -> tuple[str, list[float] | None, int]:
+    """对 mh 中全部构象做力场优化，返回 (力场名, 每个构象能量, 未收敛数)。"""
+    try:
+        props = AllChem.MMFFGetMoleculeProperties(mh)
+        if props is not None:
+            res = AllChem.MMFFOptimizeMoleculeConfs(mh, numThreads=0, maxIters=1000)
+            if res and len(res) == mh.GetNumConformers():
+                return "MMFF94", [float(e) for _nc, e in res], sum(1 for nc, _e in res if nc)
+    except Exception:  # noqa: BLE001 - 力场不可用时回退 UFF
+        pass
+    try:
+        res = AllChem.UFFOptimizeMoleculeConfs(mh, numThreads=0, maxIters=1000)
+        if res and len(res) == mh.GetNumConformers():
+            return "UFF", [float(e) for _nc, e in res], sum(1 for nc, _e in res if nc)
+    except Exception:  # noqa: BLE001
+        pass
+    return "", None, 0
+
+
+def _ensemble_conformer(
+    Chem, AllChem, mh: Any, meta: dict[str, Any], *, name: str, ensemble: int
+) -> tuple[dict, str]:
+    ens = meta["ensemble"]
+    params = AllChem.ETKDGv3()
+    params.randomSeed = meta["seed"]
+    params.useMacrocycleTorsions = True
+    cids = list(AllChem.EmbedMultipleConfs(mh, numConfs=ensemble, params=params))
+    if not cids:
+        params.useRandomCoords = True
+        cids = list(AllChem.EmbedMultipleConfs(mh, numConfs=ensemble, params=params))
+    if not cids:
+        meta["note"] = "ETKDGv3 距离几何嵌入失败（分子过大或环张力过高），未生成三维构象"
+        return meta, ""
+    n_embed = mh.GetNumConformers()
+    conf_ids = [c.GetId() for c in mh.GetConformers()]
+    heavy_ids = [a.GetIdx() for a in mh.GetAtoms() if a.GetAtomicNum() > 1]
+    method, energies, unconverged = _optimize_conformers(AllChem, mh)
+    if energies is not None:
+        order = sorted(range(n_embed), key=lambda k: (energies[k], k))
+    else:
+        order = list(range(n_embed))
+    kept: list[int] = []
+    for k in order:
+        cid = conf_ids[k]
+        duplicate = False
+        for j in kept:
+            try:
+                rms = float(AllChem.GetConformerRMS(mh, cid, conf_ids[j], heavy_ids))
+            except Exception:  # noqa: BLE001 - RMSD 计算失败时不视为重复
+                rms = float("inf")
+            if rms < ENSEMBLE_RMSD_THRESHOLD:
+                duplicate = True
+                break
+        if not duplicate:
+            kept.append(k)
+    blocks: list[str] = []
+    for idx, k in enumerate(kept, 1):
+        single = Chem.Mol(mh)
+        single.RemoveAllConformers()
+        single.AddConformer(Chem.Conformer(mh.GetConformer(conf_ids[k])), assignId=True)
+        rec_name = f"{name} conf {idx}/{len(kept)}" if name else f"conf {idx}/{len(kept)}"
+        if energies is not None:
+            rec_name += f" E={energies[k]:.2f} kcal/mol"
+        single.SetProp("_Name", rec_name)
+        block = Chem.MolToMolBlock(single)
+        blocks.append((block if block.endswith("\n") else block + "\n") + "$$$$\n")
+    sdf = "".join(blocks)
+    kept_energies = [round(energies[k], 4) for k in kept] if energies is not None else None
+    e_min = round(min(energies[k] for k in kept), 4) if kept_energies else None
+    e_max = round(max(energies[k] for k in kept), 4) if kept_energies else None
+    if method:
+        meta["method"] = f"ETKDGv3 嵌入 + {method} 优化（构象系综）"
+        opt_txt = f"{method} 优化后"
+    else:
+        meta["method"] = "ETKDGv3 嵌入（构象系综，未做力场优化）"
+        opt_txt = "未做力场优化，"
+    ens.update(
+        {
+            "embedded": n_embed,
+            "kept": len(kept),
+            "energies_kcal_mol": kept_energies,
+            "energy_max_kcal_mol": e_max,
+        }
+    )
+    note = (
+        f"构象系综：请求 {ensemble} 个，ETKDGv3 实际嵌入 {n_embed} 个；{opt_txt}"
+        f"按重原子对齐 RMSD ≥ {ENSEMBLE_RMSD_THRESHOLD} Å 去重保留 {len(kept)} 个"
+    )
+    if kept_energies and e_min is not None and e_max is not None:
+        note += f"，能量 {e_min:.2f}–{e_max:.2f} kcal/mol"
+    if unconverged:
+        note += f"（{unconverged} 个未在 1000 步内收敛）"
+    note += "；SDF 含全部保留构象（逐条记录）。有限采样，未做穷举搜索或 Boltzmann 加权，不代表真实溶液构象分布。"
+    meta.update(
+        {
+            "status": "已生成",
+            "energy_kcal_mol": e_min,
+            "atoms": mh.GetNumAtoms(),
+            "note": note,
+        }
+    )
+    return meta, sdf
+
+
+def build_conformer(
+    mol: Any,
+    *,
+    seed: int = CONFORMER_SEED,
+    name: str = "",
+    ensemble: int = 1,
+) -> tuple[dict, str]:
+    """生成三维构象：ensemble=1 为单一低能构象（ETKDGv3 嵌入 + MMFF94，回退 UFF）；
+    ensemble>1 为构象系综（多构象嵌入、力场优化、按重原子对齐 RMSD 去重）。返回 (元数据, SDF 文本)。
+
+    不修改传入的二维分子；生成失败时如实返回「未生成」与原因，不抛异常、不编造结构。
+    ensemble 超出 1–MAX_CONFORMER_ENSEMBLE 时抛 DepictionError。
     """
+    n_ensemble = _normalize_ensemble(ensemble)
     meta: dict[str, Any] = {
         "status": "未生成",
         "method": "",
@@ -1153,6 +1337,15 @@ def build_conformer(mol: Any, *, seed: int = CONFORMER_SEED, name: str = "") -> 
         "atoms": 0,
         "note": "",
     }
+    if n_ensemble > 1:
+        meta["ensemble"] = {
+            "requested": n_ensemble,
+            "embedded": 0,
+            "kept": 0,
+            "rmsd_threshold_angstrom": ENSEMBLE_RMSD_THRESHOLD,
+            "energies_kcal_mol": None,
+            "energy_max_kcal_mol": None,
+        }
     try:
         Chem, _rdDepictor, _rdCoordGen, _rdMolDescriptors, _Descriptors, _ = _rdkit()
         from rdkit.Chem import AllChem
@@ -1163,6 +1356,8 @@ def build_conformer(mol: Any, *, seed: int = CONFORMER_SEED, name: str = "") -> 
         params = AllChem.ETKDGv3()
         params.randomSeed = seed
         params.useMacrocycleTorsions = True
+        if n_ensemble > 1:
+            return _ensemble_conformer(Chem, AllChem, mh, meta, name=name, ensemble=n_ensemble)
         cid = AllChem.EmbedMolecule(mh, params)
         if cid != 0:
             params.useRandomCoords = True
@@ -1221,6 +1416,7 @@ def _depict_cached(
     width: int,
     height: int,
     conformer_3d: bool,
+    conformer_ensemble: int,
 ) -> tuple[dict, str]:
     options = DepictOptions(*opts_key)
     info, mol = build_peptide(sequence, options=options)
@@ -1229,7 +1425,7 @@ def _depict_cached(
     meta["width"] = w
     meta["height"] = h
     if conformer_3d:
-        cmeta, sdf = build_conformer(mol, name=info["proforma"])
+        cmeta, sdf = build_conformer(mol, name=info["proforma"], ensemble=conformer_ensemble)
         meta["conformer"] = cmeta
         meta["sdf"] = sdf
     return meta, render_structure_svg(mol, w, h)
@@ -1242,11 +1438,14 @@ def depict_peptide(
     height: int | None = None,
     options: DepictOptions | None = None,
     conformer_3d: bool = False,
+    conformer_ensemble: int = 1,
 ) -> dict:
-    """整肽二维结构式渲染：返回元数据 + SVG 正文（可选三维构象）；不可渲染时抛 DepictionError。"""
+    """整肽二维结构式渲染：返回元数据 + SVG 正文（可选三维构象/构象系综）；不可渲染时抛 DepictionError。"""
     opts = _normalize_options(options)
+    n_ensemble = _normalize_ensemble(conformer_ensemble)
+    use_3d = bool(conformer_3d) or n_ensemble > 1
     opts_key = (opts.cyclization, opts.disulfides, opts.lactams, opts.labels, opts.protected)
-    meta, svg = _depict_cached(sequence, opts_key, width or 0, height or 0, bool(conformer_3d))
+    meta, svg = _depict_cached(sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble)
     out = dict(meta)
     out["warnings"] = list(meta["warnings"])
     out["notes"] = list(meta["notes"])
@@ -1263,8 +1462,10 @@ def describe_structure(
     height: int | None = None,
     options: DepictOptions | None = None,
     conformer_3d: bool = False,
+    conformer_ensemble: int = 1,
 ) -> StructureDepiction:
     """报告用：渲染成功给「已渲染」条目；失败如实记为「未渲染」并带上原因，不抛异常。"""
+    n_ensemble = _normalize_ensemble(conformer_ensemble)
     try:
         res = depict_peptide(
             parsed.raw,
@@ -1272,6 +1473,7 @@ def describe_structure(
             height=height,
             options=options,
             conformer_3d=conformer_3d,
+            conformer_ensemble=n_ensemble,
         )
     except DepictionError as exc:
         return StructureDepiction(
@@ -1338,10 +1540,18 @@ def render_depiction_text(
     if conformer:
         if conformer.get("status") == "已生成":
             energy = conformer.get("energy_kcal_mol")
-            e_txt = f"，能量 {energy:.2f} kcal/mol" if isinstance(energy, (int, float)) else ""
+            is_ensemble = isinstance(conformer.get("ensemble"), dict)
+            e_label = "最低能量" if is_ensemble else "能量"
+            e_txt = f"，{e_label} {energy:.2f} kcal/mol" if isinstance(energy, (int, float)) else ""
             lines.append(
                 f"三维构象：已生成（{conformer.get('method', '')}，{conformer.get('atoms', 0)} 原子{e_txt}）"
             )
+            ens = conformer.get("ensemble")
+            if is_ensemble and ens:
+                lines.append(
+                    f"  系综：请求 {ens.get('requested')} 个，嵌入 {ens.get('embedded')} 个，"
+                    f"去重保留 {ens.get('kept')} 个（RMSD 阈值 {ens.get('rmsd_threshold_angstrom')} Å），SDF 逐条记录"
+                )
         else:
             lines.append(f"三维构象：未生成（{conformer.get('note', '')}）")
         if conformer.get("note") and conformer.get("status") == "已生成":
