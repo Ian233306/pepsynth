@@ -37,6 +37,21 @@ def test_all_aliases_and_smarts_are_valid() -> None:
             assert Chem.MolFromSmarts(entry["smarts"]) is not None, f"{entry['key']} 的 SMARTS 无效"
 
 
+def test_alias_free_acid_masses_match_residue_table() -> None:
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+    from pepsynth.residues import H2O_MONO, NON_NATURAL
+
+    blocks = {k: v for k, v in load("blocks")["smiles_aliases"].items() if k != "β-Ala"}
+    table = {a: e for a, e in NON_NATURAL.items() if e.category != "D-构型"}
+    assert set(blocks) == set(table)
+    for alias, smiles in blocks.items():
+        mol = Chem.MolFromSmiles(smiles)
+        assert Descriptors.ExactMolWt(mol) == pytest.approx(
+            table[alias].expected_mass + H2O_MONO, abs=0.002
+        ), alias
+
+
 def test_aib_is_alpha_disubstituted_without_fg() -> None:
     report = analyze_block("Aib")
     assert report.formula == "C4H9NO2"

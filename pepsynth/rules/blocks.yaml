@@ -1,4 +1,4 @@
-version: "2026-12-11.1"
+version: "2026-12-15.1"
 
 # 非天然氨基酸砌块规划（NNAA-Synth 式流程中可离线确定的部分）：
 #   SMARTS 官能团识别 → Fmoc/tBu-SPPS 兼容的保护基策略 → SPPS 兼容性评分。
@@ -19,7 +19,7 @@ smiles_aliases:
   Orn: "NCCCC(N)C(=O)O"
   Dab: "NCCC(N)C(=O)O"
   Dap: "NCC(N)C(=O)O"
-  Cha: "C1CCC(CC1)C(N)C(=O)O"
+  Cha: "C1CCC(CC1)CC(N)C(=O)O"
   Nal: "NC(Cc1ccc2ccccc2c1)C(=O)O"
   Bpa: "O=C(c1ccccc1)c1ccc(CC(N)C(=O)O)cc1"
   Pip: "O=C(O)C1CCCCN1"

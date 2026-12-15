@@ -35,15 +35,24 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
         root = ET.parse(path).getroot()
         assert root.tag.endswith("svg")
         text = path.read_text(encoding="utf-8")
-        assert "草稿—待人工复核" in text
-        assert "mechanisms@2026-12-12.1" in text
+        assert "mechanisms@2026-12-13.1" in text
+        if diagram.get("reviewed"):
+            by = str(diagram.get("reviewed_by") or "")
+            on = str(diagram.get("reviewed_on") or "")
+            assert by and on, f"{key} 已复核但缺少复核人/日期"
+            assert f"已复核（{by}，{on}）" in text
+            assert "草稿—待人工复核" not in text
+        else:
+            assert "草稿—待人工复核" in text
 
 
 def test_markdown_shows_draft_label_and_fallback_link() -> None:
     report = analyze("DG", AnalysisContext())
     mech = next(m for m in report.mechanisms if m.key == "aspartimide")
+    mech.diagram_reviewed = False
+    mech.diagram_reviewed_by = ""
+    mech.diagram_reviewed_on = ""
     assert mech.diagram_file == "diagrams/aspartimide.svg"
-    assert mech.diagram_reviewed is False
     md = render_markdown(report)
     assert "电子流示意图：静态预置，草稿—待人工复核；非自动生成" in md
     assert "![天冬氨酸酰亚胺" in md
@@ -75,7 +84,9 @@ def test_json_contains_nested_diagram() -> None:
     mech = next(m for m in data["mechanisms"] if m["key"] == "aspartimide")
     assert mech["diagram"]["file"] == "pepsynth/rules/diagrams/aspartimide.svg"
     assert mech["diagram"]["source"] == "pepsynth/rules/diagrams/aspartimide.svg"
-    assert mech["diagram"]["reviewed"] is False
+    assert mech["diagram"]["reviewed"] is True
+    assert mech["diagram"]["reviewed_by"] == "Ian"
+    assert mech["diagram"]["reviewed_on"] == "2026-12-13"
     assert mech["diagram"]["caption"]
 
 

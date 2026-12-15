@@ -241,7 +241,10 @@ class AnalysisContext:
 
     ph: float = 7.0
     cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide
-    labels: list[str] = field(default_factory=list)
+    labels: list[str] = field(default_factory=list)  # "NAME" 仅记录说明；"NAME@SITE" 绘制连接结构（SITE=N 或残基位置）
+    disulfides: list[str] = field(default_factory=list)  # 二硫键配对 "i-j"（两个未修饰 Cys 位置）
+    lactams: list[str] = field(default_factory=list)  # 侧链内酰胺配对 "i-j"（胺基残基-羧基残基）
+    protected: str = "none"  # none / rules/depiction.yaml protected_forms 键（如 fmoc-tbu）
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None
@@ -267,7 +270,7 @@ class PropertyItem:
     key: str
     label: str
     value: str
-    status: str  # 本地启发式 / 外部模型 / 未接入
+    status: str  # 本地启发式 / 外部模型 / 外部数据库 / 无记录 / 不适用 / 未接入
     applicability: str = ""
     note: str = ""
     evidence: list[Evidence] = field(default_factory=list)
@@ -279,6 +282,30 @@ class PropertySection:
     external_model: str = ""
     gaps: list[str] = field(default_factory=list)
     source_note: str = ""
+
+
+@dataclass
+class StructureDepiction:
+    """整肽二维结构式：由内置残基/修饰模板拼接（可叠加显式结构变化/保护形式）后经 RDKit 绘制。"""
+
+    status: str = "未渲染"  # 已渲染 / 未渲染
+    proforma: str = ""
+    length: int = 0
+    hill_formula: str = ""
+    mono_mass: float | None = None
+    avg_mass: float | None = None
+    smiles: str = ""
+    template_version: str = ""
+    source: str = ""
+    reason: str = ""  # 未渲染原因
+    unresolved: list[dict] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    svg: str = ""  # 落盘时写入 assets/structure.svg，不进 JSON 正文
+    form: str = "线性前体"  # 结构形式：线性前体 / 头尾成环 / 二硫键 / 侧链内酰胺 / 标记/偶联物 / Fmoc/tBu 保护形式…
+    formula_delta: str = ""  # 相对线性前体的分子式变化说明（空表示无变化）
+    conformer: dict | None = None  # 三维构象元数据（仅 --conformer-3d 时生成）
+    sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/structure_3d.sdf，不进 JSON 正文
 
 
 # --------------------------------------------------------------------------
@@ -302,6 +329,7 @@ class Report:
     mechanisms: list[MechanismRef]
     manual_entries: list[ManualEntry] = field(default_factory=list)
     properties: PropertySection = field(default_factory=PropertySection)
+    structure: StructureDepiction = field(default_factory=StructureDepiction)
 
     def counts(self) -> dict[str, int]:
         return {

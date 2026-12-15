@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pepsynth · 交互结构绘图（Ketcher）</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>交互结构绘图（Ketcher）</h1>
+    <span class="sub">修饰残基 / 非天然残基 → 带解析校验的 ProForma 片段</span>
+    <span class="sub" id="meta-info" style="margin-left:auto"></span>
+  </div>
+  <div id="workspace">
+    <div id="editor-wrap">
+      <div id="ketcher-root"></div>
+      <div id="ketcher-error" hidden></div>
+    </div>
+    <div id="panel">
+      <div class="card">
+        <h2>1. 选择模式</h2>
+        <div class="field">
+          <div class="row">
+            <label><input type="radio" name="kind" value="residue" checked> 非天然残基 → X[Formula:…]</label>
+            <label><input type="radio" name="kind" value="modification"> 修饰残基 → AA[Formula:…]</label>
+          </div>
+        </div>
+        <div class="field" id="base-field" hidden>
+          <label for="base-aa">碱基（天然氨基酸）</label>
+          <select id="base-aa"></select>
+          <div class="hint">差值式 = 所绘完整游离氨基酸 − 该碱基的天然游离氨基酸。</div>
+        </div>
+        <div class="hint">
+          绘制要求：画<strong>完整的游离氨基酸</strong>（同时含羧基 -COOH 与氮原子 -NH2/-NH-，单分子、净电荷 0、无同位素标记）。
+          非天然残基会减去一分子 H<sub>2</sub>O 得到残基式；修饰残基会减去碱基游离氨基酸得到差值式。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 示例（点击载入画布）</h2>
+        <div class="row" id="examples"></div>
+        <div class="hint" style="margin-top:6px">示例会同时切换模式与碱基；也可以直接在左侧 Ketcher 画布上绘制或修改结构。</div>
+      </div>
+
+      <div class="card">
+        <h2>3. 转换为 ProForma 片段</h2>
+        <div class="row">
+          <button id="convert-btn" type="button" disabled>转换为 ProForma 片段</button>
+          <span class="status" id="convert-status">正在加载 Ketcher…</span>
+        </div>
+        <div id="result-error" class="err-item" hidden></div>
+        <div id="result" hidden style="margin-top:8px">
+          <div class="field">
+            <label>ProForma 片段（可直接写进序列）</label>
+            <div class="result-box token" id="result-token"></div>
+          </div>
+          <div class="row" style="margin-bottom:6px">
+            <button class="secondary" id="copy-token-btn" type="button">复制片段</button>
+            <button class="secondary" id="use-token-btn" type="button">填入下方序列</button>
+          </div>
+          <div class="kv" id="result-kv"></div>
+          <div id="result-notes"></div>
+          <div id="result-warnings"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. 序列校验（结构式 → 可计算对象）</h2>
+        <div class="field">
+          <textarea id="check-input" placeholder="如 GX[Formula:C4H7NO] 或 GS[Formula:HO3P]G"></textarea>
+          <div class="hint">用 pepsynth 内置 ProForma 解析器校验并计算单同位素/平均质量与分子式。残基之间直接相连，不要写 “-”（“-” 仅用于 N/C 端修饰，如 [Acetyl]-…G-[Amidated]）。</div>
+        </div>
+        <div class="row">
+          <button id="check-btn" type="button">校验序列</button>
+          <span class="status" id="check-status"></span>
+        </div>
+        <div id="check-error" class="err-item" hidden></div>
+        <div id="check-result" hidden style="margin-top:8px"></div>
+      </div>
+
+      <details>
+        <summary>边界与说明</summary>
+        <div class="hint" style="margin-top:6px; line-height:1.6">
+          ProForma 的 [Formula:…] 只记录元素组成，不保留立体化学、电荷分布与连接方式。<br>
+          · 结构必须含完整氨基酸骨架（羧基 + 氮），净电荷须为 0，仅支持单分子；盐、通配原子、自由基、同位素标记会被拒绝；<br>
+          · 与内置别名/天然残基的匹配只基于分子式，同分异构体会同时列出，不做结构同一性判定；<br>
+          · 手性中心只在结果中警告，不做构型归属；<br>
+          · 生成的片段会立即用内置解析器回读校验（质量一致才输出）；<br>
+          · 结果不构成安全或放行结论；未知性质仍标「未知—待验证」。
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script src="/static/ui.js"></script>
+</body>
+</html>

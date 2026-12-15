@@ -1,0 +1,250 @@
+version: "2026-12-15.2"
+
+# 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
+#
+# 约定：所有残基单元都是「N 端起始、羰基碳结束」的 SMILES，首尾直接拼接即形成酰胺键；
+# N 端修饰是拼在首个残基 N 前的酰基/烷基前缀，C 端修饰是羰基碳后的后缀（O=游离酸、
+# N=酰胺、OC=甲酯、OCC=乙酯）。
+#
+# 校验方式（tests/test_depiction.py 覆盖）：
+# - 天然 L 型 20 种残基单元与本机 RDKit MolFromSequence 参考结构逐一等价；
+# - D-型单元只翻转 α-碳构型（CIP 与 IUPAC 一致：D-Ala=R、D-Pro=R、D-Cys=S）；
+# - 非天然别名单元与 blocks.yaml 的 smiles_aliases 连接方式一致，立体化学未指定
+#   （与 blocks.yaml 相同；渲染时对未指定手性中心逐条警告，不宣称特定异构体）；
+# - 侧链修饰与端基修饰经内置 ProForma 解析器回读校验：拼接后的分子式与单同位素质量
+#   必须与 composition_masses 完全一致，否则拒绝输出；
+# - 附加结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）同样做闭环校验：
+#   绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」，
+#   否则拒绝输出。labels 中的模板是游离酸，连接时脱去 H2O；protected_forms.fmoc-tbu.groups
+#   与 *_groups 给出各保护基的净增量分子式，用于独立校验保护单元模板。
+# 未收录的残基/修饰、位点不明确的成环或标注一律拒绝绘制或只记为说明，不猜测结构。
+
+natural_units:
+  G: "NCC(=O)"
+  A: "N[C@@H](C)C(=O)"
+  V: "N[C@@H](C(C)C)C(=O)"
+  L: "N[C@@H](CC(C)C)C(=O)"
+  I: "N[C@@H]([C@@H](C)CC)C(=O)"
+  S: "N[C@@H](CO)C(=O)"
+  T: "N[C@@H]([C@@H](C)O)C(=O)"
+  C: "N[C@@H](CS)C(=O)"
+  M: "N[C@@H](CCSC)C(=O)"
+  D: "N[C@@H](CC(=O)O)C(=O)"
+  E: "N[C@@H](CCC(=O)O)C(=O)"
+  N: "N[C@@H](CC(N)=O)C(=O)"
+  Q: "N[C@@H](CCC(N)=O)C(=O)"
+  K: "N[C@@H](CCCCN)C(=O)"
+  R: "N[C@@H](CCCNC(N)=N)C(=O)"
+  H: "N[C@@H](Cc1c[nH]cn1)C(=O)"
+  F: "N[C@@H](Cc1ccccc1)C(=O)"
+  Y: "N[C@@H](Cc1ccc(O)cc1)C(=O)"
+  W: "N[C@@H](Cc1c[nH]c2ccccc12)C(=O)"
+  P: "N1CCC[C@H]1C(=O)"
+
+# D-型残基（输入写作 X[D-Ala] / X[D-A] 等，按天然残基单字母索引）。
+# 仅 α-碳构型翻转；Ile/Thr 的侧链 β-碳构型保留（D-Ile=2R,3S；D-Thr=2R,3R）。
+d_units:
+  A: "N[C@H](C)C(=O)"
+  V: "N[C@H](C(C)C)C(=O)"
+  L: "N[C@H](CC(C)C)C(=O)"
+  I: "N[C@H]([C@@H](C)CC)C(=O)"
+  S: "N[C@H](CO)C(=O)"
+  T: "N[C@H]([C@@H](C)O)C(=O)"
+  C: "N[C@H](CS)C(=O)"
+  M: "N[C@H](CCSC)C(=O)"
+  D: "N[C@H](CC(=O)O)C(=O)"
+  E: "N[C@H](CCC(=O)O)C(=O)"
+  N: "N[C@H](CC(N)=O)C(=O)"
+  Q: "N[C@H](CCC(N)=O)C(=O)"
+  K: "N[C@H](CCCCN)C(=O)"
+  R: "N[C@H](CCCNC(N)=N)C(=O)"
+  H: "N[C@H](Cc1c[nH]cn1)C(=O)"
+  F: "N[C@H](Cc1ccccc1)C(=O)"
+  Y: "N[C@H](Cc1ccc(O)cc1)C(=O)"
+  W: "N[C@H](Cc1c[nH]c2ccccc12)C(=O)"
+  P: "N1CCC[C@@H]1C(=O)"
+
+# 非天然残基别名（X[别名]）。连接方式与 blocks.yaml smiles_aliases 中的游离氨基酸一致，
+# 立体化学未指定（Aib、Sar、beta-Ala、5-Ava、Ahx 无手性中心，其余别名模板以未指定键显示）。
+alias_units:
+  Aib: "NC(C)(C)C(=O)"
+  Abu: "NC(CC)C(=O)"
+  Nva: "NC(CCC)C(=O)"
+  Nle: "NC(CCCC)C(=O)"
+  Tle: "NC(C(C)(C)C)C(=O)"
+  Sar: "N(C)CC(=O)"
+  beta-Ala: "NCCC(=O)"
+  Orn: "NC(CCCN)C(=O)"
+  Dab: "NC(CCN)C(=O)"
+  Dap: "NC(CN)C(=O)"
+  Cha: "NC(CC1CCC(CC1))C(=O)"
+  Nal: "NC(Cc1ccc2ccccc2c1)C(=O)"
+  Bpa: "NC(Cc1ccc(C(=O)c2ccccc2)cc1)C(=O)"
+  Pip: "N1CCCCC1C(=O)"
+  Tic: "N1Cc2ccccc2CC1C(=O)"
+  Hyp: "N1CC(O)CC1C(=O)"
+  5-Ava: "NCCCCC(=O)"
+  Ahx: "NCCCCCC(=O)"
+
+# 侧链修饰单元（键为「残基单字母:修饰名」）。同一位点多个修饰的组合未收录。
+sidechain_units:
+  "M:Oxidation": "N[C@@H](CCS(=O)C)C(=O)"
+  "M:Dioxidation": "N[C@@H](CCS(=O)(=O)C)C(=O)"
+  "C:Carbamidomethyl": "N[C@@H](CSCC(=O)N)C(=O)"
+  "S:Phospho": "N[C@@H](COP(=O)(O)O)C(=O)"
+  "T:Phospho": "N[C@@H]([C@@H](C)OP(=O)(O)O)C(=O)"
+  "Y:Phospho": "N[C@@H](Cc1ccc(OP(=O)(O)O)cc1)C(=O)"
+  "K:Acetyl": "N[C@@H](CCCCNC(C)=O)C(=O)"
+  "K:Methyl": "N[C@@H](CCCCNC)C(=O)"
+  "K:Dimethyl": "N[C@@H](CCCCN(C)C)C(=O)"
+  "N:Deamidated": "N[C@@H](CC(=O)O)C(=O)"
+  "Q:Deamidated": "N[C@@H](CCC(=O)O)C(=O)"
+
+sidechain_notes:
+  "M:Oxidation": "甲硫氨酸亚砜的硫为手性中心，氧化产物通常为 R/S 混合物，图中未指定构型。"
+  "N:Deamidated": "按 α-肽键连接的 L-Asp 绘制；未体现异天冬氨酸（isoAsp）等异构产物。"
+  "Q:Deamidated": "按 α-肽键连接的 L-Glu 绘制；未体现 γ-谷氨酰等异构产物。"
+
+# N 端修饰前缀（拼在首个残基 N 前）。Dimethyl / Trimethyl 等需要在首个 N 上多取代的
+# 情形无法用简单前缀表示，未收录（渲染时拒绝并说明）。
+nterm_prefixes:
+  Acetyl: "CC(=O)"
+  Formyl: "O=C"
+  Methyl: "C"
+  Carbamyl: "NC(=O)"
+  Succinyl: "O=C(O)CCC(=O)"
+  Benzoyl: "O=C(c1ccccc1)"
+  Myristoyl: "CCCCCCCCCCCCCC(=O)"
+  Palmitoyl: "CCCCCCCCCCCCCCCC(=O)"
+  Biotin: "O=C(CCCC[C@@H]1SC[C@@H]2NC(=O)N[C@H]12)"
+
+nterm_notes:
+  Biotin: "按天然 (+)-生物素 (3aS,4S,6aR) 构型绘制；生物素化试剂通常为 D-生物素衍生物。"
+
+# C 端修饰后缀（拼在末个残基羰基碳后）；默认 O 为游离羧酸。
+cterm_suffixes:
+  Amidated: "N"
+  Methyl: "OC"
+  Ethyl: "OCC"
+
+# 标记/偶联物（--label NAME@SITE）：游离酸形式的结构模板，经羧基与 N 端或侧链伯胺
+# 缩合成酰胺键连接（脱去 H2O）。未写 @位点 的 --label 只记说明，不猜测连接位点。
+labels:
+  Biotin: "O=C(O)CCCC[C@@H]1SC[C@@H]2NC(=O)N[C@H]12"
+
+label_notes:
+  Biotin: "按天然 (+)-生物素 (3aS,4S,6aR) 构型绘制；经生物素羧基与 N 端或侧链伯胺形成酰胺键连接。"
+
+# 保护形式（--protected KEY）：用于展示 SPPS 保护前体结构（非最终产物），不猜测保护基位置。
+# nterm_prefix 是拼在首个残基 N 前的酰基前缀；cterm_suffix 为默认 C 端后缀（输入显式 C 端
+# 修饰时仍按 cterm_suffixes 取后缀）。groups 是各保护基的净增量分子式（相对游离肽），
+# *_groups 标出每个残基所用保护基，用于绘制结果的独立分子式/质量闭环校验。
+# 保护形式与成环、二硫键、侧链内酰胺、位点标记互斥（一律拒绝并说明原因）。
+protected_forms:
+  fmoc-tbu:
+    name: "Fmoc/tBu 保护形式"
+    description: "N 端 Fmoc；侧链 Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc"
+    nterm_prefix: "O=C(OCC1c2ccccc2-c2ccccc21)"
+    nterm_group: "Fmoc"
+    cterm_suffix: "O"
+    groups:
+      Fmoc: "C15H10O2"
+      OtBu: "C4H8"
+      tBu: "C4H8"
+      Boc: "C5H8O2"
+      Trt: "C19H14"
+      Pbf: "C13H16O3S"
+    natural_units:
+      G: "NCC(=O)"
+      A: "N[C@@H](C)C(=O)"
+      V: "N[C@@H](C(C)C)C(=O)"
+      L: "N[C@@H](CC(C)C)C(=O)"
+      I: "N[C@@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@@H](COC(C)(C)C)C(=O)"
+      T: "N[C@@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      M: "N[C@@H](CCSC)C(=O)"
+      D: "N[C@@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)"
+      H: "N[C@@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@H]1C(=O)"
+    natural_groups:
+      S: tBu
+      T: tBu
+      C: Trt
+      D: OtBu
+      E: OtBu
+      N: Trt
+      Q: Trt
+      K: Boc
+      R: Pbf
+      H: Trt
+      Y: tBu
+      W: Boc
+    d_units:
+      A: "N[C@H](C)C(=O)"
+      V: "N[C@H](C(C)C)C(=O)"
+      L: "N[C@H](CC(C)C)C(=O)"
+      I: "N[C@H]([C@@H](C)CC)C(=O)"
+      S: "N[C@H](COC(C)(C)C)C(=O)"
+      T: "N[C@H]([C@@H](C)OC(C)(C)C)C(=O)"
+      C: "N[C@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      M: "N[C@H](CCSC)C(=O)"
+      D: "N[C@H](CC(=O)OC(C)(C)C)C(=O)"
+      E: "N[C@H](CCC(=O)OC(C)(C)C)C(=O)"
+      N: "N[C@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      Q: "N[C@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)"
+      K: "N[C@H](CCCCNC(=O)OC(C)(C)C)C(=O)"
+      R: "N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)"
+      H: "N[C@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)"
+      F: "N[C@H](Cc1ccccc1)C(=O)"
+      Y: "N[C@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)"
+      W: "N[C@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)"
+      P: "N1CCC[C@@H]1C(=O)"
+    d_groups:
+      S: tBu
+      T: tBu
+      C: Trt
+      D: OtBu
+      E: OtBu
+      N: Trt
+      Q: Trt
+      K: Boc
+      R: Pbf
+      H: Trt
+      Y: tBu
+      W: Boc
+    alias_units:
+      Aib: "NC(C)(C)C(=O)"
+      Abu: "NC(CC)C(=O)"
+      Nva: "NC(CCC)C(=O)"
+      Nle: "NC(CCCC)C(=O)"
+      Tle: "NC(C(C)(C)C)C(=O)"
+      Sar: "N(C)CC(=O)"
+      beta-Ala: "NCCC(=O)"
+      Orn: "NC(CCCNC(=O)OC(C)(C)C)C(=O)"
+      Dab: "NC(CCNC(=O)OC(C)(C)C)C(=O)"
+      Dap: "NC(CNC(=O)OC(C)(C)C)C(=O)"
+      Cha: "NC(CC1CCC(CC1))C(=O)"
+      Nal: "NC(Cc1ccc2ccccc2c1)C(=O)"
+      Bpa: "NC(Cc1ccc(C(=O)c2ccccc2)cc1)C(=O)"
+      Pip: "N1CCCCC1C(=O)"
+      Tic: "N1Cc2ccccc2CC1C(=O)"
+      Hyp: "N1CC(O)CC1C(=O)"
+      5-Ava: "NCCCCC(=O)"
+      Ahx: "NCCCCCC(=O)"
+    alias_groups:
+      Orn: Boc
+      Dab: Boc
+      Dap: Boc
+    notes:
+      - "His 侧链按 Nτ-Trt 画法（三苯甲基在 tele 氮），未体现 Nπ-Trt 区域异构体。"
+      - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
+      - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"

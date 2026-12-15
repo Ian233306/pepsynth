@@ -50,7 +50,8 @@ def main() -> int:
     result: dict = {
         "model": "PeptiVerse（ChatterjeeLab，HF best/basic；本适配器用无 cuML 的最小模型集）",
         "model_source": "https://huggingface.co/ChatterjeeLab/PeptiVerse",
-        "paper_doi": "10.64898/2025.12.31.697180",
+        "paper_doi": "10.1038/s41467-026-74167-w",
+        "preprint_doi": "10.64898/2025.12.31.697180",
         "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
         "device": "cpu",
         "esm_model": "facebook/esm2_t33_650M_UR50D",

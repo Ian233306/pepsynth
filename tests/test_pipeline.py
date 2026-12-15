@@ -121,6 +121,7 @@ def test_markdown_and_json_share_the_same_structure() -> None:
         "mechanisms",
         "manual_entries",
         "properties",
+        "structure",
     }
     md = render_markdown(report)
     assert data["profile"]["proforma"] in md

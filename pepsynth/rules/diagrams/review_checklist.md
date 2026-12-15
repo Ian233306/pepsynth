@@ -1,0 +1,582 @@
+# 机理电子流示意图 · 人工复核清单
+
+> 清单版本：`review-checklist@2026-12-13.2`
+> 对应规则库：`mechanisms@2026-12-13.1`（7 条机理 / 7 张 SVG）
+> 状态截止：2026-12-13，7/7 已人工复核（Ian，2026-12-13），`reviewed: true`
+> 定位：本清单是复核工作底稿，不是结论。未复核图在报告中标注「草稿—待人工复核」；已复核图标注「已人工复核（Ian，2026-12-13）」，预审疑点保留跟踪。
+
+## 0. 使用说明
+
+### 0.1 复核对象
+
+| 对象 | 位置 | 作用 |
+| --- | --- | --- |
+| 机理文本 / 文献 | [`../mechanisms.yaml`](../mechanisms.yaml) | pathway、抑制策略、参考文献、`diagram.reviewed` 门控 |
+| 静态示意图 | `./*.svg`（7 张） | 人工预置电子流；运行时只复制，不生成、不修改箭头 |
+| 风险规则 | [`../sequence_risks.yaml`](../sequence_risks.yaml) | `related_risks` 的反向引用（`mechanism_keys`） |
+| 工业维度 | [`../dimensions.yaml`](../dimensions.yaml) | `related_dimensions` 的合法性 |
+| 报告渲染 | [`../../report.py`](../../report.py) | 草稿/已复核标签、图片链接、资产复制 |
+| 测试 | [`../../../tests/test_diagrams.py`](../../../tests/test_diagrams.py) | SVG 解析、页脚、报告标签、资产复制 |
+
+### 0.2 单张复核步骤
+
+1. 在浏览器打开 SVG（100% 与 50% 缩放各看一遍），对照本清单「图内已绘」核对物种。
+2. 阅读 `mechanisms.yaml` 中该条的 `description` / `pathway` / `suppression` / `references`。
+3. 逐项勾选第 2 节通用项与第 3 节该图专项项。
+4. 至少抽查 1 篇原始文献（优先 PMID 已核实条目）；核对「文献结论是否支撑图中这一步」，而不只是 DOI 是否存在。
+5. 在签署表填写结论；未通过不要改 `reviewed`。
+
+### 0.3 结论口径
+
+| 结论 | 含义 | 后续动作 |
+| --- | --- | --- |
+| 通过 | 图、文本、文献一致，无实质错误 | 按 0.4 落地 |
+| 修改后通过 | 存在需改的箭头/标签/文字，但机理方向正确 | 记录问题 → 改图/改文 → 重新复核该图 |
+| 退回 | 关键机理方向或中间体错误 | 保持 `reviewed: false`；重画后重新走本清单 |
+
+### 0.4 复核通过后的落地步骤
+
+1. `mechanisms.yaml` 的 `diagram` 块写入：
+
+   ```yaml
+   reviewed: true
+   reviewed_by: "复核人"
+   reviewed_on: "YYYY-MM-DD"
+   ```
+
+   保留 `note`，不要删除。
+
+2. SVG 页脚：把 `草稿—待人工复核` 改为 `已复核（复核人，YYYY-MM-DD）`。
+3. 同步测试：`tests/test_diagrams.py` 按图维护状态——`reviewed: true` 的图必须含「已复核（复核人，日期）」且不含草稿字样，`reviewed: false` 的图保留「草稿—待人工复核」；版本断言为 `mechanisms@2026-12-13.1`。
+4. 回归：
+   - `python -m pytest tests/test_diagrams.py -q`
+   - `python -m pytest -q`
+   - `python -m pepsynth analyze "<能触发该机理的序列>" --stdout`（如 aspartimide 用 `DG`），确认报告的「电子流示意图」一节标签已翻转。
+   - 保存一份报告，确认 `out/.../assets/*.svg` 复制与 Markdown 图片链接正常。
+5. 更新本清单第 1 节状态表与文首状态。
+6. 提交时把 YAML + SVG + 测试 + 本清单放在同一个 commit，避免版本脱节。
+
+### 0.5 版本策略
+
+- 只改 `reviewed` / `reviewed_by` / `reviewed_on` 与页脚状态：不升 `mechanisms` 版本。
+- 改 pathway、抑制策略、文献或图形内容：升版本号，并同步全部 SVG 页脚、`tests/test_diagrams.py`、README 中出现的版本值。
+- 任何已签字的图再次改图，必须把 `reviewed` 重置为 `false` 并重新复核。
+
+## 1. 总览
+
+| # | 机理 key | 名称 | SVG | 触发基序 | 关联风险 | `reviewed` | 复核人/日期 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `aspartimide` | 天冬氨酸酰亚胺 | [aspartimide.svg](./aspartimide.svg) | Asp-Gly / Asp-Ser / Asp-Ala / Asp-Asn / Asp-Thr / Asp-Pro（待核实） | RSK-SID-01/02/03 | true | Ian / 2026-12-13 | 通过 |
+| 2 | `diketopiperazine` | 二酮哌嗪（DKP） | [diketopiperazine.svg](./diketopiperazine.svg) | 倒数第二位 Pro / C 端 Pro（待核实）/ 二肽树脂阶段 / N-甲基化或环状仲胺 | RSK-SID-04、RSK-NNA-03 | true | Ian / 2026-12-13 | 通过 |
+| 3 | `pyroglutamate` | 焦谷氨酸 | [pyroglutamate.svg](./pyroglutamate.svg) | N 端 Gln / N 端 Glu | RSK-SID-05/06 | true | Ian / 2026-12-13 | 通过 |
+| 4 | `racemization` | 偶联活化与消旋 | [racemization.svg](./racemization.svg) | His / Cys / 活化中间体 / 高温或强碱 | RSK-RAC-01/02 | true | Ian / 2026-12-13 | 通过 |
+| 5 | `oxidation` | 氧化与二聚 | [oxidation.svg](./oxidation.svg) | Met / Trp / Cys | RSK-OXI-01/02/03 | true | Ian / 2026-12-13 | 通过 |
+| 6 | `arg_sulfonyl_transfer` | Arg 磺酰基转移 | [arg_sulfonyl_transfer.svg](./arg_sulfonyl_transfer.svg) | Arg(Pbf) / Arg(Pmc) | RSK-ARG-01 | true | Ian / 2026-12-13 | 通过 |
+| 7 | `acyl_migration` | N→O 酰基迁移与 O-酰化 | [acyl_migration.svg](./acyl_migration.svg) | Ser / Thr | RSK-SID-07 | true | Ian / 2026-12-13 | 通过 |
+
+**建议复核顺序**（按预审疑点的严重度，不代表化学重要性）：aspartimide → pyroglutamate → arg_sulfonyl_transfer → oxidation → racemization → diketopiperazine → acyl_migration。前两项涉及关键机理方向或条件不一致，建议优先处理；后三项以一致性/完整性改进为主。
+
+## 2. 通用检查项（每张图都要过）
+
+- [ ] **G1 文件可解析**：SVG 能被 XML 解析器读取，浏览器打开无报错；`diagram.file` 为规则库内相对路径，不含 `..`，扩展名为 `.svg`/`.png`（loader 已有校验）。
+- [ ] **G2 标题与图注一致**：图内大标题、side 标签与 YAML `caption` 不冲突；Markdown 报告中的 alt 文本与 caption 一致。
+- [ ] **G3 页脚状态**：页脚含 `mechanisms@2026-12-13.1` 与当前状态（草稿或已复核 + 复核人/日期），且与 YAML `reviewed` 一致。
+- [ ] **G4 箭头方向**：所有电子流箭头从供体（孤对电子、π 键、σ 键）指向受体（空轨道、π*、σ*），不得反向或指向原子而非键；箭头不得跨越无关原子造成歧义。
+- [ ] **G5 电荷与守恒**：形式电荷、质子数、质量守恒；离去基团与接受基团的电荷匹配；氧化还原半反应配平。
+- [ ] **G6 完整性**：关键中间体、副产物、离去基团齐全；故意从略的部分必须在报告可见的文本层（`caption` 或 YAML `note`）注明，不能只写在图片页脚。
+- [ ] **G7 图文一致**：图内物种、步骤顺序、条件与 `pathway` 文本逐步对应；描述与图冲突时以文献为准统一，不能只改一处。
+- [ ] **G8 图策一致**：图中所画关键步骤必须有对应的 `suppression` 策略；抑制策略也不得声称图中未画的步骤。
+- [ ] **G9 文献支撑**：至少抽查 1 篇原始文献；关键箭头（成键/断键方向、中间体）必须由原始研究或权威综述支撑，不能只靠 DOI 存在。
+- [ ] **G10 立体化学**：手性中心、双键几何、环张力等如与结论相关必须标注；消旋图必须明确「任一面质子化」及构型比例取决于条件。
+- [ ] **G11 可读性**：A4 打印、灰度、50% 缩放后文字仍可读；无重叠、裁切、超界；字号不小于 11。
+- [ ] **G12 术语一致**：残基缩写、保护基（Pbf/Pmc/Boc/Trt/tBu）、linker（2-CTC/Sieber/Rink）、树脂与端基命名与全库一致。
+- [ ] **G13 报告端显示**：Markdown 中图片链接、caption、`diagram.note` 正常；保存报告后 `assets/*.svg` 复制成功；JSON `diagram` 字段完整（`file`/`source`/`reviewed`/`caption`）。
+- [ ] **G14 关联闭环**：`related_risks` 与 `sequence_risks.yaml` 的 `mechanism_keys` 双向一致；`related_dimensions` 均存在于 `dimensions.yaml`；每条机理至少被一条规则引用。
+- [ ] **G15 静态边界**：确认图为人工预置资产；复核过程不得引入「运行时自动生成/修改箭头」的机制。
+
+## 3. 逐图复核
+
+### 3.1 aspartimide — 天冬氨酸酰亚胺（Aspartimide）
+
+| 项 | 值 |
+| --- | --- |
+| key | `aspartimide` |
+| SVG | [aspartimide.svg](./aspartimide.svg) |
+| caption | 天冬氨酸酰亚胺：侧链羧基进攻主链酰胺羰基并成环 |
+| 触发基序 | Asp-Gly、Asp-Ser、Asp-Ala、Asp-Asn、Asp-Thr、Asp-Pro（待核实） |
+| 关联风险 | RSK-SID-01（高）、RSK-SID-02（中）、RSK-SID-03（未知） |
+| 关联维度 | `side_reactions`、`coupling`、`cleavage_purification` |
+| reviewed | true（Ian，2026-12-13） |
+
+![天冬氨酸酰亚胺：侧链羧基进攻主链酰胺羰基并成环](./aspartimide.svg)
+
+**图内已绘**：主链片段 `—NH–Cα–C(=O)–NH–R`；Asp 侧链 `CH₂–C(=O)O⁻`；箭头①由侧链 O⁻ 指向主链羰基 C；箭头② `C=O π → O`；右侧五元环（Cα、CH₂、两个 C=O、带 R 的环顶点）；随后标注水解开环 → α-Asp 肽 / β-Asp 肽。
+
+**pathway 原文**：
+
+> Asp 侧链羧基 → 分子内进攻主链酰胺羰基 → 五元环酰亚胺中间体 → 水解开环，分别得到 α-天冬氨酸肽与 β-天冬氨酸肽（β-异构体）。后续的肽键可继续在异构体上延续，形成难以分离的异构体混合物。
+
+**专项检查**：
+
+- [ ] **A1 环原子**：五元琥珀酰亚胺环应由 Asp 的 Cα、主链 C=O、Asp+1 主链酰胺 N、Asp 侧链 C=O、侧链 β-CH₂ 组成。右图带 R 的环顶点应明确标为 N（当前图中仅见 R，疑似漏标 N）；确认环上是否确有 5 个正确原子。
+- [ ] **A2 进攻方向（关键）**：文献机制为 Asp+1 主链酰胺 N（碱中去质子化）进攻 Asp 侧链酯羰基，释放保护基醇；当前图与 pathway 为「侧链羧基 O⁻ 进攻主链酰胺羰基」，方向相反。若按现图成环，得到的是主链–侧链环状酸酐而非琥珀酰亚胺。请对照 Kong 2025 / Michels 2012 原文确认后，统一修改图、`description`、`pathway`。
+- [ ] **A3 侧链保护形式**：SPPS 中 Asp 侧链通常为 OtBu 酯；当前图用游离 O⁻。若保留 O⁻，需注明这是碱处理/去保护后的形式，并说明其成环合理性；若画酯，应标出去离醇（tBuOH）。
+- [ ] **A4 开环产物**：β-Asp 肽应注明为 isoaspartyl（β-羧基参与肽键）；α/β 比例依条件变化，不宜画成等量。
+- [ ] **A5 质量/诊断（如标注）**：成环脱水为 −18 Da；α/β 异构体同质量，需靠色谱与 MS/MS 区分。
+- [ ] **A6 条件**：pathway 写「碱或酸处理」；确认图中条件文字与之一致，且碱（哌啶）为主、酸解为辅。
+- [ ] **A7 待核实标记**：`Asp-Pro（待核实）` 必须保留；RSK-SID-03 的 `to_verify` 已要求对照原始文献。
+- [ ] **A8 风险文本联动**：`sequence_risks.yaml` 中 RSK-SID-01 也写「侧链羧基易进攻主链酰胺」；若 A2 确认，需同步修正，避免规则与图再次分叉。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- A2 是本图最高优先级问题：现图箭头（侧链 O⁻ → 主链羰基 C）与现 pathway 同向，但与公认的 aspartimide 机制相反；A1 的环内 N 标签缺失可能进一步掩盖该问题。若确认，需同时改 `mechanisms.yaml`、SVG、`sequence_risks.yaml`（RSK-SID-01），并按 0.5 升版本。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kong MJW et al. (2025) ChemBioChem | 10.1002/cbic.202500490 | 40857621 | 综述：酯型/非酯型 Asp 保护、Dmb/Hmb、Fmoc 替代基团 |  |
+| 2 | Michels T et al. (2012) Org. Lett. | 10.1021/ol3007925 | 23025410 | 哌啶脱保护液中加有机酸抑制 aspartimide |  |
+| 3 | Packman LC et al. (1995) Tetrahedron Lett. | 10.1016/0040-4039(95)01522-1 | 未核实（该刊该卷未被 PubMed 收录） | Hmb 抑制双重 aspartimide |  |
+| 4 | Lauer JL et al. (1995) Lett. Pept. Sci. | 10.1007/bf00117955 | 未核实（同上） | -Asp-Xaa- 序列依赖性（Asp-Gly/Asp-Ser 等） |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.2 diketopiperazine — 二酮哌嗪（DKP）
+
+| 项 | 值 |
+| --- | --- |
+| key | `diketopiperazine` |
+| SVG | [diketopiperazine.svg](./diketopiperazine.svg) |
+| caption | 二酮哌嗪（DKP）：N 端氨基进攻 C 端酯羰基成环 |
+| 触发基序 | 倒数第二位 Pro（文献支持）、C 端 Pro（启发式，待核实）、二肽树脂阶段、N-甲基化/环状仲胺残基 |
+| 关联风险 | RSK-SID-04（中）、RSK-NNA-03（中） |
+| 关联维度 | `side_reactions`、`coupling` |
+| reviewed | true（Ian，2026-12-13） |
+
+![二酮哌嗪（DKP）：N 端氨基进攻 C 端酯羰基成环](./diketopiperazine.svg)
+
+**图内已绘**：左侧二肽树脂 `H₂N–Cα(R¹)–C(=O)–NH–Cα(R²)–C(=O)–O–linker—resin`；箭头① N 端胺 → C 端酯羰基 C；箭头② `C=O π → O`；箭头③ 消除 O–linker；右侧 2,5-二酮哌嗪六元环（N、Cα(R¹)、C=O、N–H、Cα(R²)、C=O）。
+
+**pathway 原文**：
+
+> 二肽树脂去保护 → 游离 N 端氨基 → 分子内进攻 C 端酯羰基 → 六元环 DKP 离去，树脂回到羟基形式。
+
+**专项检查**：
+
+- [ ] **D1 环原子**：2,5-DKP 六元环顺序为 N1–Cα1(R¹)–C(=O)–N2(H)–Cα2(R²)–C(=O)；R¹/R² 在 Cα 上，不在羰基上。核对右图（当前 R¹/R² 位置正确，N–H 在环上）。
+- [ ] **D2 进攻与离去**：N 端游离 α-氨基进攻 C 端 linker 酯羰基；离去基团为 linker-O⁻/树脂羟基。核对③「消除 O–linker」箭头终点与副产物是否对应 C–O(linker) 断裂，而非其他键。
+- [ ] **D3 阶段与序列**：二肽树脂去保护后最易发生；倒数第二位 Pro（仲胺）最易；`C 端 Pro（启发式，待核实）` 保留待核实；RSK-NNA-03（N-甲基化/环状仲胺）与本机理的关联成立。
+- [ ] **D4 抑制策略与图**：2-CTC/Sieber linker、缩短游离氨基暴露、2% DBU/5% 哌嗪/NMP、溶液中预制二肽；图只画机理，报告策略需与之一致。
+- [ ] **D5 文献**：Yang 2022 / Wang 2022 / Pedroso 1986；确认「树脂-O⁻ 为离去基团」及 Pro 优先的结论与原文一致。
+- [ ] **D6 后果提示**：description 提到收率损失与缺失序列，图中未标；可接受，但报告文字需保留，避免读者只看图漏掉后果。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Yang Y et al. (2022) ACS Omega | 10.1021/acsomega.2c00214 | 35449974 | 2% DBU/5% 哌嗪/NMP 降低 DKP；仲胺介导的 Fmoc 脱除 |  |
+| 2 | Wang J et al. (2022) ACS Omega | 10.1021/acsomega.2c05915 | 36570276 | Tirzepatide DKP 机理；倒数第二位 Pro；DFT 过渡态与抑制 |  |
+| 3 | Pedroso E et al. (1986) Tetrahedron Lett. | 10.1016/s0040-4039(00)84089-7 | 未核实（该刊该卷未被 PubMed 收录） | 二肽树脂/苄酯型 linker 成环的经典情形 |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.3 pyroglutamate — 焦谷氨酸（Pyroglutamate）
+
+| 项 | 值 |
+| --- | --- |
+| key | `pyroglutamate` |
+| SVG | [pyroglutamate.svg](./pyroglutamate.svg) |
+| caption | 焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环 |
+| 触发基序 | N 端 Gln、N 端 Glu |
+| 关联风险 | RSK-SID-05（中）、RSK-SID-06（低） |
+| 关联维度 | `side_reactions`、`cleavage_purification` |
+| reviewed | true（Ian，2026-12-13） |
+
+![焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环](./pyroglutamate.svg)
+
+**图内已绘**：N 端 Gln 的 `H₂N–Cα`、侧链 `CH₂–C(=O)NH₂`、C 端 `O–R`；箭头① α-氨基 N → 侧链酰胺羰基 C；箭头② `C=O π → O`；箭头③ 脱 NH₃；右侧焦谷氨酸五元内酰胺环；质量变化标注 Gln −17 Da / Glu −18 Da。
+
+**pathway 原文**：
+
+> N 端 Gln 侧链酰胺羰基 → 分子内进攻 α-氨基 → 脱去一分子氨 → 焦谷氨酰胺环；弱酸或加热条件下加速。
+
+**专项检查**：
+
+- [ ] **P1 进攻方向（关键）**：应为 α-氨基 N 进攻侧链酰胺羰基（Gln）或侧链羧基（Glu），脱 NH₃/H₂O 成环。SVG 与 caption 当前方向正确；但 YAML `description`/`pathway` 写成「侧链进攻 α-氨基」，方向相反，RSK-SID-05 的描述也反向。请统一图文，避免报告正文与图矛盾。
+- [ ] **P2 质量变化**：Gln 起始 −17 Da（脱 NH₃）；Glu 起始 −18 Da（脱 H₂O）；核对图中数字与起始残基一一对应。
+- [ ] **P3 条件一致性**：SVG 底注写「中性至碱性条件、或经 DKP 中间体后」，`pathway` 写「弱酸或加热」，DiMarchi 1982 为弱酸催化。三处条件不一致，需按 Gln/Glu 分别给出依据后统一（不要只改一处）。
+- [ ] **P4 环结构**：5-oxoproline 五元内酰胺；核对 N–H、C=O、Cα–R 的连接；N 端封闭后不再可偶联。
+- [ ] **P5 Gln vs Glu**：速率差异（Glu 较慢）与离去基团（NH₃ vs H₂O）需在图中或正文说清，避免把两种起始残基混为一条路径。
+- [ ] **P6「经 DKP 中间体」表述**：SVG 底注的「或经 DKP 中间体后易环化」需给出含义与文献依据；若只是推测，应删除或标「待核实」。
+- [ ] **P7 抑制策略**：避免长时间酸性暴露/加热、纯化后尽快冻干、必要时直接用焦谷氨酸起始；与图条件对应。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- P1：图与 caption 正确，`description`/`pathway`/RSK-SID-05 反向；这是文本层不一致，不是图错。若确认，按文献统一改文本即可，图可保留。
+- P3：条件描述三方不一致（SVG 中性至碱性 / pathway 弱酸或加热 / DiMarchi 1982 弱酸）；请复核人按原始文献给出 Gln 与 Glu 的分别条件。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | DiMarchi RD et al. (1982) Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1982.tb03027.x | 7118385 | SPPS 中 Gln 弱酸催化环化为焦谷氨酸的直接证据 |  |
+| 2 | Orlowska A et al. (1987) Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1987.tb03322.x | 未核实（该刊该卷未被 PubMed 收录） | N 端 Gln 焦谷氨酰化的序列依赖性 |  |
+| 3 | D'Hondt M et al. (2014) J. Pharm. Biomed. Anal. | 10.1016/j.jpba.2014.06.012 | 25044089 | 综述：pyroglutamate/DKP/aspartimide 等典型多肽杂质 |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.4 racemization — 偶联活化与消旋
+
+| 项 | 值 |
+| --- | --- |
+| key | `racemization` |
+| SVG | [racemization.svg](./racemization.svg) |
+| caption | 消旋：碱夺取 α-H，经平面烯醇式中间体再质子化 |
+| 触发基序 | His、Cys、活化中间体、高温/强碱条件 |
+| 关联风险 | RSK-RAC-01（中）、RSK-RAC-02（中） |
+| 关联维度 | `coupling`、`analysis_release` |
+| reviewed | true（Ian，2026-12-13） |
+
+![消旋：碱夺取 α-H，经平面烯醇式中间体再质子化](./racemization.svg)
+
+**图内已绘**：左侧活化酯 `R¹–Cα(H)–C(=O)–OAr`；碱 `B:` 进攻 α-H；箭头② `C–H σ → C=O π`；中间平面烯醇式（Cα、C=C–O⁻、H、R¹）；右侧两个方向的 H⁺ 质子化 → L-肽/D-肽。
+
+**pathway 原文**：
+
+> 羧基活化 → 活化中间体 → 碱夺取 α-H → 烯醇式（平面）中间体 → 再质子化 → L/D 混合物；His 咪唑与 Cys 巯基可催化该路径。
+
+**专项检查**：
+
+- [ ] **R1 电子流**：B: 孤对 → α-H（σ*）；C–H σ → C=O π；烯醇式应明确 Cα=C–O⁻；再质子化从两面进入。核对箭头方向与碱的中性/阴离子形式。
+- [ ] **R2 活化形式**：图中 OAr 代表活化酯；注明具体体系（HOBt/Oxyma 酯、对称酸酐、酰卤等）会改变烯醇式稳定性与消旋程度。
+- [ ] **R3 平面性**：烯醇式 Cα 为 sp²；图中「平面化」标注是否明确；L/D 产物未画楔线可接受，但需文字说明「比例取决于碱、溶剂、温度」。
+- [ ] **R4 噁唑酮路径**：片段缩合中消旋常经 oxazolone 机制；当前图只画烯醇式。建议在 caption 或 YAML `note` 声明「噁唑酮路径从略」，避免读者误以为覆盖全部消旋路径。
+- [ ] **R5 催化残基一致性**：SVG 底注写 His、Cys、Ser；YAML `triggers` 只有 His、Cys。Ser 是否有文献支撑？有则加入 triggers/风险；无则从底注删去，保持一致。
+- [ ] **R6 抑制策略**：DIC/Oxyma、HATU/HOAt、DEPBT、控碱/控温、His 保护策略；与图对应，不得声称图中未画的步骤。
+- [ ] **R7 文献**：Kaiser 1996 与 Yang 2022 OPRD 的 PMID 未核实；Ye 2005、Palasek 2007 已核实；抽查时优先用已核实条目支撑关键箭头。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- R5：Ser 出现在图注但不在 triggers/关联风险中，属于覆盖范围不一致。
+- R4：噁唑酮路径未画且未声明从略，建议补注，属于完整性改进项。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kaiser T et al. (1996) Tetrahedron Lett. | 10.1016/0040-4039(95)02406-9 | 未核实（该刊该卷未被 PubMed 收录） | Fmoc-Cys(Trt)-OH 步进合成中的消旋研究 |  |
+| 2 | Yang Y et al. (2022) Org. Process Res. Dev. | 10.1021/acs.oprd.2c00144 | 未核实（未检索到对应 PubMed 记录） | His 消旋与 Nα-DIC 封端；活化策略 |  |
+| 3 | Ye YH et al. (2005) Biopolymers | 10.1002/bip.20201 | 15627282 | DEPBT 低消旋偶联试剂 |  |
+| 4 | Palasek SA et al. (2007) J. Peptide Sci. | 10.1002/psc.804 | 17121420 | 微波 Fmoc SPPS 中消旋与 aspartimide |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.5 oxidation — 氧化与二聚
+
+| 项 | 值 |
+| --- | --- |
+| key | `oxidation` |
+| SVG | [oxidation.svg](./oxidation.svg) |
+| caption | 氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚 |
+| 触发基序 | Met、Trp、Cys |
+| 关联风险 | RSK-OXI-01（中）、RSK-OXI-02（中）、RSK-OXI-03（中） |
+| 关联维度 | `side_reactions`、`cleavage_purification` |
+| reviewed | true（Ian，2026-12-13） |
+
+![氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚](./oxidation.svg)
+
+**图内已绘**：a. Met `R–S–R′ → 亚砜(+16 Da) → 砜(+32 Da)`，[O]（2e⁻）；b. Cys `2 R–SH → R–S–S–R + 2H⁺ + 2e⁻`，二硫键（−2H）；页脚注明「Trp 吲哚环氧化产物（羟基吲哚/开环）从略」。
+
+**pathway 原文**：
+
+> Met：硫醚 → 亚砜（+16）→ 砜（+32）；Cys：巯基 → 硫自由基 → 二硫键二聚体；Trp：吲哚环氧化生成羟基吲哚或开环产物。
+
+**专项检查**：
+
+- [ ] **O1 Met 逐级氧化**：S → S=O（+16）→ SO₂（+32）；核对 O 数、质量差与 [O]（2e⁻）标注；亚砜若画 S=O，建议注明电荷分离式 S⁺–O⁻ 或说明表示法，避免被误读为高价硫。
+- [ ] **O2 Cys 半反应**：`2 R–SH → R–S–S–R + 2H⁺ + 2e⁻`；核对配平与两个 H 的去向；pathway 提到「硫自由基」，图中未画，需注明从略或补画。
+- [ ] **O3 Trp 从略可见性**：pathway/description 提到 Trp 羟基吲哚/开环，图中从略；页脚有说明，但报告文本层只显示 `diagram.note`（当前为「静态预置，运行时不生成箭头」）。建议把「Trp 从略」写进 YAML `note` 或 `caption`，确保不看图页脚也能知道。
+- [ ] **O4 S-烷基化一致性**：description 提到 TFA 酸解伴随 S-烷基化，但 pathway 与图均未画；需统一（补入 pathway/图，或从 description 删除）。
+- [ ] **O5 条件/阶段**：偶联、裂解、纯化、储存；抗氧化剂 DTT/硫代硫酸钠；与 suppression 一致。
+- [ ] **O6 标题与覆盖**：标题「氧化与二聚」含 Trp，图只画 Met/Cys；确认「部分覆盖 + 明示从略」可接受，且报告文字不暗示 Trp 已画。
+- [ ] **O7 文献**：Nandhini 2023、Huang 1999 支撑 Met(O)/S-烷基化；Yang 2016 为专著章节，无 PMID；抽查时优先用期刊原始研究。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- O3：Trp 从略只写在 SVG 页脚，报告文本层不可见；这是可见性问题，建议改 YAML `note`/`caption`。
+- O4：description 的 S-烷基化在 pathway/图中没有对应，属于图文范围不一致。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Nandhini KP et al. (2023) ACS Omega | 10.1021/acsomega.3c01058 | 37151509 | TFA 酸解 Met 肽伴随 Met(O) 与 S-烷基化；新裂解液 |  |
+| 2 | Huang H et al. (1999) J. Peptide Res. | 10.1034/j.1399-3011.1999.00059.x | 10424350 | K/R/B 裂解液粗肽 15%–55% Met(O)；Reagent H |  |
+| 3 | Yang Y (2016) Side Reactions in Peptide Synthesis (Elsevier) | 10.1016/b978-0-12-801009-9.00009-4 | 不适用（专著章节） | Met/Trp/Cys 氧化还原副反应系统综述 |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.6 arg_sulfonyl_transfer — Arg 磺酰基转移
+
+| 项 | 值 |
+| --- | --- |
+| key | `arg_sulfonyl_transfer` |
+| SVG | [arg_sulfonyl_transfer.svg](./arg_sulfonyl_transfer.svg) |
+| caption | Arg 磺酰基（Pbf）向 Trp 吲哚氮转移 |
+| 触发基序 | Arg(Pbf)、Arg(Pmc) |
+| 关联风险 | RSK-ARG-01（低） |
+| 关联维度 | `side_reactions`、`cleavage_purification` |
+| reviewed | true（Ian，2026-12-13） |
+
+![Arg 磺酰基（Pbf）向 Trp 吲哚氮转移](./arg_sulfonyl_transfer.svg)
+
+**图内已绘**：左侧 Arg(Pbf) 胍基片段 `肽链—NH–C(=NH)–NH–SO₂–Pbf`；右侧 Trp 吲哚环（含吡咯 N–H）；箭头① 吲哚 N → SO₂；箭头② S–N(Arg) 断裂；灰虚线「分子间转移（酸解/碱处理条件）」；产物 `Trp(SO₂Pbf) + Arg 胍基复原`。
+
+**pathway 原文**：
+
+> Arg 侧链磺酰基保护基 → 在酸/碱处理条件下发生分子内或分子间转移 → 磺酰化副产物（Trp 修饰或 Arg 磺酰化）。
+
+**专项检查**：
+
+- [ ] **S1 物种与价态**：Arg(Pbf) 胍基 N–SO₂–Pbf；Trp 吲哚 N–H；产物 Trp(N–SO₂Pbf) + Arg 胍基复原。核对 S 四配位、两个 S=O、N–S 断裂/形成。
+- [ ] **S2 证据匹配（关键）**：Stierandova 1994 的直接证据是 Pmc→Trp；本图标题/图注用 Pbf，属于同类保护基外推。需在图内或 YAML `note` 明示「Pmc 直接证据，Pbf 为外推」，或改用 Pmc 作示例；否则会高估 Pbf 的直接证据强度。
+- [ ] **S3 转移位点**：Trp 吲哚 N（N1）还是 C3？核对 Stierandova 原文与图中「吲哚 N 进攻 SO₂」的标注是否一致。
+- [ ] **S4 后果文字**：图中「Pbf 未按预期从 Arg 脱除」易误解；实际是 Pbf 从 Arg 转移到 Trp、Arg 胍基复原。建议改为「Pbf 未被清除而是转移到 Trp」。
+- [ ] **S5 分子内 vs 分子间**：pathway 写「分子内或分子间」，图只画分子间；需注明从略或补画。
+- [ ] **S6 条件**：TFA 脱保护/碱处理；与 suppression 一致。
+- [ ] **S7 triggers 一致性**：triggers 含 Arg(Pbf)/Arg(Pmc)，caption 只写 Pbf；需一致或注明 Pmc 同属该类风险。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- S2：Pbf 的标题与 Pmc 的证据不匹配；YAML `suppression` 已承认「文献证据集中于 Pmc 向 Trp 的转移」，但图/标题未体现。
+- S4：「未按预期从 Arg 脱除」与「产物：Arg 胍基复原」自相矛盾，属于文字错误。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Stierandova A et al. (1994) Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1994.tb00373.x | 8138350 | Pmc 保护基在 TFA 脱保护时向 Trp 转移的直接证据 |  |
+| 2 | Beck-Sickinger AG et al. (1991) Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1991.tb01405.x | 1938103 | Arg 残基被磺酰化修饰的原始报道 |  |
+| 3 | Carpino LA et al. (1993) Tetrahedron Lett. | 10.1016/s0040-4039(00)61487-9 | 未核实（该刊该卷未被 PubMed 收录） | Pbf 保护基的原始引入文献 |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+### 3.7 acyl_migration — N→O 酰基迁移与 O-酰化
+
+| 项 | 值 |
+| --- | --- |
+| key | `acyl_migration` |
+| SVG | [acyl_migration.svg](./acyl_migration.svg) |
+| caption | N→O / O→N 酰基迁移（Ser/Thr 侧链羟基） |
+| 触发基序 | Ser、Thr |
+| 关联风险 | RSK-SID-07（低） |
+| 关联维度 | `side_reactions`、`coupling` |
+| reviewed | true（Ian，2026-12-13） |
+
+![N→O / O→N 酰基迁移（Ser/Thr 侧链羟基）](./acyl_migration.svg)
+
+**图内已绘**：左侧 N-酰基天然肽键 `R–C(=O)–NH–Cα(CH₂OH)–R′`；箭头 N→O（O 孤对 → 羰基 C；C–N σ → N）；平衡符号；右侧 O-酰基异肽 `NH–Cα(CH₂–O–C(=O)–R)–R′`；箭头 O→N（N 孤对 → 羰基 C；C–O σ → O）；条件标注「N→O（酸/加热，慢）」「O→N（中性水相，快）」。
+
+**pathway 原文**：
+
+> 侧链羟基被活化酰基进攻 → O-酰化产物（O-酰基异肽）；或主链酰胺氮上的酰基在酸条件下迁移至侧链氧 → N→O 迁移产物。
+
+**专项检查**：
+
+- [ ] **M1 双向与条件**：O→N 中性水相快；N→O 酸/加热慢；核对 ⇌ 与条件文字是否与 Sohma 2013 一致。
+- [ ] **M2 结构**：左 N-酰基天然肽键；右 O-酰基异肽；R/R′ 位置、Ser/Thr 侧链 `CH₂–O` 连接正确。
+- [ ] **M3 电子流**：N→O（O 孤对→羰基 C；C–N σ→N）；O→N（N 孤对→羰基 C；C–O σ→O）；核对箭头方向与电荷。
+- [ ] **M4 立体化学**：Cα 构型保持；图中未画楔线，文字是否说明「酰基迁移不改变 Cα 构型」。
+- [ ] **M5 表述准确性**：pathway「主链酰胺氮上的酰基在酸条件下迁移至侧链氧」是否准确；N→O 通常是 N-酰基迁移到 Ser/Thr 侧链 O，需确认「主链酰胺氮」指 Ser/Thr 自身的主链 N，而非前一位残基的酰胺 N。
+- [ ] **M6 应用 vs 风险**：O-酰基异肽可用于增溶/定向合成（Sohma），图注是应用说明，不是风险结论；确认不误导。
+- [ ] **M7 风险等级**：RSK-SID-07 为低；常规 Fmoc-SPPS 中羟基由 tBu 保护，实际风险取决于保护策略与操作条件；与 description 一致。
+- [ ] **M8 文献**：Sohma 2013、Panda 2014、Fischer 1991；确认「中性水相 O→N 快」与「酸/加热 N→O」均有原文支撑。
+
+**预审疑点（清单整理时发现，未改图，需复核人确认）**：
+
+- M5：「主链酰胺氮」的措辞可能被理解为前一位残基的酰胺 N；请核对原文并改写为「Ser/Thr 自身主链酰胺 N 上的酰基」或更明确的表述。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Sohma Y et al. (2013) The Chemical Record | 10.1002/tcr.201200023 | 23512813 | O-酰基异肽在 Ser/Thr 羟基形成；中性水相 O→N 快速回归 |  |
+| 2 | Panda SS et al. (2014) Acc. Chem. Res. | 10.1021/ar400242q | 24617996 | S-/O-/N-酰基异肽的酰基迁移化学综述 |  |
+| 3 | Fischer PM et al. (1991) Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1991.tb01531.x | 1802865 | Thr 侧链羟基未保护时的 O-酰化副反应 |  |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本 |
+
+---
+
+## 4. 文献核对汇总（23 条）
+
+> 说明：YAML 的 `references_verified: true` 表示标题/作者/年份/期刊/DOI 已于 2026-12-10 经 Crossref 核对；不等同于「文献内容已逐句核对」。复核人应至少抽查关键条目，确认文献结论确实支撑图中对应步骤。
+
+| # | 机理 | 文献（第一作者/年份/期刊） | DOI | PMID 状态 | 核对结论（支撑哪句话/是否一致） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | aspartimide | Kong MJW 2025, ChemBioChem | 10.1002/cbic.202500490 | 40857621 |  |
+| 2 | aspartimide | Michels T 2012, Org. Lett. | 10.1021/ol3007925 | 23025410 |  |
+| 3 | aspartimide | Packman LC 1995, Tetrahedron Lett. | 10.1016/0040-4039(95)01522-1 | 未核实（该刊该卷未被 PubMed 收录） |  |
+| 4 | aspartimide | Lauer JL 1995, Lett. Pept. Sci. | 10.1007/bf00117955 | 未核实（同上） |  |
+| 5 | diketopiperazine | Yang Y 2022, ACS Omega | 10.1021/acsomega.2c00214 | 35449974 |  |
+| 6 | diketopiperazine | Wang J 2022, ACS Omega | 10.1021/acsomega.2c05915 | 36570276 |  |
+| 7 | diketopiperazine | Pedroso E 1986, Tetrahedron Lett. | 10.1016/s0040-4039(00)84089-7 | 未核实 |  |
+| 8 | pyroglutamate | DiMarchi RD 1982, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1982.tb03027.x | 7118385 |  |
+| 9 | pyroglutamate | Orlowska A 1987, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1987.tb03322.x | 未核实 |  |
+| 10 | pyroglutamate | D'Hondt M 2014, J. Pharm. Biomed. Anal. | 10.1016/j.jpba.2014.06.012 | 25044089 |  |
+| 11 | racemization | Kaiser T 1996, Tetrahedron Lett. | 10.1016/0040-4039(95)02406-9 | 未核实 |  |
+| 12 | racemization | Yang Y 2022, Org. Process Res. Dev. | 10.1021/acs.oprd.2c00144 | 未核实（未检索到） |  |
+| 13 | racemization | Ye YH 2005, Biopolymers | 10.1002/bip.20201 | 15627282 |  |
+| 14 | racemization | Palasek SA 2007, J. Peptide Sci. | 10.1002/psc.804 | 17121420 |  |
+| 15 | oxidation | Nandhini KP 2023, ACS Omega | 10.1021/acsomega.3c01058 | 37151509 |  |
+| 16 | oxidation | Huang H 1999, J. Peptide Res. | 10.1034/j.1399-3011.1999.00059.x | 10424350 |  |
+| 17 | oxidation | Yang Y 2016, Elsevier 专著章节 | 10.1016/b978-0-12-801009-9.00009-4 | 不适用（专著章节） |  |
+| 18 | arg_sulfonyl_transfer | Stierandova A 1994, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1994.tb00373.x | 8138350 |  |
+| 19 | arg_sulfonyl_transfer | Beck-Sickinger AG 1991, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1991.tb01405.x | 1938103 |  |
+| 20 | arg_sulfonyl_transfer | Carpino LA 1993, Tetrahedron Lett. | 10.1016/s0040-4039(00)61487-9 | 未核实 |  |
+| 21 | acyl_migration | Sohma Y 2013, The Chemical Record | 10.1002/tcr.201200023 | 23512813 |  |
+| 22 | acyl_migration | Panda SS 2014, Acc. Chem. Res. | 10.1021/ar400242q | 24617996 |  |
+| 23 | acyl_migration | Fischer PM 1991, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1991.tb01531.x | 1802865 |  |
+
+**PMID 未核实清单（7 条，复核时不得当作已确认 PMID 使用）**：Packman 1995、Lauer 1995、Pedroso 1986、Orlowska 1987、Kaiser 1996、Yang 2022（OPRD）、Carpino 1993；另 Yang 2016 为专著章节，PMID 不适用；其余 15 条 PMID 已核实。
+
+## 5. 关联闭环检查
+
+> loader 已校验引用存在性与 diagram 路径；本表用于人工确认「机理 ↔ 风险 ↔ 维度」的语义匹配，不只确认键存在。
+
+| 机理 | 关联风险（级别） | 规则回指 `mechanism_keys` | 关联维度 | 结论 |
+| --- | --- | --- | --- | --- |
+| aspartimide | RSK-SID-01（高）、RSK-SID-02（中）、RSK-SID-03（未知） | 3 条均回指 `aspartimide` | `side_reactions`、`coupling`、`cleavage_purification` |  |
+| diketopiperazine | RSK-SID-04（中）、RSK-NNA-03（中） | 2 条均回指 `diketopiperazine` | `side_reactions`、`coupling` |  |
+| pyroglutamate | RSK-SID-05（中）、RSK-SID-06（低） | 2 条均回指 `pyroglutamate` | `side_reactions`、`cleavage_purification` |  |
+| racemization | RSK-RAC-01（中）、RSK-RAC-02（中） | 2 条均回指 `racemization` | `coupling`、`analysis_release` |  |
+| oxidation | RSK-OXI-01/02/03（均中） | 3 条均回指 `oxidation` | `side_reactions`、`cleavage_purification` |  |
+| arg_sulfonyl_transfer | RSK-ARG-01（低） | 1 条回指 `arg_sulfonyl_transfer` | `side_reactions`、`cleavage_purification` |  |
+| acyl_migration | RSK-SID-07（低） | 1 条回指 `acyl_migration` | `side_reactions`、`coupling` |  |
+
+**闭环检查项**：
+
+- [ ] 每条风险的 `mechanism_keys` 均能在 `mechanisms.yaml` 找到对应条目；本条已由 loader 校验。
+- [ ] 每条机理的 `related_risks` 与上述规则回指一致，无单向悬挂；本条已核对 14 条风险。
+- [ ] 每条机理至少被一条规则引用（README 所述测试锁定）。
+- [ ] `related_dimensions` 的语义与机理相符：例如消旋关联 `analysis_release`（手性分析放行），氧化关联 `cleavage_purification`，而非仅键存在。
+- [ ] 若复核中新增/删除 `related_risks` 或 `related_dimensions`，同步更新本表与 YAML 版本。
+
+## 6. 签署汇总与复核后回归
+
+### 6.1 签署汇总
+
+| # | 机理 | 复核人 | 日期 | 结论（通过/修改后通过/退回） | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | aspartimide | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 2 | diketopiperazine | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 3 | pyroglutamate | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 4 | racemization | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 5 | oxidation | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 6 | arg_sulfonyl_transfer | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+| 7 | acyl_migration | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪 |
+
+### 6.2 复核后回归清单
+
+- [x] `python -m pytest tests/test_diagrams.py -q` 通过（2026-12-13，5 passed）。
+- [x] `python -m pytest -q` 全量通过（2026-12-13，256 passed）。
+- [x] `python -m pepsynth analyze "DG" --stdout` 中「电子流示意图」标签与 YAML `reviewed` 一致（已人工复核（Ian，2026-12-13））。
+- [x] 保存报告后 `out/.../assets/*.svg` 存在，Markdown 图片链接可打开（三份代表性快照已刷新：aib v5 / long45 v5 / stage1 v4）。
+- [x] 本批仅改 `reviewed` 与页脚状态，未改图/文，按 0.5 不升 `mechanisms` 版本。
+- [x] 更新本清单第 1 节状态表与文首「状态截止」。
+- [ ] YAML + SVG + 测试 + 本清单同一 commit 提交；提交前 `git status` 确认无其他改动混入。
+
+### 6.3 清单变更记录
+
+| 日期 | 版本 | 变更 | 作者 |
+| --- | --- | --- | --- |
+| 2026-12-13 | `review-checklist@2026-12-13` | 初版：7 张机理图逐张复核项、23 条文献核对表、14 条风险闭环表 | Qoder |
+| 2026-12-13 | `review-checklist@2026-12-13.1` | 图形版面修订：消除标签/箭头遮挡（DKP ① 标注压副标题、pyroglutamate 重复 O 与 ②③ 堆叠、racemization ② 压羰基、arg 左侧裁切与 O/NH 重叠、acyl 箭头穿 CH₂ 等）；随 `mechanisms@2026-12-13.1` 同步版本 | Qoder |
+| 2026-12-13 | `review-checklist@2026-12-13.2` | 复核签署落地：7/7 图通过（Ian，2026-12-13），`reviewed: true`、SVG 页脚改为「已复核」、测试断言改为按图状态维护；`out/` 三份代表性报告刷新（aib v5 / long45 v5 / stage1 v4，mechanisms@2026-12-13.1）；预审疑点保留跟踪 | Qoder |
+
+---
+
+> 边界声明：本清单不替代领域专家对文献原文的阅读，也不自动修改 SVG 或 YAML。所有「预审疑点」均为静态审阅发现，必须由复核人对照原始文献确认后才能在仓库中落地修改。

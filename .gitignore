@@ -20,3 +20,6 @@ data/public/backtest_rows.csv
 
 # PeptiVerse 独立环境（本地生成，不入库；权重放仓库外）
 .peptiverse/
+
+# 外部数据库批量下载（体积大、可重新拉取；原始 URL 与校验见本地 manifest）
+data/external/

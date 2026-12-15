@@ -11,6 +11,7 @@
 ```bash
 pip install -e .          # 依赖：peptacular>=5.0、PyYAML>=6.0
 pip install -e ".[dev]"   # 另装 pytest
+pip install -e ".[draw]"  # 另装 RDKit：交互结构绘图（Ketcher）、整肽二维结构式（depict）与 block 命令都需要它（或 .[blocks]）
 ```
 
 ## 快速开始
@@ -27,6 +28,10 @@ python -m pepsynth manual-init           # 在 out/ 下生成人工填写模板
 python -m pepsynth annotate --target mechanism --key aspartimide \
     --field 补充抑制策略 --value "待验证：降低哌啶浓度" --author Ian
 python -m pepsynth block Aib             # 非天然氨基酸砌块规划（SMILES 或别名）
+python -m pepsynth depict "[Acetyl]-DEVD-[Amidated]" --svg out/devd.svg --png out/devd.png  # 整肽二维结构式
+python -m pepsynth draw                  # 启动本地 Ketcher 绘图页（http://127.0.0.1:8765）
+python -m pepsynth draw --convert "CC(C)(N)C(=O)O" --kind residue    # 结构 → ProForma 片段
+python -m pepsynth draw --check "GS[Formula:HO3P]G"                  # 校验含 Formula 的序列
 python -m pepsynth analyze "DEVD" --predictions preds.json   # 合入外部模型输出
 python -m pepsynth analyze "ACDEFGHIK" --peptiverse          # 直接运行本地 PeptiVerse（需配置环境变量）
 ```
@@ -39,6 +44,7 @@ out/
   manual.yaml                    # 人工填写层（实测数据、文献先例、内部工艺参数）
   reports/<slug>/v1.md / v1.json
   reports/<slug>/v2.md / v2.json # supersedes 指向 v1
+  reports/<slug>/assets/         # 机理示意图与 structure.svg（随报告版本快照自包含）
 ```
 
 Markdown 带 YAML frontmatter（序列、修饰、日期、规则库版本、策略数、待验证项数），可直接放进 Obsidian 库检索。
@@ -53,14 +59,15 @@ Markdown 带 YAML frontmatter（序列、修饰、日期、规则库版本、策
 | `[Acetyl]-DEVD-[Amidated]` | N 端 / C 端修饰 |
 | `M[Oxidation]G` | 残基侧链修饰 |
 | `X[Aib]G`、`X[D-Ala]K` | 非天然残基，用内置别名表 |
-| `X[Formula:C4H7NO]`、`X[+85.0528]` | 非天然残基，直接给结构或质量差 |
+| `X[Formula:C4H7NO]`、`S[Formula:HO3P]` | 非天然残基 / 修饰残基：用结构换算出的元素组成（`draw` 命令生成） |
 
 **不接受的写法**（会报错并给位置与建议，不静默丢弃）：
 
 - `Ac-DEVD-NH2` 这类简写——ProForma 只在末端修饰处用 `-`
 - 歧义残基 `B` / `Z` / `J`
 - 未给结构的 `X`（不按天然残基猜测）
-- 不在受控词表里的修饰名（`5-FAM`、`Glutaryl`、`Nicotinyl` 等 UNIMOD 没有），请改用 `[Formula:...]` 或 `[+质量]`
+- 不在受控词表里的修饰名（`5-FAM`、`Glutaryl`、`Nicotinyl` 等 UNIMOD 没有），请改用结构换算得到的 `[Formula:...]`（`python -m pepsynth draw` 或 `draw --convert`）
+- `[+质量]`、`[+15.9949]` 这类质量差写法（ProForma 解析器 peptacular 无法由质量差反推元素组成，会报 `Cannot calculate composition with delta mass changes`）；请改用 `[Formula:...]`
 
 内置别名表（`pepsynth/residues.py`）覆盖 Aib、Abu、Nva、Nle、Tle、Sar、β-Ala、Orn、Dab、Dap、Cha、Nal、Bpa、Pip、Tic、Hyp、5-Ava、Ahx，以及全部手性天然残基的 `D-{单字母}` / `D-{三字母}` 写法。每条都带残基式、期望质量、类别与 SPPS 注意事项，测试会逐条校验「式算出的质量 = 独立给出的期望质量」。
 
@@ -72,7 +79,7 @@ Markdown 带 YAML frontmatter（序列、修饰、日期、规则库版本、策
 | --- | --- | --- |
 | D-构型（`X[D-Arg]` 等） | **代入**对应 L-构型残基 | 备注：`位置 2 的 D-Arg 为 D-构型，侧链与 R 完全相同，电荷与标度按 R 计算` |
 | 其余非天然残基（Aib、Sar、Orn、Cha…） | **排除**，不猜 | 进「净电荷未计入项」与「未知—待验证」，并注明指标按几个残基计算 |
-| `X[Formula:...]` / `X[+质量]` | **排除**，不猜 | 同上 |
+| `X[Formula:...]` / `{AA}[Formula:...]` | **排除**，不猜 | 同上 |
 
 D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle、Chou-Fasman 等侧链标度与侧链 pKa 对 D/L 不敏感。甘氨酸无手性中心，`D-G` / `D-Gly` 写法直接报错。
 
@@ -82,15 +89,17 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 - `sidechain`：涉及哪些残基由用户提供，工具不推断，成环后的质量与电荷变化需人工确认。
 - `disulfide`：分子量按还原态（游离巯基）计算；每形成一个二硫键减少 2.0157 Da，工具不推断二硫键数量与配对方式。
 
+以上上下文**不改变**档案/风险/策略/性质的计算值；整肽二维结构式（及可选三维 SDF）会在**显式给出位点/配对/保护形式**时把结构变化叠加进图形：`--cyclization head-to-tail` 直接成环，`--disulfide i-j`、`--lactam i-j`、`--label NAME@SITE`、`--protected fmoc-tbu`、`--conformer-3d`（详见「整肽二维结构式渲染」）。
+
 
 ## 输出内容
 
-1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。
+1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。另附 **1.1 二维结构式（线性前体 / 结构变化 / 保护形式）**：SVG 图、模板来源、一致性校验、规范 SMILES，以及可选的三维构象元数据与 SDF 链接（见下文「整肽二维结构式渲染」）。
 2. **序列风险清单**（25 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、Ser/Thr O-酰化与酰基迁移、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
 3. **合成策略候选**（2–5 条）：Fmoc/Boc-SPPS、树脂与 linker、保护基策略、片段化与偶联计划；长度 ≥40 残基时强制包含片段缩合或 NCL 方案。
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
-5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。每条含文本机理、路径、抑制策略与**静态预置的电子流示意图**（`pepsynth/rules/diagrams/*.svg`）：示意图为人工预置资产，运行时不生成、不修改箭头；默认 `reviewed: false`，报告显式标注「草稿—待人工复核」，人工复核后翻转标记。存储时示意图随报告版本复制到 `assets/`，保证快照自包含。未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
-6. **性质预测（适用域）**：本地透明启发式（溶解度倾向、不稳定指数）+ 外部模型输出合并（`--predictions`，如 PeptiVerse）；毒性/膜通透性未接入模型时一律「未知—待验证」，不生成猜测值。
+5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。每条含文本机理、路径、抑制策略与**静态预置的电子流示意图**（`pepsynth/rules/diagrams/*.svg`）：示意图为人工预置资产，运行时不生成、不修改箭头；`reviewed` 门控：未复核图报告显式标注「草稿—待人工复核」，首批 7 张已于 2026-12-13 人工复核，报告标注「已人工复核（Ian，2026-12-13）」；改图后须重置标记并重新复核。存储时示意图随报告版本复制到 `assets/`，保证快照自包含。未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
+6. **性质预测（适用域）**：本地透明启发式（溶解度倾向、不稳定指数）+ 外部模型输出合并（`--predictions`，如 PeptiVerse）+ DBAASP 溶血/细胞毒性实验记录查询（本地表，按裸序列精确匹配）；毒性/膜通透性未接入模型时、DBAASP 无记录时一律「未知—待验证」，不生成猜测值。
 7. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹；用 `annotate` 子命令追加，支持 `dimension / risk / mechanism / profile` 四类目标。
 
 ## 来源标识
@@ -102,6 +111,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 | `calc` 计算 | 确定性计算（分子量、电荷、窗口均值） |
 | `rule` 规则 | 本工具自建规则（`pepsynth/rules/*.yaml`） |
 | `external_heuristic` 外部启发式 | Peptalyzer、Pangu 等公开但未经验证的启发式 |
+| `database` 数据库 | DBAASP 官方导出表的溶血/细胞毒性原始实验记录转录（只读、不推算、不判定） |
 | `model` 模型 | 预测模型（PeptiVerse 类外部模型经 `--predictions` 合入；未接入时显式标注） |
 | `literature` 文献 | 已核对 DOI 的文献 |
 | `manual` 人工填写 | 来自 `manual.yaml` |
@@ -122,14 +132,20 @@ pepsynth/
   pipeline.py     流程编排
   report.py       Markdown + JSON 渲染
   store.py        版本化落盘、索引、人工填写层、砌块结果存储
-  properties.py   性质预测层（本地启发式 + 外部模型输出合并）
+  properties.py   性质预测层（本地启发式 + DBAASP 实验记录 + 外部模型输出合并）
+  hemolysis_db.py DBAASP 溶血/细胞毒性表查询（只读、裸序列精确匹配、不改写原始记录）
   property_models.py  PeptiVerse 适配器（独立环境子进程调用，可选）
   blocks.py       非天然氨基酸砌块规划（RDKit 识别 + 保护基策略 + 评分 + AiZynthFinder 适配）
+  depict.py       整肽二维结构式渲染（模板拼接 / 结构变化装配 + RDKit 布局/绘制 + 公式与质量自校验 + 拒绝策略 + 三维构象 SDF）
+  ketcher.py      交互结构绘图：结构 ↔ ProForma [Formula:...] 换算、序列校验
+  ketcher_server.py  Ketcher 本地 HTTP 服务（/api/convert、/api/check、/api/meta、静态白名单）
   cli.py          命令行
-  rules/          sequence_risks / mechanisms / strategies / dimensions / blocks（YAML）
-  rules/diagrams/ 机理电子流示意图（静态预置 SVG，草稿—待人工复核）
-tests/            256 个用例（参数化展开后；121 个测试函数）
+  web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
+  rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
+  rules/diagrams/ 机理电子流示意图（静态预置 SVG，已人工复核 2026-12-13）
+tests/            378 个用例（参数化展开后；204 个测试函数）
 tools/            公开数据回测与结构校验脚本
+  ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
 ```
 
@@ -183,9 +199,169 @@ export PEPSYNTH_AIZYNTH_CONFIG=...</path/to>/config.yml
 
 未设置上述环境变量时，报告只写「未接入」与原因；工具不会虚构路线或评分。
 
+## 交互结构绘图（Ketcher，P1）
+
+把画出来的修饰残基 / 非天然残基结构，换算成可计算的 ProForma 片段（`X[Formula:...]` 或 `{AA}[Formula:...]`），生成的片段可直接拼进序列交给 `analyze`。
+
+### 启动与使用
+
+```bash
+pip install -e ".[draw]"            # 需要 RDKit（与 block 命令共用）
+python -m pepsynth draw             # 启动本地服务 http://127.0.0.1:8765 并打开浏览器
+python -m pepsynth draw --no-browser --port 8790   # 不自动开浏览器 / 换端口（默认只监听 127.0.0.1）
+
+# 不开页面也能换算（批量、脚本、CI）：
+python -m pepsynth draw --convert "CC(C)(N)C(=O)O" --kind residue
+python -m pepsynth draw --convert "N[C@@H](COP(=O)(O)O)C(=O)O" --kind modification --base S
+python -m pepsynth draw --convert path/to/compound.mol --kind residue --format molfile --json
+python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula 的序列，加 --json 输出机器可读
+```
+
+页面左侧是内嵌的 Ketcher 3.21.0 小分子编辑器（离线、无外网请求），右侧面板：
+
+1. **绘图模式**：`非天然/特殊残基`（整分子画成一个残基，写 `X[Formula:...]`）或 `修饰残基`（画修饰后的完整氨基酸，并选 20 种天然氨基酸之一作碱基，写 `{碱基}[Formula:...]`）。
+2. **示例**：Aib、β-Ala、Sar、Nle；磷酸化 Ser、乙酰化 Lys、N-甲基 Gly、Met 亚砜。点击即载入画布。
+3. **转换**：`window.ketcher.getMolfile()` 取当前画布 → `POST /api/convert` → 显示 ProForma 片段、所绘分子式/单同位素质量/平均质量、手性中心、残基式或碱基+差值式、解析校验、规范 SMILES、提示与警告；可一键复制或「带入序列校验」。
+4. **序列校验**：`POST /api/check`，把片段拼进序列（如 `GX[Formula:C4H7NO]`、`GS[Formula:HO3P]G`）后给出长度、分子式、单同位素/平均质量、逐残基解析结果及末端修饰。
+
+`draw --convert` 的输入可以是 SMILES、molfile（V2000/V3000，`--format auto` 自动判别；Ketcher 导出的 molfile 首行空标题行、无首行空行的版本均可）、或 `.mol` / `.sdf` 文件路径（`-` 读标准输入）。
+
+### 换算规则（确定性的元素组成换算，RDKit 计算）
+
+| 模式 | 做法 | 输出片段 |
+| --- | --- | --- |
+| 残基 `--kind residue` | 所绘分子 + 羧基 + 氮原子 → 减去一分子 H₂O 得残基式 | `X[Formula:{残基式}]`，如 Aib：`CC(C)(N)C(=O)O` → `X[Formula:C4H7NO]` |
+| 修饰残基 `--kind modification --base S` | 所绘分子减去所选碱基的游离氨基酸式，得差值式；支持负计数（如 `H-2O-1`） | `S[Formula:HO3P]`（磷酸化 Ser，Δm = +79.9663 Da） |
+
+每一步输出前都做闭环校验：把生成的片段送回内置 `parse_sequence` + `composition_masses`，算出的单同位素质量必须与 RDKit `ExactMolWt` 相差 ≤ 0.005 Da，否则拒绝输出；`--check` 用同一解析器。
+
+**会拒绝的输入**（`draw --convert` 退出码 2，HTTP 400，附中文原因）：空输入、无法解析的 SMILES/molfile、不相连的片段（盐/多组分，如 `CC(=O)[O-].[Na+]`）、净电荷不为 0、通配原子 `*`、同位素标记、自由基、空画布；残基模式缺羧基或氮原子；修饰模式缺完整氨基酸骨架（必须含羧基与氮）、未指定碱基或碱基不是 20 种天然氨基酸之一、所绘结构与碱基游离氨基酸完全相同（差值为 0）。
+
+**只提示、不替人下结论**（证据工作台原则）：
+
+- 两性离子（如 `[NH3+]CC(=O)[O-]`）允许换算，但给出「按两性离子绘制」警告。
+- ProForma 的 `[Formula:...]` 只记录元素组成，不保留立体化学、也不区分同分异构体。有手性中心未指定构型、或为 D-型等特定构型时会警告（D-型请改用内置别名如 `D-Ala`，或人工确认）；残基式与内置非天然别名（Aib/Abu 等）或天然残基式相同时只列候选并注明「可能是同分异构体」，不宣称同一。
+- 中间用 `-` 连接残基会被 ProForma 解析器拒绝（`-` 只用于末端修饰），UI 的自动校验与 README 示例都直接拼接（`GX[Formula:C4H7NO]`）；`[+质量]` 写法不受支持，统一输出 `[Formula:...]`。
+
+### HTTP 接口（仅本机）
+
+| 方法/路径 | 说明 |
+| --- | --- |
+| `GET /`、`GET /static/<name>` | 页面与静态资源（白名单仅 `index.html`、`ui.js`、`app.js`、`app.css`，拒绝路径穿越） |
+| `GET /api/meta` | Ketcher 版本、资源状态、20 种天然氨基酸（单字母/三字母/中文名） |
+| `POST /api/convert` | `{"struct": "...", "format": "auto|smiles|molfile", "kind": "residue|modification", "base": "S"}` → 换算结果 JSON |
+| `POST /api/check` | `{"sequence": "..."}` → 序列校验 JSON |
+
+请求体上限 2 MB，仅接受 JSON 对象，错误统一返回 `{"ok": false, "error": "..."}`。
+
+### 离线资产与构建
+
+- 前端产物在 `pepsynth/web/ketcher/`：`app.js`（约 29 MB，`ketcher-react` + `ketcher-standalone` 打包，Indigo WASM 与 Web Worker 以 base64 内嵌，单个 JS 即自足）、`app.css`（约 190 KB，CSS 内已内联字体/图标 data URI）；页面外壳 `index.html` 与交互逻辑 `ui.js` 直接维护、不经打包。运行时不访问外网、不需要 Node。
+- 构建源码在 `tools/ketcher_ui/`（React 18 外壳 + esbuild，见该目录 `README.md`）；只有升级 Ketcher 或改外壳时才需要 Node >= 24.20 重新构建。
+- 许可与第三方声明：`pepsynth/web/ketcher/THIRD_PARTY_NOTICES.md`、`LICENSE-APACHE-2.0.txt`、`LICENSE-REACT-MIT.txt`（Ketcher 3.21.0 为 Apache-2.0，React 18.3.1 为 MIT）。
+
+### 边界
+
+- Ketcher 只作小分子绘图使用（已关闭 macromolecules 编辑器）；换算在 Python 端用 RDKit 做，不依赖 Indigo 的化学推断。
+- `[Formula:...]` 是元素组成级对象：能算分子式、分子量并进入 `analyze` 的风险/策略/维度流程；不能区分同分异构体与立体构型，也不能表达保护基、盐形式或标记位点。需要结构级判断（如非天然残基的电荷/侧链反应性）仍按「未知—待验证」处理。
+- 修饰模式要求所绘结构是「碱基 + 修饰」的完整游离氨基酸；若画的是片段（如只有侧链）或保护的氨基酸，会因缺羧基/氮被拒绝或得到不正确的差值式，使用时按整分子绘制并核对差值式与 Δm。
+- 浏览器端交互（点击示例、转换、校验、错误路径）已在本地页面用 DOM/API 验证；内置自动化浏览器当前不可见，未取得页面截图，人工视觉复核（样式、Ketcher 画布渲染细节）留给打开页面的用户。
+
+## 整肽二维结构式渲染
+
+把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式，并按需生成三维构象（SDF）；自动并入 `analyze` 报告。
+
+```bash
+pip install -e ".[draw]"          # 需要 RDKit（与 draw / block 命令共用）
+python -m pepsynth depict "[Acetyl]-DEVD-[Amidated]"                          # SVG 打印到 stdout
+python -m pepsynth depict "[Acetyl]-DEVD-[Amidated]" --svg out/devd.svg --png out/devd.png
+python -m pepsynth depict "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQ" --width 1600 --svg out/long.svg
+python -m pepsynth depict "M[Oxidation]GS[Phospho]G" --json                   # 元数据 JSON（不含 SVG 正文）
+python -m pepsynth depict --file seq.txt --svg out/seq.svg                    # 从文件读序列（跳过 FASTA 标题行）
+python -m pepsynth depict "DEVD" --cyclization head-to-tail --svg out/ring.svg   # 头尾成环
+python -m pepsynth depict "CGCKEK" --disulfide 1-3 --lactam 4-5 --label Biotin@K6 --json
+python -m pepsynth depict "DEVDK" --protected fmoc-tbu --svg out/protected.svg   # Fmoc/tBu 保护前体
+python -m pepsynth depict "GA" --sdf out/ga.sdf --svg out/ga.svg             # 另外生成三维构象 SDF
+python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N --conformer-3d
+```
+
+### 结构来源：内置模板拼接
+
+- 模板库 `pepsynth/rules/depiction.yaml`（`depiction@2026-12-15.2`，版本独立于报告 `rules_version`，在 `rules` 命令与报告「渲染方式」中单列），每块以主链氨基 N 开头、羰基 C(=O) 结尾；N 端前缀接在前、C 端后缀接在后（默认游离酸 `O`），直接拼接即得酰胺键。结构变化（成环/二硫键/内酰胺/标记）通过 RDKit 分子片段连接对象（占位原子 + 残基/角色标记）装配后再成键，保护形式使用独立的保护单元模板。
+- 覆盖范围：**20** 种天然 L-残基、**19** 种 D-构型模板（Gly 无手性中心，无 D 模板）、**18** 个别名残基模板（Aib、Abu、Nva、Nle、Tle、Sar、β-Ala、Orn、Dab、Dap、Cha、Nal、Bpa、Pip、Tic、Hyp、5-Ava、Ahx）、**11** 条侧链修饰模板（`M[Oxidation]`、`M[Dioxidation]`、`C[Carbamidomethyl]`、`S/T/Y[Phospho]`、`K[Acetyl]`、`K[Methyl]`、`K[Dimethyl]`、`N[Deamidated]`、`Q[Deamidated]`）、**9** 种 N 端修饰（Acetyl、Formyl、Methyl、Carbamyl、Succinyl、Benzoyl、Myristoyl、Palmitoyl、Biotin）、**3** 种 C 端修饰（Amidated、Methyl、Ethyl）。D-构型别名（`X[D-Ala]` 等）走对应 D 模板，α-碳构型翻转。
+- 附加模板：标记/偶联物 `labels`（当前收录 `Biotin` 游离酸，连接时脱 H2O，与 N 端 `[Biotin]` 前缀同一构型）；保护形式 `protected_forms.fmoc-tbu`（N 端 Fmoc；Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc，含 20 L / 19 D / 18 别名的保护单元与各基团净增量分子式）。
+- 渲染前自校验：无结构变化时，拼接得到的分子经 RDKit 计算，分子式必须与序列解析的化学式**逐字符一致**、单同位素质量差 ≤ 0.005 Da；有结构变化/保护形式时，绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」的期望值（例如头尾成环 −H2O、每个二硫键 −H2、每个内酰胺 −H2O、每个标记/偶联物 +（游离酸 − H2O）、保护形式 + Fmoc + 各残基保护基净增量），不一致则拒绝渲染（「结构模板拼接结果与内置解析不一致」）。
+- 模板本身有测试锁定：20 个天然残基模板与 RDKit `MolFromSequence` 规范 SMILES 一致；L/D α-碳 CIP 及 Ile/Thr 侧链手性中心逐一核对；18 个别名模板与 `rules/blocks.yaml` 及残基表（式 + 质量）逐条一致；Biotin 前缀手性为 (3aS,4S,6aR)、十四酰/十六酰碳数逐项断言；57 个保护单元（20 L / 19 D / 18 别名）逐条校验「保护单元 = 游离单元 + 保护基净增量」并核对 L/D 手性，若干 Fmoc-AA(PG)-OH 已知分子式（Fmoc-Gly-OH C17H15NO4、Fmoc-Lys(Boc)-OH C26H32N2O6、Fmoc-Arg(Pbf)-OH C34H40N4O7S、Fmoc-His(Trt)-OH C40H33N3O4）断言。
+- 画布尺寸默认按二维坐标自动（每 Å 32 px、四周留白 48 px，下限 560×280，上限 8000×8000）；只给 `--width` 或 `--height` 时按坐标长宽比推算另一边；非正数或超限报「像素」错误。
+- 渲染结果缓存（按序列 + 结构选项 + 画布尺寸 + 是否三维，最多 32 条），调用方拿到的是副本，改返回值不会污染缓存。
+
+### 结构变化与选项（显式给出才绘制，不猜测）
+
+`analyze` 与 `depict` 共用同一组选项（`analyze` 侧还写进 `AnalysisContext`）：未给出位点/配对时只记「说明」并画线性前体，给出但不合法/冲突时拒绝渲染（列出位置与原因），不推断任何成环、标记或保护基位置。
+
+| 选项 | 值 | 行为 |
+| --- | --- | --- |
+| `--cyclization head-to-tail` | — | N 端 α-氨基与 C 端羧基成酰胺键（脱 H2O，−H2O）。要求 ≥2 个残基、游离 N 端与游离 C 端（非修饰、非保护形式）；与 `--label NAME@N` 冲突。SMILES 环数 +1 |
+| `--cyclization sidechain` | — | 仅当同时给出 `--lactam i-j` 时绘制；否则只记说明（提示用 `--lactam i-j` 指定位点对，二维结构式未体现该成环） |
+| `--cyclization disulfide` | — | 仅当同时给出 `--disulfide i-j` 时绘制；否则只记说明（提示用 `--disulfide i-j` 指定配对，二维结构式未体现该二硫键） |
+| `--disulfide i-j` | 1-based 位置对，可重复 | 两个未修饰 Cys（含 D-Cys）侧链 S–S 键（−H2）；非 Cys、修饰 Cys、同一配对重复、一个 Cys 参与多对均拒绝 |
+| `--lactam i-j` | 1-based 位置对，可重复，可写任意顺序 | 一侧为侧链伯胺残基（Lys、D-Lys、Orn、Dab、Dap），另一侧为侧链羧基残基（Asp、Glu、D-Asp、D-Glu），未修饰；侧链成酰胺键（−H2O）；每个侧链官能团只成键一次 |
+| `--label NAME@SITE` | 可重复；`SITE` 为 `N` 或残基位置（可带前缀，如 `K5` / `5` / `D-K1`） | 标记/偶联物的游离酸模板经羧基与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺缩合成酰胺（+（游离酸 − H2O））；N 端/侧链位点冲突、前缀不符、修饰残基、未知标记均拒绝；`--label NAME`（未写 `@SITE`）只记「未指定连接位点，未体现」 |
+| `--protected fmoc-tbu` | `none`（默认）或保护形式键 | 绘制 SPPS 保护前体（N 端 Fmoc + 侧链保护）；N 端修饰、二硫键、侧链内酰胺、位点标记、侧链修饰残基均与保护形式冲突并拒绝；允许 C 端修饰；未知保护形式拒绝 |
+| `--conformer-3d` / `depict --sdf FILE` | — | 生成单一三维构象（SDF）；`analyze --conformer-3d` 把元数据写进 JSON/Markdown 并落盘 SDF；见下「三维构象」 |
+
+组合示例：`--cyclization head-to-tail --disulfide 1-3 --lactam 4-5 --label Biotin@K6`（要求对应位点确实匹配）一次装配全部结构变化并各自做闭环校验；任一选项不合法都会整体拒绝，并一次性列出所有未解析项。
+
+### 保护形式（Fmoc/tBu 保护前体）
+
+- 仅收录 `fmoc-tbu`：N 端 Fmoc 前缀 `O=C(OCC1c2ccccc2-c2ccccc21)`；侧链保护按残基：Asp/Glu→OtBu、Ser/Thr/Tyr→tBu、Lys/Orn/Dab/Dap→Boc、Cys→Trt、Arg→Pbf、Asn/Gln/His→Trt、Trp→Boc；其余残基（Gly/Ala/Val/Leu/Ile/Met/Phe/Pro 及 Aib/Abu/Nva/Nle/Tle/Sar/β-Ala/Cha/Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx）不保护。
+- 说明里明确：仅表示保护前体结构（非最终产物）；脱保护后的产物结构用 `--protected none`；His 侧链按 Nτ-Trt 画法，未体现 Nπ-Trt 区域异构体。Pbf 按 2,2,5,7,8-五甲基色满-6-磺酰基连接（色满环 5,7,8-三甲基 + 2,2-二甲基，磺酰基在 6 位）。
+- 报告渲染方式注明结构形式为保护形式；一致性校验把「第 1 节线性前体档案 + 保护基净增量」与成图分子式/质量比对。
+
+### 三维构象（SDF）
+
+- 仅在 `depict --sdf FILE` 或 `--conformer-3d`、`analyze --conformer-3d` 时生成；由 RDKit `ETKDGv3`（固定随机种子 `0xF00D`，开启大环扭转偏好，失败时回退随机坐标再嵌入）加氢嵌入，再用 MMFF94 优化（力场不可用时回退 UFF，并如实记录方法），输出 V2000 SDF；元数据含 `status / method / seed / energy_kcal_mol / atoms / note`。
+- 明确定位：**单一低能构象**，不代表构象系综、不保证全局最小、不代表真实溶液构象；跨版本 RDKit 结果可能不同（种子固定只保证同环境可复现）。
+- 嵌入或优化失败时状态为「未生成」并写明原因（不抛异常、不影响二维渲染）；`depict --sdf` 在未生成时拒绝写文件（退出码 2），不伪造结构。
+
+### 不猜测结构：会拒绝的输入
+
+只要序列里有一处没有内置模板或无法唯一确定结构，就整体拒绝（`DepictionError`，CLI 退出码 2，不写文件），并逐项列出位置与原因：
+
+| 输入情形 | 示例 | 原因摘要 |
+| --- | --- | --- |
+| `[Formula:...]` 残基 / 修饰（无论 `X[...]` 还是天然残基） | `GX[Formula:C4H7NO]`、`S[Formula:HO3P]G` | 仅有元素组成，不含连接方式与立体化学，不猜结构 |
+| 未内置的侧链修饰 / 多个侧链修饰 | `M[Trioxidation]G`、`M[Oxidation][Methyl]G` | 未内置侧链修饰 / 多个修饰 |
+| 别名或非天然残基再叠修饰 | `X[Aib][Oxidation]G` | 别名模板带额外修饰 |
+| 未内置或多个 N/C 端修饰 | `[Dimethyl]-G`、`[Trimethyl]-G`、`[trifluoro]-G`、`[Acetyl][Methyl]-G` | 未内置 N 端修饰 / N 端有多个修饰 |
+| 多个未解析位置 | `GX[Formula:C4H7NO]M[Trioxidation]` | 一次性列出位置 2、3 |
+| 结构选项不合法/冲突 | `--disulfide 1-2`（位置 2 非 Cys）、`[Acetyl]-GA --cyclization head-to-tail`、`KE --lactam 1-2 --protected fmoc-tbu`、`--label FITC@N`、`--protected boc` | 逐项给出冲突/未内置原因；未写 `@SITE` 的 `--label` 只记说明不拒绝 |
+
+RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正常生成，不伪造图。
+
+### 只提示、不替人下结论
+
+- 模板里未指定构型的手性中心会在报告中列出警告：`位置 N <标签>：<残基/侧链/端基模板>含 k 个未指定手性中心，图中未指定构型，不代表特定立体异构体`。例如 `Abu`、`Nva`、`Nle`、`Tle`、`Orn`、`Dab`、`Dap`、`Cha`、`Nal`、`Bpa`、`Pip`、`Tic`、`Hyp`（2 个）以及 `M[Oxidation]`（亚砜硫 1 个，另注明 R/S 混合物）；`Aib`、`Sar`、`β-Ala`、`5-Ava`、`Ahx` 无手性中心，不告警。保护形式下这些别名残基仍逐位置告警。
+- `N[Deamidated]` 注明按 α-肽键连接的 L-Asp 绘制、未体现 isoAsp 等异构产物；`Q[Deamidated]` 注明按 L-Glu 绘制、未体现 γ-谷氨酰等异构产物；`[Biotin]` 标注与 `Biotin@SITE` 注明按 (+)-生物素 (3aS,4S,6aR) 绘制、经生物素羧基形成酰胺键。
+- 每个结构变化都在「说明」里写明位置与键型（例如「二硫键：第 1 位 C — 第 3 位 C（S–S 键，脱去 2 H）」）；报告「渲染方式」写明结构形式（`线性前体` 时仍写「仅线性前体结构」）。
+
+### 报告与落盘
+
+- `analyze` 自动生成二维结构式：Markdown 第 1 节末尾为 `### 1.1 二维结构式（<结构形式>）`（线性前体 / 头尾成环 / 线性前体 + 二硫键 + 侧链内酰胺 + 标记/偶联物 / Fmoc/tBu 保护形式 等：图、渲染方式、一致性校验、规范 SMILES、说明、警告；有结构变化时一致性校验注明「第 1 节线性前体档案 + 结构变化（…）」，并声明第 1 节序列档案为输入线性序列的组成）；无法渲染时写「二维结构式：未渲染」+ 位置/原因清单，不生成图。`--conformer-3d` 时追加「三维构象：已生成（方法、原子数、能量、种子）」、SDF 链接与「单一低能构象」注。
+- 落盘时写 `reports/<slug>/assets/structure.svg`（及可选 `assets/structure_3d.sdf`），Markdown 用相对路径引用；JSON 顶层 `structure` 块字段：`status / proforma / length / hill_formula / mono_mass / avg_mass / smiles / template_version / source / reason / unresolved / warnings / notes / form / formula_delta / conformer / file / sdf_file`，不含 SVG 与 SDF 正文。`--stdout` 模式不写文件，Markdown 注明「已生成但未落盘」。
+- `depict --json` 输出同样的元数据（`form / formula_delta / conformer / width / height / svg_file / png_file / sdf_file`，不含 SVG/SDF 正文）；`depict --sdf` 未同时给 `--svg/--png/--json` 时打印文本摘要（含 SDF 路径与三维构象状态）。
+- 模板核对顺带修复了 `rules/blocks.yaml` 中 Cha 的 SMILES（原写法实为环己基甘氨酸，比 Cha 少一个 CH₂，与残基表 C9H15NO 不符），blocks 规则版本升至 `2026-12-15.1`，并新增回归测试锁定别名游离酸质量与残基表一致。
+
+### 边界
+
+- 结构变化只在**显式给出**且模板支持时才绘制：头尾成环；两个未修饰 Cys（含 D-Cys）的二硫键；Lys/Orn/Dab/Dap 与 Asp/Glu（含 D 型）之间的侧链内酰胺；`Biotin` 标记经酰胺键连到 N 端或侧链伯胺；`Fmoc/tBu` 保护前体。其它环化方式（如订书肽/烃基桥、二芳基醚、其它侧链-主链内酰胺）、其它标记/偶联物（FITC、DOTA、PEG 等）、其它保护基组合（Boc/苄基策略、Pmc 等）、树脂与盐形式均**不绘制**（拒绝或只记说明），不猜测结构。
+- 三维构象仅作展示（单一 ETKDGv3 + MMFF94/UFF 低能构象），不代表构象系综或真实溶液构象；不做构象搜索/聚类/自由能计算；保护形式的三维构象同样按规则生成但力场参数不保证对非标准保护基最优（能量字段仅记录所选力场计算值）。
+- `[Formula:...]` 序列仍不能整肽绘制（元素组成不足以还原结构）；`depiction.yaml` 未收录的修饰一律拒绝而非近似绘制。结构与新选项不参与分子量/电荷等第 1–4 节计算。
+- 布局为 RDKit CoordGen 自动结果，长肽（45 残基级）与多环结构可读但不会自动折成蛇形/多行排布，也未提供手工调整。
+
 ## 性质预测接入（P1）
 
-`analyze --predictions preds.json` 合入外部模型输出（如 PeptiVerse，Nat Commun 2026，ESM-2/ChemBERTa + 轻量预测器）。最小契约：
+`analyze --predictions preds.json` 合入外部模型输出（如 PeptiVerse，Nat Commun 2026，DOI `10.1038/s41467-026-74167-w`，ESM-2/ChemBERTa + 轻量预测器；预印本 DOI `10.64898/2025.12.31.697180` 保留在模型原始输出 `preprint_doi` 字段）。最小契约：
 
 ```json
 {
@@ -246,6 +422,24 @@ export PEPSYNTH_AIZYNTH_CONFIG=...</path/to>/config.yml
 - 首次运行自动从 HuggingFace 下载 ESM-2 650M 与 ChemBERTa-77M；直连不可达时可用 `HF_ENDPOINT=https://hf-mirror.com`，模型缓存默认在用户目录，可用 `HF_HOME` 指向空间充足的分区（如 `D:/hf_cache`）。大文件下载中断时 huggingface_hub 保留 `.incomplete` 并支持续传；网络不稳也可用 `curl -C -` 按 Range 续传后补全缓存。下载完成后可设 `HF_HUB_OFFLINE=1` 离线运行。
 
 
+### DBAASP 溶血/细胞毒性实验记录（本地表，默认启用）
+
+`data/external/dbaasp/dbaasp_hemolytic_cytotoxic.csv`（DBAASP 官方导出 `peptides-hemolytic-and-cytotoxic-activities.csv`，2026-12 快照：23,692 行 / 14,221 个 Peptide ID）接入性质模块，报告中单列「溶血性（DBAASP 实验记录）」（`hemolysis_dbaasp`），与 `--predictions` / `--peptiverse` 的 `hemolysis` 模型条目并存、互不覆盖。
+
+- 匹配规则：只按未修饰的标准 20 种 L-氨基酸序列**大小写敏感精确匹配** DBAASP `Peptide Sequence` 列；DBAASP 表中含 D-构型小写字母、括号、数字、X 的序列（快照中 6,212 行）不进入索引，也不做模糊匹配；有 `dbaasp_peptides.csv` 时跳过非 Monomer 或序列不一致的条目（快照中 1 行：Multimer「K」）。快照中 17,479 行 / 9,162 条序列进入索引。输入带修饰/非天然残基/端基修饰时状态为「不适用」，不套用裸序列记录。
+- 命中（状态「外部数据库」，来源类型 `database`）：只转录原始实验条目——记录条数（红细胞 / 其他细胞分开计数）、Peptide ID、最多 3 条示例（红细胞优先 `50% Hemolysis` 与 `Not active` 条目）及条目名称与 N/C 端修饰（取自 `dbaasp_peptides.csv`，如 `C端酰胺化 AMD`）。**不推算 HC50、不把不同细胞/单位/条件的记录归一化、不给「溶血/不溶血」结论**；完整记录按 Peptide ID 查 DBAASP 原表或本地 CSV。
+- 未命中（状态「无记录」）：`未知—待验证（DBAASP 溶血表无该序列记录）`，进入「未接入/待补数据」缺口，不推断为阴性。
+- 表文件缺失或不可读（状态「未接入」）：`未知—待验证`，不生成替代数值。
+- 边界：DBAASP 序列列不编码环化/二硫键，命中条目的端基与名称取自 `dbaasp_peptides.csv`；输入指定环化（`--cyclization`）时命中条目未必为同一分子，报告中显式标注；仅 DBAASP 单源，未与 Hemolytik 交叉验证（Hemolytik 官方站点 2026-12-15 已不可达，已记为不可用数据源，本地仅有部分快照，见 `data/external/MANIFEST.json`）。
+
+配置（环境变量）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `PEPSYNTH_DBAASP_HEMOLYTIC_CSV` | 覆盖溶血/细胞毒性表路径（默认 `data/external/dbaasp/dbaasp_hemolytic_cytotoxic.csv`） |
+| `PEPSYNTH_DBAASP_PEPTIDES_CSV` | 覆盖条目元数据表路径（默认同目录 `dbaasp_peptides.csv`；缺失时只显示 Peptide ID） |
+
+
 ## 为什么不直接用 peptacular 的性质计算
 
 实测 `peptacular.property.prop.calc_property(..., missing_aa_handling="error")` 遇到非天然残基 `X` **不会报错**，而是用标度均值静默填充。这会让含非天然残基的序列得到一个看起来正常、实则被猜测的数值，违反「不得猜测」原则。因此 `physchem.py` 只取 peptacular 的标度字典，运算自己做；`X` 的处理见上文「非天然残基与环化」一节（D-构型代入、其余排除并标注）。`tests/test_physchem.py` 里有一条用例锁定 peptacular 的这个依赖行为——若它修复了，用例会失败，提醒重新评估。
@@ -258,10 +452,12 @@ python -m pytest -q
 
 ## 已知边界
 
-- 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；默认 `reviewed: false`，报告显示「草稿—待人工复核」，需人工逐张复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
+- 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；未复核图报告显示「草稿—待人工复核」，复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期（当前 7 张已于 2026-12-13 复核；改图须重置标记重新复核。逐张复核项、文献核对表与签署表见 `pepsynth/rules/diagrams/review_checklist.md`）；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
 - 砌块规划的保护基映射与评分为启发式；逆合成路线需外部 AiZynthFinder 环境（Python <3.13 + Zenodo 权重），未接入时显式标注；商业可及性始终留给人工。
-- 性质预测中，毒性/膜通透性等模型依赖项在未接入外部模型时一律「未知—待验证」；本地启发式阈值自定，相关性未验证。
+- 交互结构绘图（Ketcher）只会输出元素组成级 `[Formula:...]`：不保留立体化学与同分异构体信息（有歧义时只警告、列候选），不接受净电荷非零/多组分/同位素/自由基/通配原子结构；`[+质量]` 写法不受 ProForma 解析器支持。绘图前端产物约 30 MB 随仓库分发，页面交互的视觉细节未经截图复核。
+- 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 18 别名 / 11 侧链修饰 / 9 N 端 / 3 C 端 / 1 标记 Biotin / 1 保护形式 fmoc-tbu），未收录的修饰、标记或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化/标记/保护基、树脂与盐形式；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象（仅作展示，非系综）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。
+- 性质预测中，毒性/膜通透性等模型依赖项在未接入外部模型时一律「未知—待验证」；本地启发式阈值自定，相关性未验证。DBAASP 溶血/细胞毒性记录为实验条目转录（单源、未归一化、不推算 HC50、不判定溶血高低），未命中或表缺失同样标「未知—待验证」。
 - 净电荷用标准 pKa，未计非天然残基侧链与词表外的修饰——这些都会进 `净电荷未计入项`。
-- 环化上下文不参与任何计算，成环后的分子量、电荷、二硫键配对一律留给人。
+- 环化/二硫键/内酰胺/标记/保护形式选项不参与任何计算（第 1 节线性前体档案、第 2–4 节仍按输入线性序列计算），只在二维结构式（及可选 SDF）中按显式选项绘制变化；成环后的分子量、电荷与二硫键配对一律留给人。
 - 投料量估算只在同时提供目标产量、树脂载量、过量倍数时才计算，否则拒绝估算。
 - 难度分级的权重来自厂商公开页面，分档阈值是本工具自定的，报告中如实标注。

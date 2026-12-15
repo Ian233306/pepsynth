@@ -1,4 +1,4 @@
-version: "2026-12-12.1"
+version: "2026-12-13.1"
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -26,7 +26,9 @@ mechanisms:
     diagram:
       file: diagrams/aspartimide.svg
       caption: "天冬氨酸酰亚胺：侧链羧基进攻主链酰胺羰基并成环"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺，阻断环化
@@ -56,7 +58,9 @@ mechanisms:
     diagram:
       file: diagrams/diketopiperazine.svg
       caption: "二酮哌嗪（DKP）：N 端氨基进攻 C 端酯羰基成环"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 选用对 DKP 稳定的 linker（如 2-CTC、Sieber）
@@ -84,7 +88,9 @@ mechanisms:
     diagram:
       file: diagrams/pyroglutamate.svg
       caption: "焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 避免长时间酸性暴露与加热
@@ -111,7 +117,9 @@ mechanisms:
     diagram:
       file: diagrams/racemization.svg
       caption: "消旋：碱夺取 α-H，经平面烯醇式中间体再质子化"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt、DEPBT）
@@ -142,7 +150,9 @@ mechanisms:
     diagram:
       file: diagrams/oxidation.svg
       caption: "氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方
@@ -170,7 +180,9 @@ mechanisms:
     diagram:
       file: diagrams/arg_sulfonyl_transfer.svg
       caption: "Arg 磺酰基（Pbf）向 Trp 吲哚氮转移"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 控制去保护与偶联条件
@@ -197,7 +209,9 @@ mechanisms:
     diagram:
       file: diagrams/acyl_migration.svg
       caption: "N→O / O→N 酰基迁移（Ser/Thr 侧链羟基）"
-      reviewed: false
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-13"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 控制活化试剂用量与反应时间

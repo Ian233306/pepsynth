@@ -220,6 +220,20 @@ class ReportStore:
             mapping[mech.key] = f"assets/{dest.name}"
         return mapping
 
+    def _write_structure_asset(self, report: Report, target_dir: Path) -> dict[str, str]:
+        st = report.structure
+        if st.status != "已渲染" or not st.svg:
+            return {}
+        dest = target_dir / "assets" / "structure.svg"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(st.svg, encoding="utf-8")
+        assets = {"structure": "assets/structure.svg"}
+        if st.conformer and st.conformer.get("status") == "已生成" and st.sdf:
+            sdf_dest = target_dir / "assets" / "structure_3d.sdf"
+            sdf_dest.write_text(st.sdf, encoding="utf-8")
+            assets["structure_sdf"] = "assets/structure_3d.sdf"
+        return assets
+
     def save(self, report: Report) -> tuple[Path, Path]:
         target_dir = self.reports_dir / report.slug
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -227,6 +241,7 @@ class ReportStore:
         json_path = target_dir / f"{stem}.json"
         md_path = target_dir / f"{stem}.md"
         assets = self._copy_diagram_assets(report, target_dir)
+        assets.update(self._write_structure_asset(report, target_dir))
 
         json_path.write_text(
             json.dumps(render_json(report, assets), ensure_ascii=False, indent=2) + "\n",

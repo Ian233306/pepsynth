@@ -1,0 +1,19 @@
+{
+  "name": "pepsynth-ketcher-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "pepsynth Ketcher draw UI bundle build (not published)",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "events": "^3.3.0",
+    "ketcher-react": "3.21.0",
+    "ketcher-standalone": "3.21.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

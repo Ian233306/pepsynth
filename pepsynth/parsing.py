@@ -204,7 +204,7 @@ def parse_sequence(raw: str) -> ParsedSequence:
     except UnknownModificationError as exc:
         raise ParseError(
             "修饰无法识别：" + str(exc).splitlines()[0],
-            hint="可用受控词表名称（如 Oxidation）、UNIMOD/MOD 登录号、化学式 [Formula:...] 或质量差 [+15.9949]",
+            hint="可用受控词表名称（如 Oxidation）、UNIMOD/MOD 登录号、化学式 [Formula:...]（可用 python -m pepsynth draw 由结构换算）",
         ) from exc
     except PeptacularError as exc:
         msg = str(exc).splitlines()[0]
@@ -257,7 +257,7 @@ def parse_sequence(raw: str) -> ParsedSequence:
     except UnknownModificationError as exc:
         raise ParseError(
             "修饰无法识别：" + str(exc).splitlines()[0],
-            hint="可用受控词表名称（如 Oxidation）、UNIMOD/MOD 登录号、化学式 [Formula:...] 或质量差 [+15.9949]",
+            hint="可用受控词表名称（如 Oxidation）、UNIMOD/MOD 登录号、化学式 [Formula:...]（可用 python -m pepsynth draw 由结构换算）",
         ) from exc
     except PeptacularError as exc:
         raise ParseError("质量无法计算：" + str(exc).splitlines()[0]) from exc

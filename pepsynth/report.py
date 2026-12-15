@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from .models import Level, Report
+from .models import Level, Report, StructureDepiction
 
 
 def _yaml_str(value: str) -> str:
@@ -68,6 +68,79 @@ def _diagram_lines(m, asset_path: str | None) -> list[str]:
     return lines
 
 
+def _structure_lines(
+    st: StructureDepiction, asset_path: str | None, sdf_asset_path: str | None = None
+) -> list[str]:
+    form = st.form or "线性前体"
+    caption = f"二维结构式（{form}）"
+    out = [f"### 1.1 {caption}", ""]
+    if st.status == "已渲染":
+        if asset_path:
+            out.append(f"![{caption}]({asset_path})")
+        else:
+            out.append(
+                "- 二维结构式：已生成但未落盘（--stdout 模式不写文件）；"
+                '可用 `python -m pepsynth depict "<序列>" --svg FILE` 导出。'
+            )
+        out.append("")
+        how = (
+            f"内置残基/修饰结构模板 `{st.source}@{st.template_version}` 拼接 + RDKit 布局绘制"
+        )
+        if st.form and st.form != "线性前体":
+            how += f"；结构形式：{form}"
+        else:
+            how += "；仅线性前体结构"
+        out.append(f"- 渲染方式：{how}")
+        if st.formula_delta:
+            out.append(
+                f"- 一致性校验：SMILES 分子式 {st.hill_formula}、单同位素质量 {st.mono_mass:.4f} Da，"
+                f"与「第 1 节线性前体档案 + 结构变化（{st.formula_delta}）」的期望值一致（容差 0.005 Da）；"
+                "第 1 节序列档案为输入线性序列的组成，不含结构变化/保护基"
+            )
+        else:
+            out.append(
+                f"- 一致性校验：SMILES 分子式 {st.hill_formula}、单同位素质量 {st.mono_mass:.4f} Da，"
+                "与第 1 节序列档案一致（容差 0.005 Da）"
+            )
+        out.append(f"- 规范 SMILES：`{st.smiles}`")
+        if st.notes:
+            out.append("- 说明：")
+            out.extend(_bullets(st.notes, "  "))
+        if st.warnings:
+            out.append("- 警告：")
+            out.extend(_bullets(st.warnings, "  "))
+        if st.conformer:
+            if st.conformer.get("status") == "已生成":
+                energy = st.conformer.get("energy_kcal_mol")
+                e_txt = f"，能量 {energy:.2f} kcal/mol" if isinstance(energy, (int, float)) else ""
+                out.append(
+                    f"- 三维构象：已生成（{st.conformer.get('method', '')}，"
+                    f"{st.conformer.get('atoms', 0)} 原子{e_txt}，随机种子 {st.conformer.get('seed', '')}）"
+                )
+                if sdf_asset_path:
+                    out.append(f"  - SDF 文件：[{sdf_asset_path}]({sdf_asset_path})")
+                else:
+                    out.append(
+                        "- SDF：已生成但未落盘（--stdout 模式不写文件）；"
+                        '可用 `python -m pepsynth depict "<序列>" --sdf FILE` 导出。'
+                    )
+                out.append(
+                    f"  - 注：{st.conformer.get('note') or '单一低能构象，不代表构象系综或真实溶液构象。'}"
+                )
+            else:
+                out.append(f"- 三维构象：未生成。{st.conformer.get('note', '')}")
+    else:
+        out.append(f"- 二维结构式：未渲染。{st.reason}")
+        if st.unresolved:
+            out.append("- 未能绘制的位置/原因：")
+            for item in st.unresolved:
+                pos = f"位置 {item['pos']} " if item.get("pos") else ""
+                label = f"`{item['label']}`：" if item.get("label") else ""
+                out.append(f"  - {pos}{label}{item['reason']}")
+    out.append("")
+    return out
+
+
 def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str:
     profile = report.profile
     out: list[str] = [render_frontmatter(report), ""]
@@ -122,6 +195,14 @@ def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str
         out.append("")
         out.extend(_bullets(profile.notes))
         out.append("")
+    assets = assets or {}
+    out.extend(
+        _structure_lines(
+            report.structure,
+            assets.get("structure"),
+            assets.get("structure_sdf"),
+        )
+    )
 
     # 2 风险
     out.append(f"## 2. 序列风险清单（{len(report.risks)} 项）")
@@ -309,4 +390,19 @@ def render_json(report: Report, assets: dict[str, str] | None = None) -> dict:
             }
         else:
             mech["diagram"] = None
+    structure = data.get("structure")
+    if isinstance(structure, dict):
+        svg = structure.pop("svg", "")
+        sdf = structure.pop("sdf", "")
+        structure["file"] = (
+            assets.get("structure") if structure.get("status") == "已渲染" and svg else None
+        )
+        conformer = structure.get("conformer")
+        sdf_ok = (
+            structure.get("status") == "已渲染"
+            and bool(sdf)
+            and isinstance(conformer, dict)
+            and conformer.get("status") == "已生成"
+        )
+        structure["sdf_file"] = assets.get("structure_sdf") if sdf_ok else None
     return data

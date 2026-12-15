@@ -15,6 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 blocks = ["rdkit>=2024.9"]
+draw = ["rdkit>=2024.9"]
 
 [project.scripts]
 pepsynth = "pepsynth.cli:main"
@@ -23,6 +24,7 @@ pepsynth = "pepsynth.cli:main"
 packages = ["pepsynth", "pepsynth.rules"]
 
 [tool.setuptools.package-data]
+"pepsynth" = ["web/ketcher/*"]
 "pepsynth.rules" = ["*.yaml"]
 
 [tool.pytest.ini_options]

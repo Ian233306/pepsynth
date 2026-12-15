@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from . import __version__
+from .depict import describe_structure, options_from_context
 from .dimensions import build_dimensions
 from .models import AnalysisContext, ManualEntry, MechanismRef, Report
 from .parsing import parse_sequence
@@ -102,6 +103,7 @@ def analyze(
     slug: str = "",
     predictions: dict | None = None,
     predictions_status: str = "",
+    conformer_3d: bool = False,
 ) -> Report:
     parsed = parse_sequence(sequence)
     profile = build_profile(parsed, ph=ctx.ph, cyclization=ctx.cyclization)
@@ -109,7 +111,14 @@ def analyze(
     strategies = select(profile, ctx)
     dims = build_dimensions(profile, ctx, risks, strategies)
     mech_refs = resolve_mechanisms(risks)
-    props = build_property_section(profile, risks, predictions, predictions_status)
+    props = build_property_section(
+        profile, risks, predictions, predictions_status, cyclization=ctx.cyclization
+    )
+    structure = describe_structure(
+        parsed,
+        options=options_from_context(ctx),
+        conformer_3d=conformer_3d,
+    )
     applied = apply_manual(risks, dims, mech_refs, profile, manual or [])
 
     return Report(
@@ -127,4 +136,5 @@ def analyze(
         mechanisms=mech_refs,
         manual_entries=applied,
         properties=props,
+        structure=structure,
     )

@@ -10,7 +10,19 @@ from pathlib import Path
 
 from . import __version__
 from .blocks import BlockError, analyze_block, render_block_markdown, resolve_smiles, slugify_block
+from .depict import (
+    DepictionError,
+    DepictOptions,
+    build_conformer,
+    build_peptide,
+    canvas_size,
+    depiction_template_version,
+    render_depiction_text,
+    render_structure_png,
+    render_structure_svg,
+)
 from .evidence import EVIDENCE_LABELS
+from .ketcher import KetcherError, check_sequence, convert_structure, render_check_text, render_conversion_text
 from .models import AnalysisContext, to_jsonable
 from .parsing import ParseError, parse_sequence
 from .physchem import build_profile
@@ -66,6 +78,9 @@ def _build_context(args: argparse.Namespace) -> AnalysisContext:
         ph=args.ph,
         cyclization=args.cyclization,
         labels=list(args.label or []),
+        disulfides=list(args.disulfide or []),
+        lactams=list(args.lactam or []),
+        protected=args.protected,
         target_mass_mg=args.target_mass_mg,
         resin_loading_mmol_g=args.resin_loading,
         excess_equiv=args.excess,
@@ -86,6 +101,7 @@ def _cmd_rules(args: argparse.Namespace) -> int:
     print(f"策略模板：{len(strategy_templates())} 条（另含 {len(fallback_strategies())} 条兜底）")
     print(f"工业维度：{len(dimensions())} 维")
     print(f"砌块官能团：{len(load('blocks').get('functional_groups', []))} 类")
+    print(f"整肽结构模板：depiction@{depiction_template_version()}")
     print()
     print("证据类型：")
     for key, label in EVIDENCE_LABELS.items():
@@ -163,6 +179,7 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         slug=slug,
         predictions=predictions,
         predictions_status=predictions_status,
+        conformer_3d=args.conformer_3d,
     )
 
     if args.stdout:
@@ -175,6 +192,11 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
     print(f"长度：{report.profile.length}　分子量：{report.profile.mw_monoisotopic:.4f} Da")
     print(f"风险项：{counts['risk_count']}　策略：{counts['strategy_count']}　维度：{counts['dimension_count']}")
     print(f"未知维度：{counts['unknown_count']}　待验证项：{counts['to_verify_count']}")
+    if report.structure.status == "已渲染":
+        extra = ""
+        if report.structure.conformer:
+            extra = f"；三维构象：{report.structure.conformer.get('status', '')}"
+        print(f"结构式：已渲染（{report.structure.form}）{extra}")
     print(f"报告版本：v{report.report_version}（slug: {slug}）")
     print(f"Markdown：{md_path}")
     print(f"JSON    ：{json_path}")
@@ -205,6 +227,106 @@ def _cmd_block(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_draw(args: argparse.Namespace) -> int:
+    if args.convert is not None:
+        raw = args.convert
+        if raw == "-":
+            raw = sys.stdin.read()
+        else:
+            candidate = Path(raw)
+            if candidate.suffix.lower() in (".mol", ".sdf", ".molfile") and candidate.is_file():
+                raw = candidate.read_text(encoding="utf-8")
+        result = convert_structure(raw, kind=args.kind, base=args.base, fmt=args.format)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(render_conversion_text(result))
+        return 0
+    if args.check is not None:
+        result = check_sequence(args.check)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(render_check_text(result))
+        return 0
+    from .ketcher_server import serve
+
+    return serve(host=args.host, port=args.port, open_browser=not args.no_browser)
+
+
+def _depict_options_from_args(args: argparse.Namespace) -> DepictOptions:
+    return DepictOptions(
+        cyclization=args.cyclization,
+        disulfides=tuple(args.disulfide or ()),
+        lactams=tuple(args.lactam or ()),
+        labels=tuple(args.label or ()),
+        protected=args.protected,
+    )
+
+
+def _cmd_depict(args: argparse.Namespace) -> int:
+    sequence = _read_sequence(args)
+    options = _depict_options_from_args(args)
+    info, mol = build_peptide(sequence, options=options)
+    width, height = canvas_size(mol, args.width or None, args.height or None)
+    want_stdout_svg = not (args.svg or args.png or args.json or args.sdf)
+    svg = ""
+    png = b""
+    if args.svg or want_stdout_svg:
+        svg = render_structure_svg(mol, width, height)
+    if args.png:
+        png = render_structure_png(mol, width, height)
+    info = dict(info)
+    if args.conformer_3d or args.sdf:
+        cmeta, sdf = build_conformer(mol, name=info["proforma"])
+        info["conformer"] = cmeta
+        info["sdf"] = sdf
+    svg_path = png_path = sdf_path = ""
+    if args.svg:
+        path = Path(args.svg)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(svg, encoding="utf-8")
+        svg_path = str(path)
+    if args.png:
+        path = Path(args.png)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png)
+        png_path = str(path)
+    if args.sdf:
+        conformer = info.get("conformer") or {}
+        if conformer.get("status") != "已生成":
+            raise DepictionError(
+                f"三维构象未生成，无法写入 SDF：{conformer.get('note', '未知原因')}"
+            )
+        path = Path(args.sdf)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(info["sdf"], encoding="utf-8")
+        sdf_path = str(path)
+    if want_stdout_svg:
+        print(svg, end="" if svg.endswith("\n") else "\n")
+        return 0
+    if args.json:
+        payload = dict(info)
+        payload.pop("sdf", None)
+        payload.update(
+            {
+                "width": width,
+                "height": height,
+                "svg_file": svg_path,
+                "png_file": png_path,
+                "sdf_file": sdf_path,
+            }
+        )
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    print(
+        render_depiction_text(
+            info, width=width, height=height, svg_path=svg_path, png_path=png_path, sdf_path=sdf_path
+        )
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pepsynth",
@@ -226,7 +348,15 @@ def build_parser() -> argparse.ArgumentParser:
                            choices=["none", "head-to-tail", "sidechain", "disulfide"],
                            help="环化方式（默认 none）")
     p_analyze.add_argument("--label", action="append", default=[],
-                           help="标记/偶联物，可重复，如 --label Biotin")
+                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制酰胺连接结构")
+    p_analyze.add_argument("--disulfide", action="append", default=[], metavar="I-J",
+                           help="二硫键配对（两个 Cys 的 1-based 位置，如 --disulfide 1-3），可重复")
+    p_analyze.add_argument("--lactam", action="append", default=[], metavar="I-J",
+                           help="侧链内酰胺配对（胺基残基-羧基残基位置，如 --lactam 1-5），可重复")
+    p_analyze.add_argument("--protected", default="none",
+                           help="保护形式（默认 none；如 fmoc-tbu 绘制 SPPS 保护前体结构）")
+    p_analyze.add_argument("--conformer-3d", action="store_true",
+                           help="额外生成三维构象 SDF（ETKDGv3 + MMFF94，单一低能构象，不代表构象系综）")
     p_analyze.add_argument("--target-mass-mg", type=float, default=None, help="目标产量 mg")
     p_analyze.add_argument("--resin-loading", type=float, default=None, help="树脂载量 mmol/g")
     p_analyze.add_argument("--excess", type=float, default=None, help="每步氨基酸过量倍数")
@@ -271,6 +401,47 @@ def build_parser() -> argparse.ArgumentParser:
     p_block.add_argument("--stdout", action="store_true", help="只打印 Markdown，不落盘")
     p_block.set_defaults(func=_cmd_block)
 
+    p_draw = sub.add_parser("draw", help="交互结构绘图（Ketcher）：绘制修饰/非天然残基 → ProForma 片段")
+    p_draw.add_argument("--convert", default=None, metavar="STRUCT",
+                        help="非交互换算：SMILES、molfile 文件路径，或 -（stdin）→ ProForma 片段")
+    p_draw.add_argument("--kind", default="residue", choices=["residue", "modification"],
+                        help="residue=非天然残基（X[Formula:…]）；modification=修饰残基（AA[Formula:…]）")
+    p_draw.add_argument("--base", default="", help="修饰残基的碱基（20 种天然氨基酸单字母，如 S）")
+    p_draw.add_argument("--format", default="auto", choices=["auto", "smiles", "molfile"],
+                        help="--convert 输入格式（默认 auto 自动识别）")
+    p_draw.add_argument("--check", default=None, metavar="SEQUENCE",
+                        help="非交互校验：用内置 ProForma 解析器校验序列并输出理化量")
+    p_draw.add_argument("--json", action="store_true", help="--convert / --check 以 JSON 输出")
+    p_draw.add_argument("--host", default="127.0.0.1", help="绘图服务监听地址（默认仅本机 127.0.0.1）")
+    p_draw.add_argument("--port", type=int, default=8765, help="绘图服务端口（默认 8765）")
+    p_draw.add_argument("--no-browser", action="store_true", help="启动绘图服务后不自动打开浏览器")
+    p_draw.set_defaults(func=_cmd_draw)
+
+    p_depict = sub.add_parser("depict", help="整肽二维结构式渲染：ProForma 序列 → SVG / PNG（RDKit），可选 SDF 三维构象")
+    p_depict.add_argument("sequence", nargs="?", default="", help="ProForma 2.1 序列，如 [Acetyl]-DEVD-[Amidated]")
+    p_depict.add_argument("--file", help="从文件读取序列（自动跳过 FASTA 标题行）")
+    p_depict.add_argument("--svg", default="", metavar="FILE",
+                          help="SVG 输出路径（未指定任何输出时 SVG 打印到 stdout）")
+    p_depict.add_argument("--png", default="", metavar="FILE", help="PNG 输出路径（RDKit Cairo 绘制）")
+    p_depict.add_argument("--sdf", default="", metavar="FILE", help="三维构象 SDF 输出路径（ETKDGv3 + MMFF94）")
+    p_depict.add_argument("--cyclization", default="none",
+                          choices=["none", "head-to-tail", "sidechain", "disulfide"],
+                          help="环化方式（默认 none；sidechain / disulfide 需配合 --lactam / --disulfide 指定配对）")
+    p_depict.add_argument("--disulfide", action="append", default=[], metavar="I-J",
+                          help="二硫键配对（两个 Cys 的位置，如 1-3），可重复")
+    p_depict.add_argument("--lactam", action="append", default=[], metavar="I-J",
+                          help="侧链内酰胺配对（胺基残基-羧基残基位置，如 1-5），可重复")
+    p_depict.add_argument("--label", action="append", default=[], metavar="NAME[@SITE]",
+                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构")
+    p_depict.add_argument("--protected", default="none",
+                          help="保护形式（默认 none；如 fmoc-tbu 绘制 SPPS 保护前体结构）")
+    p_depict.add_argument("--conformer-3d", action="store_true",
+                          help="同时生成三维构象元数据（配合 --sdf 写文件；单一低能构象，不代表构象系综）")
+    p_depict.add_argument("--width", type=int, default=0, help="画布宽度 px（默认按二维坐标自动）")
+    p_depict.add_argument("--height", type=int, default=0, help="画布高度 px（默认按二维坐标自动）")
+    p_depict.add_argument("--json", action="store_true", help="输出渲染元数据 JSON（不含 SVG / SDF 正文）")
+    p_depict.set_defaults(func=_cmd_depict)
+
     return parser
 
 
@@ -280,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ParseError, BlockError) as exc:
+    except (ParseError, BlockError, KetcherError, DepictionError) as exc:
         if isinstance(exc, ParseError):
             print(exc.render(), file=sys.stderr)
         else:

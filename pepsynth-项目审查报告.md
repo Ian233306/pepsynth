@@ -196,3 +196,64 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 2. **P-1 第 1/2/3 条需求决策**（电子流箭头、Ketcher 绘图与内部数据接入、环境变量以外的需求层问题）仍待用户定夺，本轮未涉及。
 3. **环境变量作用域**：注册表已持久化，但复核进程自身未继承（进程级为空）；这是 Windows 环境变量的正常行为——请在新开终端验证 `python -m pepsynth block Aib`，不应再出现"未接入"。
 4. **Pillow 缺失**：rdkit 2026.09.3 声明依赖 Pillow，当前未安装；测试未触及，但若后续启用砌块结构图渲染功能需补装。
+
+---
+
+## 10. 第二轮全面审查（2026-12-13）
+
+> 审查对象：`D:\ai项目\多肽合成`，自 12-11 初审后新增的 4 个提交（`1fbc616` → `d843c5b`）。
+> 审查基准不变：需求定义 v2（多肽优先）+ 需求汇总表 + 本报告第 1–9 节。
+> 审查方式：全量源码审阅（新增 2 模块 + 2 测试文件 + 7 张 SVG）+ 全量 pytest 实测 + CLI 端到端验证 + 产物/版本核对。
+
+### 10.1 结论（结论先行）
+
+**本轮新增的三项功能均正确回应了初审遗留的 P-1 决策项，代码质量维持既有水准，全量测试 256 项全绿；需求层的主要矛盾（电子流箭头）已获妥善折中。剩余问题降级为工程提示（报告版本再次脱节、环境变量作用域、文献 DOI 表述待核实），无阻断性缺陷。**
+
+评级更新：**功能完整度 A ／ 工程健壮性 B+ ／ 可交付状态 B+**（较初审 C+ 提升，主因 git 已整洁、测试实测通过、P-1 决策项落地）。
+
+### 10.2 新增功能与需求决策闭环
+
+| 初审遗留项 | 本轮实现 | 判定 |
+|---|---|---|
+| P-1 第 1 条：电子流箭头需求矛盾 | `464d013` 提供 7 张静态预置 SVG（草稿），`reviewed` 门控 + 报告资产复制；运行时不生成箭头，未复核显式标注「草稿—待人工复核」；`loader.py` 对 diagram 做路径穿越防护与格式白名单；`test_diagrams.py` 覆盖 5 项断言 | ✅ 妥善折中，矛盾解除 |
+| P-1 第 8 条：性质预测深化 | `d843c5b` 新增 `property_models.py`（独立环境子进程调用 PeptiVerse）+ `tools/peptiverse_predict.py`（最小无 cuML 模型集 6 个）；适用域白名单（仅标准 20 种 L-氨基酸）、失败只报状态不伪造数值、来源与适用域全程留痕 | ✅ 实现且边界严谨 |
+| P-1 第 2 条：Ketcher 交互绘图 | 仍未实现 | ⚠️ 维持未决（见 10.5） |
+| P-0 第 2 条：报告版本同步 | 本轮机理版本升至 `mechanisms@2026-12-12.1`，但 `out/` 三份报告仍为 `@2026-12-10.3` | ⚠️ 再次脱节（见 10.4） |
+
+新增实测证据（提交 `85d74d7`）：Fmoc-Gly/Ala/Lys(Boc) 共 43 条 AiZynthFinder 真实路线，原始输出 `aizynth_raw.json` 全量保留，报告只做事实统计不做质量结论——延续"不自动下结论"原则。
+
+### 10.3 运行验证（本轮实测）
+
+```
+环境：Python 3.13.14 + pytest 9.2.0 + PyYAML 6.0.4 + numpy 2.5.5 + rdkit 2026.09.3 + peptacular 5.2.0
+命令：python -m pytest -q  →  256 passed in 3.50s   （较上轮 244 增加 12 项，全绿）
+端到端：python -m pepsynth analyze DG --peptiverse --stdout
+  - 未配置环境变量时：性质预测写「未接入（未配置 PEPSYNTH_PEPTIVERSE_PYTHON/ROOT）」，毒性/膜通透性仍「未知—待验证」，无伪造值。
+  - 机理节显示「电子流示意图：静态预置，草稿—待人工复核；非自动生成」+ SVG 链接 + 注「运行时不生成箭头」。
+适配器实测（property_models.run_peptiverse）：
+  - config() 正确读取用户级环境变量；is_canonical 对修饰序列返回 False。
+  - 标准序列在超时时返回「运行失败（超时 2s）」，修饰序列返回「不适用（不下发模型）」，均无伪造数值。
+```
+
+### 10.4 本轮发现的问题
+
+**P-1 · 建议处理**
+
+1. **历史报告再次与规则库版本脱节**：`out/` 下 `aib-demo-fd5e24/v3`、`long45-f5448b/v3`、`stage1-demo-c90f24/v2` 的 `rules_version` 均为 `mechanisms@2026-12-10.3`，当前已升至 `@2026-12-12.1`。经 `git show 464d013` 核实，本次升级仅新增 diagram 字段，未改 pathway／抑制策略／文献，**故风险与结论内容不受影响**，但报告缺少示意图一节且 frontmatter 版本显示旧值。建议重跑 1–2 个代表性案例刷新版本（旧版自动保留）。
+
+2. **PeptiVerse 环境变量作用域**：注册表已持久化 `PEPSYNTH_PEPTIVERSE_PYTHON=D:\ai项目\多肽合成\.peptiverse\python.exe`、`PEPSYNTH_PEPTIVERSE_ROOT=D:\peptiverse`，路径均存在；但当前运行中的终端未继承（与 AiZynthFinder 同类现象）。需新开终端验证 `python -m pepsynth analyze ACDEFGHIK --peptiverse`；首次运行需下载 ESM-2 650M ≈2.5 GB，超时默认值 1800 s。
+
+3. **PeptiVerse 文献 DOI 表述待核实**：`property_models.py:53` 与 `tools/peptiverse_predict.py:53` 写入 `paper_doi = 10.64898/2025.12.31.697180`（预印本平台前缀），而 README:188/192 称「Nat Commun 2026」。两处表述不一致，本轮未独立核验 DOI 真伪。建议确认到底是预印本还是正式发表，并统一表述——这关系到"每条结论带来源"的可信度。
+
+**P-2 · 提示**
+
+4. **Ketcher 交互绘图（P1-9）**仍未实现；若用户确认不需要，应在需求文档与 README 中正式关闭该项，避免长期挂账。
+5. **Pillow 缺失**依旧（rdkit 声明依赖，测试未触及）。
+6. **机理示意图全部 `reviewed: false`**：7 张图均标注草稿，需人工逐张复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期；在此之前报告应只作学习参考，不作机理定论引用。
+
+### 10.5 复核后仍待处理
+
+1. **需用户操作**：新开终端验证两个外部模型/引擎（AiZynthFinder `block Aib`、PeptiVerse `analyze ACDEFGHIK --peptiverse`）；重跑 1–2 个代表性案例刷新 `out/` 报告至 `mechanisms@2026-12-12.1`；逐张复核 7 张机理图。
+2. **需用户核实**：PeptiVerse 的 DOI 与发表状态，统一 README 与代码中的表述。
+3. **需用户决策**：Ketcher 交互绘图是否关闭；至此初审 P-1 三项决策已有两项落地（电子流箭头、性质预测），仅余 Ketcher 一项。
+4. **工程卫生**：git 工作区当前干净（无未提交改动），建议保持每次改动即提交；规则 YAML 变更后执行 `python -m pepsynth rules` 记录版本并同步重跑产物。
