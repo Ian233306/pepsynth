@@ -40,7 +40,7 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
         root = ET.parse(path).getroot()
         assert root.tag.endswith("svg")
         text = path.read_text(encoding="utf-8")
-        assert "mechanisms@2026-12-17.1" in text
+        assert "mechanisms@2026-12-17.2" in text
         if diagram.get("reviewed"):
             by = str(diagram.get("reviewed_by") or "")
             on = str(diagram.get("reviewed_on") or "")
@@ -112,13 +112,51 @@ def test_store_copies_diagram_assets(tmp_path: Path) -> None:
     json_path, md_path = store.save(report)
 
     slug_dir = json_path.parent
-    asset = slug_dir / "assets" / "aspartimide.svg"
+    asset = slug_dir / "assets" / "v1" / "aspartimide.svg"
     assert asset.is_file()
     assert asset.read_text(encoding="utf-8").startswith("<svg")
 
     md = md_path.read_text(encoding="utf-8")
-    assert "assets/aspartimide.svg" in md
+    assert "assets/v1/aspartimide.svg" in md
 
     data = json.loads(json_path.read_text(encoding="utf-8"))
     mech = next(m for m in data["mechanisms"] if m["key"] == "aspartimide")
-    assert mech["diagram"]["file"] == "assets/aspartimide.svg"
+    assert mech["diagram"]["file"] == "assets/v1/aspartimide.svg"
+    assert mech["diagram"]["source"] == "pepsynth/rules/diagrams/aspartimide.svg"
+
+
+def test_store_isolates_assets_by_version(tmp_path: Path) -> None:
+    store = ReportStore(tmp_path)
+    slug = "dg-demo"
+
+    r1 = analyze("DG", AnalysisContext(), slug=slug, report_version=1)
+    j1, m1 = store.save(r1)
+    v1_asset = j1.parent / "assets" / "v1" / "aspartimide.svg"
+    v1_bytes = v1_asset.read_bytes()
+    v1_md = m1.read_text(encoding="utf-8")
+    v1_json = j1.read_text(encoding="utf-8")
+
+    r2 = analyze("DG", AnalysisContext(), slug=slug, report_version=2)
+    j2, m2 = store.save(r2)
+
+    v2_asset = j2.parent / "assets" / "v2" / "aspartimide.svg"
+    assert v2_asset.is_file()
+    assert v1_asset.read_bytes() == v1_bytes  # 旧版本资产未被覆盖
+    assert m1.read_text(encoding="utf-8") == v1_md
+    assert j1.read_text(encoding="utf-8") == v1_json
+
+    md2 = m2.read_text(encoding="utf-8")
+    assert "assets/v1/aspartimide.svg" in v1_md
+    assert "assets/v2/aspartimide.svg" in md2
+    assert "assets/v2/aspartimide.svg" not in v1_md
+
+    d1 = json.loads(j1.read_text(encoding="utf-8"))
+    d2 = json.loads(j2.read_text(encoding="utf-8"))
+    mech1 = next(m for m in d1["mechanisms"] if m["key"] == "aspartimide")
+    mech2 = next(m for m in d2["mechanisms"] if m["key"] == "aspartimide")
+    assert mech1["diagram"]["file"] == "assets/v1/aspartimide.svg"
+    assert mech2["diagram"]["file"] == "assets/v2/aspartimide.svg"
+    assert d1["structure"]["file"] == "assets/v1/structure.svg"
+    assert d2["structure"]["file"] == "assets/v2/structure.svg"
+    assert (j1.parent / "assets" / "v1" / "structure.svg").is_file()
+    assert (j2.parent / "assets" / "v2" / "structure.svg").is_file()

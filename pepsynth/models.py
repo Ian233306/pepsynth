@@ -314,11 +314,11 @@ class StructureDepiction:
     unresolved: list[dict] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
-    svg: str = ""  # 落盘时写入 assets/structure.svg，不进 JSON 正文
+    svg: str = ""  # 落盘时写入 assets/v{N}/structure.svg，不进 JSON 正文
     form: str = "线性前体"  # 结构形式：线性前体 / 头尾成环 / 二硫键 / 侧链内酰胺 / 标记/偶联物 / Fmoc/tBu 等保护形式…
     formula_delta: str = ""  # 相对线性前体的分子式变化说明（空表示无变化）
     conformer: dict | None = None  # 三维构象元数据（仅 --conformer-3d 时生成）
-    sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/structure_3d.sdf，不进 JSON 正文
+    sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/v{N}/structure_3d.sdf，不进 JSON 正文
     metadata: list[dict] = field(default_factory=list)  # 实际用到的保护基/金属的证据元数据（已核实→conclusion；未核实→待验证）
     to_verify: list[str] = field(default_factory=list)  # 未核实元数据生成的待验证项（已人工签署的移出）
     overlay: dict | None = None  # 模板 overlay 信息 {file, name, version}（未使用为 None）

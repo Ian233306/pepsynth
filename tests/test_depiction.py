@@ -390,22 +390,22 @@ def test_report_and_store_include_structure_asset(tmp_path: Path) -> None:
     bare_md = render_markdown(report)
     assert "### 1.1 二维结构式（线性前体）" in bare_md
     assert "已生成但未落盘" in bare_md
-    assert "assets/structure.svg" not in bare_md
+    assert "assets/v1/structure.svg" not in bare_md
 
     store = ReportStore(tmp_path)
     json_path, md_path = store.save(report)
-    asset = json_path.parent / "assets" / "structure.svg"
+    asset = json_path.parent / "assets" / "v1" / "structure.svg"
     assert asset.is_file()
     text = asset.read_text(encoding="utf-8")
     assert "<svg" in text and text.rstrip().endswith("</svg>")
 
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["structure"]["file"] == "assets/structure.svg"
+    assert data["structure"]["file"] == "assets/v1/structure.svg"
     assert data["structure"]["source"] == DEPICTION_SOURCE
     assert data["structure"]["smiles"] == report.structure.smiles
     assert "svg" not in data["structure"]
     md = md_path.read_text(encoding="utf-8")
-    assert "![二维结构式（线性前体）](assets/structure.svg)" in md
+    assert "![二维结构式（线性前体）](assets/v1/structure.svg)" in md
     assert "规范 SMILES" in md
 
 
@@ -414,13 +414,13 @@ def test_unrenderable_sequence_reported_not_faked(tmp_path: Path) -> None:
     assert report.structure.status == "未渲染"
     assert report.structure.unresolved[0]["pos"] == 2
     md = render_markdown(report)
-    assert "二维结构式：未渲染" in md and "位置 2" in md and "assets/structure.svg" not in md
+    assert "二维结构式：未渲染" in md and "位置 2" in md and "assets/v1/structure.svg" not in md
     data = render_json(report)
     assert data["structure"]["file"] is None
 
     store = ReportStore(tmp_path)
     json_path, md_path = store.save(report)
-    assert not (json_path.parent / "assets" / "structure.svg").exists()
+    assert not (json_path.parent / "assets" / "v1" / "structure.svg").exists()
     assert "位置 2" in md_path.read_text(encoding="utf-8")
 
 
@@ -1186,7 +1186,7 @@ def test_report_markdown_and_json_for_modified_structure(tmp_path: Path) -> None
     assert st.formula_delta == "-H2（二硫键 3-4）；-H2O（侧链内酰胺 1-2）；+C10H14N2O2S（Biotin@N）"
     md = render_markdown(report)
     assert f"### 1.1 二维结构式（{st.form}）" in md
-    assert f"![二维结构式（{st.form}）](assets/structure.svg)" not in md  # 未落盘时没有图片路径
+    assert f"![二维结构式（{st.form}）](assets/v1/structure.svg)" not in md  # 未落盘时没有图片路径
     assert "与「第 1 节线性前体档案 + 结构变化（" in md
     assert "-H2（二硫键 3-4）" in md and "（Biotin@N）" in md
     bare = render_json(report)
@@ -1198,13 +1198,13 @@ def test_report_markdown_and_json_for_modified_structure(tmp_path: Path) -> None
     store = ReportStore(tmp_path)
     json_path, md_path = store.save(report)
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["structure"]["file"] == "assets/structure.svg"
+    assert data["structure"]["file"] == "assets/v1/structure.svg"
     assert data["structure"]["sdf_file"] is None
     assert data["structure"]["form"] == st.form
-    assert (json_path.parent / "assets" / "structure.svg").is_file()
-    assert not (json_path.parent / "assets" / "structure_3d.sdf").exists()
+    assert (json_path.parent / "assets" / "v1" / "structure.svg").is_file()
+    assert not (json_path.parent / "assets" / "v1" / "structure_3d.sdf").exists()
     saved_md = md_path.read_text(encoding="utf-8")
-    assert f"![二维结构式（{st.form}）](assets/structure.svg)" in saved_md
+    assert f"![二维结构式（{st.form}）](assets/v1/structure.svg)" in saved_md
 
 
 def test_report_protected_form_heading_and_notes() -> None:
@@ -1250,22 +1250,22 @@ def test_report_and_store_include_3d_conformer(tmp_path: Path) -> None:
     assert st.sdf.rstrip().endswith("$$$$")
     bare_md = render_markdown(report)
     assert "三维构象：已生成" in bare_md and "已生成但未落盘" in bare_md
-    assert "SDF 文件：[assets/structure_3d.sdf]" not in bare_md
+    assert "SDF 文件：[assets/v1/structure_3d.sdf]" not in bare_md
     bare = render_json(report)
     assert bare["structure"]["conformer"]["status"] == "已生成"
     assert bare["structure"]["sdf_file"] is None and "sdf" not in bare["structure"]
     store = ReportStore(tmp_path)
     json_path, md_path = store.save(report)
-    sdf_path = json_path.parent / "assets" / "structure_3d.sdf"
+    sdf_path = json_path.parent / "assets" / "v1" / "structure_3d.sdf"
     assert sdf_path.is_file()
     assert sdf_path.read_text(encoding="utf-8").rstrip().endswith("$$$$")
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["structure"]["sdf_file"] == "assets/structure_3d.sdf"
-    assert data["structure"]["file"] == "assets/structure.svg"
+    assert data["structure"]["sdf_file"] == "assets/v1/structure_3d.sdf"
+    assert data["structure"]["file"] == "assets/v1/structure.svg"
     assert "sdf" not in data["structure"]
     md = md_path.read_text(encoding="utf-8")
     assert "三维构象：已生成" in md
-    assert "SDF 文件：[assets/structure_3d.sdf](assets/structure_3d.sdf)" in md
+    assert "SDF 文件：[assets/v1/structure_3d.sdf](assets/v1/structure_3d.sdf)" in md
 
 
 def test_conformer_not_generated_for_unrenderable() -> None:
@@ -1286,8 +1286,8 @@ def test_report_and_store_include_conformer_ensemble(tmp_path: Path) -> None:
     store = ReportStore(tmp_path)
     json_path, _md_path = store.save(report)
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["structure"]["sdf_file"] == "assets/structure_3d.sdf"
-    sdf_text = (json_path.parent / "assets" / "structure_3d.sdf").read_text(encoding="utf-8")
+    assert data["structure"]["sdf_file"] == "assets/v1/structure_3d.sdf"
+    sdf_text = (json_path.parent / "assets" / "v1" / "structure_3d.sdf").read_text(encoding="utf-8")
     assert sdf_text.count("$$$$") == data["structure"]["conformer"]["ensemble"]["kept"]
 
 
@@ -1451,15 +1451,15 @@ def test_cli_analyze_with_structure_options(tmp_path: Path, capsys) -> None:
     data = json.loads(json_path.read_text(encoding="utf-8"))
     assert data["structure"]["form"] == "线性前体 + 二硫键 + 侧链内酰胺 + 标记/偶联物"
     assert data["structure"]["hill_formula"] == "C27H41N7O8S3"
-    assert data["structure"]["file"] == "assets/structure.svg"
-    assert data["structure"]["sdf_file"] == "assets/structure_3d.sdf"
+    assert data["structure"]["file"] == "assets/v1/structure.svg"
+    assert data["structure"]["sdf_file"] == "assets/v1/structure_3d.sdf"
     assert data["structure"]["conformer"]["status"] == "已生成"
-    assert (json_path.parent / "assets" / "structure.svg").is_file()
-    assert (json_path.parent / "assets" / "structure_3d.sdf").is_file()
+    assert (json_path.parent / "assets" / "v1" / "structure.svg").is_file()
+    assert (json_path.parent / "assets" / "v1" / "structure_3d.sdf").is_file()
     md = (out / "reports" / combo_slug / "v1.md").read_text(encoding="utf-8")
     assert "### 1.1 二维结构式（线性前体 + 二硫键 + 侧链内酰胺 + 标记/偶联物）" in md
     assert "三维构象：已生成" in md
-    assert "SDF 文件：[assets/structure_3d.sdf](assets/structure_3d.sdf)" in md
+    assert "SDF 文件：[assets/v1/structure_3d.sdf](assets/v1/structure_3d.sdf)" in md
 
     assert main([
         "analyze", "DEVD", "--protected", "fmoc-tbu", "--name", "prot-demo", "--out", str(out)
@@ -1532,7 +1532,7 @@ def test_cli_depict_and_analyze_conformer_ensemble(tmp_path: Path, capsys) -> No
     js = out / "reports" / slug / "v1.json"
     payload = json.loads(js.read_text(encoding="utf-8"))
     assert payload["structure"]["conformer"]["ensemble"]["requested"] == 4
-    assert payload["structure"]["sdf_file"] == "assets/structure_3d.sdf"
+    assert payload["structure"]["sdf_file"] == "assets/v1/structure_3d.sdf"
     md = (out / "reports" / slug / "v1.md").read_text(encoding="utf-8")
     assert "三维构象：已生成" in md and "构象系综" in md and "最低能量" in md
 
@@ -2678,7 +2678,7 @@ def test_metal_conformer_is_blocked(tmp_path: Path, capsys) -> None:
     assert data["structure"]["sdf_file"] is None
     assert "金属螯合物不生成三维构象" in st.conformer["note"]
     assert any("金属 Ga（电荷 +3）" in t for t in st.to_verify)
-    md = render_markdown(rep, {"structure": "assets/structure.svg"})
+    md = render_markdown(rep, {"structure": "assets/v1/structure.svg"})
     assert "三维构象：未生成。金属螯合物不生成三维构象" in md
     assert "金属 Ga（电荷 +3）" in md
     json.dumps(data, ensure_ascii=False)
@@ -2686,8 +2686,8 @@ def test_metal_conformer_is_blocked(tmp_path: Path, capsys) -> None:
     store = ReportStore(tmp_path / "out")
     store.save(rep)
     report_dir = tmp_path / "out" / "reports" / "metal-3d-test"
-    assert (report_dir / "assets" / "structure.svg").exists()
-    assert not (report_dir / "assets" / "structure_3d.sdf").exists()
+    assert (report_dir / "assets" / "v1" / "structure.svg").exists()
+    assert not (report_dir / "assets" / "v1" / "structure_3d.sdf").exists()
 
     sdf_path = tmp_path / "ga.sdf"
     assert main(
@@ -3777,7 +3777,7 @@ def test_direction4_overlay_report_json_markdown_and_cli(tmp_path: Path, capsys)
     assert st.overlay == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
     assert st.custom_templates == [{"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}]
 
-    md = render_markdown(rep, {"structure": "assets/structure.svg"})
+    md = render_markdown(rep, {"structure": "assets/v1/structure.svg"})
     assert "含 overlay 自定义模板（未经内置核验）" in md
     assert f"- 模板 overlay：`{p}`（名称 测试 overlay，版本 0.1）" in md
     assert "- 用户自定义模板（未经内置核验）：" in md

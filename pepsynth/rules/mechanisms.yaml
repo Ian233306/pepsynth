@@ -1,4 +1,4 @@
-version: "2026-12-17.1"
+version: "2026-12-17.2"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -6,6 +6,10 @@ version: "2026-12-17.1"
 # reviewed_on，等待人工重新复核签署。2026-12-13 的复核签署历史保留在
 # rules/diagrams/review_checklist.md。diketopiperazine 未改动图文，沿用 2026-12-13 签署
 # （其 SVG 仅同步页脚版本号）。
+# 2026-12-17（第四轮复审修正 F-11~F-13）：aspartimide 开环产物分写（水 → α/β-Asp 肽；
+# 哌啶 → α/β-哌啶酰胺）、pyroglutamate 的 Gln/Glu 环化条件分写并注明条件依赖待核实、
+# oxidation 第 1 条参考文献注释去掉「必然」（改为依裂解液/清除剂条件而异）；6 条草稿的
+# reviewed: false 与 diketopiperazine 的 2026-12-13 签署均保持不变，未代签。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -26,11 +30,11 @@ mechanisms:
     description: >
       Fmoc/tBu 合成中，Asp 侧链羧基（通常为 OtBu 酯）在碱（如哌啶）作用下，
       被 Asp 后一位残基的主链酰胺氮（去质子化后）分子内进攻 β-羰基，脱去侧链
-      保护基醇，形成五元琥珀酰亚胺中间体；随后被哌啶或水等亲核试剂开环，
-      得到 α-Asp 肽与 β-Asp（isoAsp）肽的混合物。
+      保护基醇，形成五元琥珀酰亚胺中间体；随后水解开环得 α-Asp 肽与 β-Asp（isoAsp）肽；
+      被哌啶开环则生成相应的 α-/β-哌啶酰胺副产物。
     pathway: >
       酰胺 N 去质子化 → 进攻 Asp 侧链 β-羰基（OtBu 酯）→ 五元琥珀酰亚胺
-      中间体（脱去侧链保护基）→ 亲核开环 → α-Asp 肽 / β-Asp（isoAsp）肽；
+      中间体（脱去侧链保护基）→ 亲核开环：水 → α/β-Asp 肽；哌啶 → α/β-哌啶酰胺；
       后续肽链继续延伸可形成难分离的异构体混合物。
     diagram:
       file: diagrams/aspartimide.svg
@@ -91,7 +95,8 @@ mechanisms:
     description: >
       N 端 Gln 的游离 α-氨基分子内进攻自身侧链 γ-酰胺羰基，脱 NH₃ 形成五元
       内酰胺（焦谷氨酸），N 端封闭（−17 Da）；N 端 Glu 则由 α-氨基进攻侧链
-      γ-羧基并脱 H₂O（−18 Da）。碱性（哌啶脱保护）或弱酸/加热均可促进。
+      γ-羧基并脱 H₂O（−18 Da）。条件依赖、待核实：N 端 Gln 在碱性（哌啶脱保护）
+      或弱酸/加热下可环化；N 端 Glu 主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢。
     pathway: >
       α-氨基 → 分子内进攻侧链 γ-羰基 → 四面体中间体 → 脱 NH₃（Gln）或 H₂O（Glu）
       → 焦谷氨酸（5-氧代脯氨酸）五元内酰胺；N 端封闭后不再可偶联。
@@ -169,7 +174,7 @@ mechanisms:
       - 避光、减少与空气接触
       - 明确 Cys 目标形式并匹配保护/去保护条件
     references:
-      - "Nandhini KP et al. (2023) Methionine-Containing Peptides: Avoiding Secondary Reactions in the Final Global Deprotection. ACS Omega. DOI:10.1021/acsomega.3c01058; PMID:37151509 —— Fmoc/tBu 合成 Met 肽时 TFA 酸解必然伴随 Met(O) 与 S-烷基化；新裂解液对含 Cys 与 Trp 的敏感序列同样适用"
+      - "Nandhini KP et al. (2023) Methionine-Containing Peptides: Avoiding Secondary Reactions in the Final Global Deprotection. ACS Omega. DOI:10.1021/acsomega.3c01058; PMID:37151509 —— TFA 裂解可伴随 Met(O) 与 S-烷基化（依裂解液/清除剂条件而异）；新裂解液对含 Cys 与 Trp 的敏感序列同样适用"
       - "Huang H et al. (1999) A cleavage cocktail for methionine-containing peptides. J. Peptide Res. DOI:10.1034/j.1399-3011.1999.00059.x; PMID:10424350 —— 常用裂解液 K/R/B 所得粗肽有 15%–55% 为甲硫氨酸亚砜形式，新配方（Reagent H）可消除"
       - "Yang Y (2016) Peptide Oxidation/Reduction Side Reactions. Side Reactions in Peptide Synthesis (Elsevier), pp. 217–233. DOI:10.1016/b978-0-12-801009-9.00009-4; PMID 不适用（专著章节）—— 系统覆盖 Met/Trp/Cys 氧化还原副反应"
     references_verified: true

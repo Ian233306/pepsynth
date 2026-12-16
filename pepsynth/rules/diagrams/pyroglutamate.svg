@@ -68,6 +68,8 @@
   <text x="560" y="100" font-size="14" fill="#111827" text-anchor="middle">焦谷氨酸内酰胺（N 端封闭）</text>
   <text x="560" y="320" font-size="12" fill="#6b7280" text-anchor="middle">质量变化：Gln 起始 −17 Da；Glu 起始 −18 Da</text>
 
-  <text x="24" y="380" font-size="12" fill="#6b7280">N 端 Gln/Glu 在碱性（哌啶）或弱酸/加热条件下可环化；环化后 N 端不再可偶联。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="372" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；</text>
+  <text x="24" y="390" font-size="12" fill="#6b7280">N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
+  <text x="24" y="408" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.2 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

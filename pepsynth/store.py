@@ -2,6 +2,7 @@
 
 需求文档 US-4「重新生成不覆盖历史」与 US-5「保留版本号与旧版引用」在 P0 的落地方式：
 每次分析写一个新版本文件，不改旧文件；index.json 记录全部版本与最新版本。
+示意图与结构式资产按报告版本隔离写入 reports/<slug>/assets/v{N}/，新版本不覆盖旧版本资产。
 """
 
 from __future__ import annotations
@@ -215,28 +216,32 @@ class ReportStore:
 
     def _copy_diagram_assets(self, report: Report, target_dir: Path) -> dict[str, str]:
         mapping: dict[str, str] = {}
+        version = f"v{report.report_version}"
+        assets_dir = target_dir / "assets" / version
         for mech in report.mechanisms:
             if not mech.diagram_file:
                 continue
             src = RULES_DIR / mech.diagram_file
-            dest = target_dir / "assets" / f"{mech.key}{src.suffix.lower()}"
+            dest = assets_dir / f"{mech.key}{src.suffix.lower()}"
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
-            mapping[mech.key] = f"assets/{dest.name}"
+            mapping[mech.key] = f"assets/{version}/{dest.name}"
         return mapping
 
     def _write_structure_asset(self, report: Report, target_dir: Path) -> dict[str, str]:
         st = report.structure
         if st.status != "已渲染" or not st.svg:
             return {}
-        dest = target_dir / "assets" / "structure.svg"
+        version = f"v{report.report_version}"
+        assets_dir = target_dir / "assets" / version
+        dest = assets_dir / "structure.svg"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(st.svg, encoding="utf-8")
-        assets = {"structure": "assets/structure.svg"}
+        assets = {"structure": f"assets/{version}/structure.svg"}
         if st.conformer and st.conformer.get("status") == "已生成" and st.sdf:
-            sdf_dest = target_dir / "assets" / "structure_3d.sdf"
+            sdf_dest = assets_dir / "structure_3d.sdf"
             sdf_dest.write_text(st.sdf, encoding="utf-8")
-            assets["structure_sdf"] = "assets/structure_3d.sdf"
+            assets["structure_sdf"] = f"assets/{version}/structure_3d.sdf"
         return assets
 
     def save(self, report: Report) -> tuple[Path, Path]:
