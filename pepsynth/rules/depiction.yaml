@@ -1,4 +1,4 @@
-version: "2026-12-16.3"
+version: "2026-12-16.4"
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -22,17 +22,24 @@ version: "2026-12-16.3"
 #   （多羧基模板如 DOTA/NOTA 仅当各羧基对称等价时才允许经其中一个羧基酰胺化，非等价多羧基模板拒绝）；
 #   reactive=isothiocyanate：模板含 R-N=C=S，与伯胺加成成硫脲键（原子守恒，不脱去小分子）；
 #   PEGn/mPEGn 为 label_families 定义的离散通式（n=1–24 必填；裸 PEG/mPEG 或超范围拒绝）；
+#   2armPEGn/3armPEGn 为 branched_label_families 定义的二臂/三臂支化 PEG 通式（每条臂 n 个重复单元，n=1–24 必填）；
 #   protecting_groups 为保护基库；protected_forms 既有完整形式，也可用 variant_of + overrides 从基础形式展开；
 #   --protect 可按残基类型/位置覆盖单个保护基（必须配合 --protected 基础形式）；
 #   金属螯合只支持 chelation_metals 中明确内置的元素与价态，并绑定到已连接的螯合剂标记
 #   （DOTA/NOTA/EDTA/NTA/TETA，见 chelators 表的给体数/去质子化数）；
-#   盐形式只支持 salts 中内置的酸加成盐，且化学计量必须显式给出（NAME:COUNT，不按碱性位点猜测）。
+#   金属支持核素写法（质量数+元素符号，如 68Ga@DOTA@N、177Lu@DOTA@N），核素质量取自 RDKit 周期表；
+#   --axial-water 显式声明每个金属中心的轴向水分子数（0–4）；--counterion 显式声明平衡金属螯合物
+#   形式电荷的反离子及计量（见 counterions；只画计量离子对，不推断配位/离子对/溶剂化）；
+#   盐形式只支持 salts 中内置的酸加成盐，且化学计量必须显式给出（NAME:COUNT，不按碱性位点猜测）；
+#   --protonate 显式指定质子化位点（N 端或 Lys/Orn/Dab/Dap 侧链伯胺），须配合一元酸 --salt，
+#   由酸分子提供质子并以其共轭碱（−1）作为配对反离子（见 salt_notes.protonation）；
+#   --resin 表示树脂结合态（见 resins；只画连接子结构，不画聚合物载体）；
 #   protecting_groups / chelation_metals 带证据元数据字段（removal_conditions / orthogonality / sources /
 #   verified / verified_by / verified_on）：只有 verified: true 且签署信息、来源齐全的条目才会在报告里
 #   写成「已核实」结论，其余一律列入「待验证」；也可用 annotate --target protecting_group|chelation_metal
-#   人工签署（不改写本文件）。金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何）。
+#   人工签署（不改写本文件）。金属螯合物与树脂结合态不生成三维构象（RDKit dative 键/聚合物连接点嵌入不代表真实结构）。
 # 未收录的残基/修饰/保护基、定义不唯一的标记/偶联物（如未写聚合度的 PEG）、位点不明确或
-# 未内置的成环/金属/盐形式一律拒绝绘制或只记为说明，不猜测结构。
+# 未内置的成环/金属/盐/反离子/树脂/核素一律拒绝绘制或只记为说明，不猜测结构。
 
 natural_units:
   G: "NCC(=O)"
@@ -259,6 +266,8 @@ label_notes:
   TETA: "按 PubChem CID 450233（1,4,8,11-四氮杂环十四烷-1,4,8,11-四乙酸，C18H32N4O8）规范 SMILES 绘制；四个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 3 个羧基保持游离；不体现金属离子配位/螯合；需显式给出 --metal 才绑定金属离子（见 chelation_notes 与 chelators 表），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
   PEGn: "离散通式 PEGn：HOOC-CH2-(O-CH2-CH2)n-O-CH2-COOH（n=1–24；n=1–4 分子式/精确质量与 PubChem CID 90039、83793、9881778、9839663 一致）；模板含两个对称等价羧基，经其中一个与伯胺形成酰胺键，另一端保留游离羧基；n 为通式中重复单元数（不等同于厂商 PEGn 命名）；支化/多臂/其他连接臂或端基 PEG、未写 n 或超出范围者拒绝绘制。"
   mPEGn: "离散通式 mPEGn：CH3O-(CH2-CH2-O)n-CH2-COOH（n=1–24；n=1、2、4 与 PubChem CID 27642、85241、85242 一致）；经单一羧基与伯胺形成酰胺键，甲氧基端保持封闭；n 为通式中重复单元数；未写 n/超出范围/其他端基或连接臂 PEG 拒绝绘制。"
+  2armPEGn: "离散通式 2armPEGn（二臂支化 mPEG 羧酸，n=1–24）：HOOC-CH2-O-CH(CH2-O-(CH2-CH2-O)n-CH3)2，即甘油醚骨架带 2 条甲氧基封端 PEG 臂和 1 个羧甲基反应柄；经单一羧基与伯胺形成酰胺键；每条臂的 n 为 -CH2-CH2-O- 重复单元数（总重复单元数 2n）；此为内置通式定义，不指向特定厂商产品或支化度分布；其他支化骨架/臂数 2 或 3 以外/连接臂或端基变体一律拒绝绘制。"
+  3armPEGn: "离散通式 3armPEGn（三臂支化 mPEG 羧酸，n=1–24）：HOOC-CH2-O-CH2-C(CH2-O-(CH2-CH2-O)n-CH3)3，即季戊四醇醚骨架带 3 条甲氧基封端 PEG 臂和 1 个羧甲基反应柄；经单一羧基与伯胺形成酰胺键；每条臂的 n 为 -CH2-CH2-O- 重复单元数（总重复单元数 3n）；此为内置通式定义，不指向特定厂商产品或支化度分布；其他支化骨架/臂数 2 或 3 以外/连接臂或端基变体一律拒绝绘制。"
 
 # 离散标记通式（label_families）：必须在标签名中写明聚合度 n（如 PEG4@N、mPEG12@N）；
 # 裸 PEG/mPEG 或超出 n 范围一律拒绝，不按厂商命名或支化/连接臂变体猜测结构。
@@ -283,6 +292,35 @@ label_families:
     n_max: 24
     reactive: carboxyl
     source: 通式；n=1、2、4 与 PubChem CID 27642、85241、85242 一致
+
+# 离散支化标记通式（branched_label_families）：标签名 <臂数>armPEG<n>（如 2armPEG4@K1、3armPEG12@N）；
+# 每条臂含 n 个 -CH2-CH2-O- 重复单元，两端另有共用的连接单元（总重复单元数 = 臂数 × n）；
+# 未写 n / 超出范围 / 臂数不为 2 或 3 / 其他支化骨架变体一律拒绝，不按厂商命名猜测结构。
+branched_label_families:
+  2armPEG:
+    name: 2armPEGn
+    description: 二臂支化 mPEG 羧酸 HOOC-CH2-O-CH(CH2-O-(CH2-CH2-O)n-CH3)2 的离散通式（每条臂 n=1–24 必填）
+    core_template: "O=C(O)COC({arm}){arm}"
+    arms: 2
+    arm_prefix: "CO"
+    arm_repeat: "CCO"
+    arm_suffix: "C"
+    n_min: 1
+    n_max: 24
+    reactive: carboxyl
+    source: 内置通式定义（非特定厂商产品）；mPEG 臂重复单元 -CH2-CH2-O- 与 label_families.mPEG 一致
+  3armPEG:
+    name: 3armPEGn
+    description: 三臂支化 mPEG 羧酸 HOOC-CH2-O-CH2-C(CH2-O-(CH2-CH2-O)n-CH3)3 的离散通式（每条臂 n=1–24 必填）
+    core_template: "O=C(O)COCC({arm})({arm}){arm}"
+    arms: 3
+    arm_prefix: "CO"
+    arm_repeat: "CCO"
+    arm_suffix: "C"
+    n_min: 1
+    n_max: 24
+    reactive: carboxyl
+    source: 内置通式定义（非特定厂商产品）；mPEG 臂重复单元 -CH2-CH2-O- 与 label_families.mPEG 一致
 
 # 保护形式（--protected KEY）：用于展示 SPPS 保护前体结构（非最终产物），不猜测保护基位置。
 # 基础完整形式：fmoc-tbu（Fmoc/tBu）、fmoc-tbu-pmc（Arg→Pmc）、fmoc-tbu-acm（Cys→Acm）、boc-bzl（Boc/Bzl）。
@@ -1425,7 +1463,7 @@ chelation_metals:
 chelation_notes:
   general: 金属螯合只支持 chelation_metals 中明确内置的元素与价态，且必须绑定到已通过 --label DOTA@SITE / NOTA@SITE / EDTA@SITE / NTA@SITE / TETA@SITE 连接到肽上的螯合剂标记（见 chelators 表）；YAML 中未列出的金属一律拒绝（不猜价态/配位）。
   coordination: 按 chelators 表各螯合剂的固定给体数绘制（DOTA 4N+3O、NOTA 3N+2O、TETA 4N+3O、EDTA 2N+3O、NTA 1N+2O；N 为叔胺给体，O 为去质子化游离羧基）：标记模板中连接肽所用的那个羧基已形成酰胺键，不计入去质子化；每个给体以配位键连到金属，游离羧基按去质子化形式绘制（O⁻），并计算总形式电荷 = 金属离子电荷 − 去质子化数。
-  geometry: 图中只表示给体–金属配位连接关系，不指定配位几何（如八面体/五角双锥/锥体）或立体构型；未表示轴向水分子、第二配位层、抗衡离子或同位素（如 ⁶⁸Ga、¹⁷⁷Lu 等同位素质量差异）信息，精确质量按最常见天然同位素组成计算。
+  geometry: 图中只表示给体–金属配位连接关系，不指定配位几何（如八面体/五角双锥/锥体）或立体构型；默认未表示轴向水分子、第二配位层、抗衡离子或同位素（如 ⁶⁸Ga、¹⁷⁷Lu 等同位素质量差异）信息，精确质量按最常见天然同位素组成计算。显式指定时：--metal 可用核素写法（如 68Ga@DOTA@N；核素质量取自 RDKit 周期表，分子式不体现同位素差异，精确质量计入核素质量差）；--axial-water N 按显式声明为每个金属中心添加 N 个水配体（O→金属 配位键）；--counterion NAME:COUNT 按显式计量添加反离子（见 counterions）以平衡金属螯合物形式电荷；均不推断实际配位数/配位几何/第二配位层/水分子取向/质子交换或实际溶液物种。
   verification: 金属脱除条件/正交性与来源未人工核实前只列「待验证」；金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何），如需三维结构请参考实验晶体结构或专门的配位计算。
 
 # 盐形式（salts）：内置酸加成盐及其中性分子模板；化学计量必须由 --salt NAME:COUNT 显式给出。
@@ -1507,7 +1545,112 @@ salts:
 salt_notes:
   general: 盐形式只支持 salts 中内置的酸加成盐（tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate），且必须显式给出化学计量（NAME:COUNT，如 --salt tfa:2），不按碱性位点自动猜测；未知盐、碱金属/碱土金属盐或其他盐一并拒绝并说明。
   representation: 盐按中性化学计量加合物（肽·n 酸）表示组成，在二维图中与肽并列绘制；不指定质子转移/质子化位点或离子对，实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。
-  combination: 盐形式不能与保护形式（--protected）或金属螯合（--metal）同时使用：保护形式只表示共价保护前体；金属螯合物带形式电荷，抗衡离子/质子化位点未内置；与 --metal 组合时直接拒绝。
+  protonation: 显式质子化（--protonate SITE，可重复；SITE 为 N 端 N 或 [前缀]位置如 K4/4）须配合 --salt 且所用盐必须是一元酸（tfa/acetate/formate/hcl/mesylate/tosylate）：每个质子化位点分配 1 个酸分子，该分子去质子化为一份共轭碱阴离子（−1）与质子化位点（+1）配对绘制；位点仅限游离 N 端（Pro 为 –NH2⁺–）或未修饰未占用的 Lys/Orn/Dab/Dap 侧链伯胺（–NH3⁺）；质子化位点数不得超过酸分子总数；总形式电荷不变（0），分子式/精确质量与中性盐加合物相同（仅质子转移）；多元酸因去质子化位点/质子化程度不唯一而拒绝（请去掉 --protonate）；不表示 pKa、质子化平衡、其他质子化位点或实际溶液物种。
+  combination: 盐形式不能与保护形式（--protected）或金属螯合（--metal）同时使用：保护形式只表示共价保护前体；金属螯合物带形式电荷，抗衡离子/质子化位点未内置（金属螯合物请用 --counterion/--axial-water 显式声明）；与 --metal 组合时直接拒绝。
+
+# 反离子（--counterion NAME:COUNT，可重复）：仅用于平衡金属螯合物的净形式电荷，
+# 与螯合物并列绘制（只表示显式计量离子对组成，不指定离子对/溶剂化/质子化位点/实际溶液物种）；
+# 化学计量必须显式给出，不按电荷自动猜测；不能用于游离肽或盐形式。
+counterions:
+  cl:
+    name: 氯离子（Cl⁻）
+    smiles: "[Cl-]"
+    formula: Cl
+    charge: -1
+    source: 盐酸（PubChem CID 313）的共轭碱；单原子离子模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  br:
+    name: 溴离子（Br⁻）
+    smiles: "[Br-]"
+    formula: Br
+    charge: -1
+    source: 单原子离子结构模板（不指向特定化合物 CID）
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  tfa:
+    name: 三氟乙酸根（TFA⁻）
+    smiles: "O=C([O-])C(F)(F)F"
+    formula: C2F3O2
+    charge: -1
+    source: 三氟乙酸（PubChem CID 6422）的共轭碱；去质子化羧基模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  acetate:
+    name: 乙酸根（AcO⁻）
+    smiles: "CC(=O)[O-]"
+    formula: C2H3O2
+    charge: -1
+    source: 乙酸（PubChem CID 176）的共轭碱；去质子化羧基模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  formate:
+    name: 甲酸根（FoO⁻）
+    smiles: "O=C[O-]"
+    formula: CHO2
+    charge: -1
+    source: 甲酸（PubChem CID 284）的共轭碱；去质子化羧基模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  mesylate:
+    name: 甲磺酸根（MsO⁻）
+    smiles: "CS(=O)(=O)[O-]"
+    formula: CH3O3S
+    charge: -1
+    source: 甲磺酸（PubChem CID 6395）的共轭碱；去质子化磺酸模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  tosylate:
+    name: 对甲苯磺酸根（TsO⁻）
+    smiles: "CC1=CC=C(C=C1)S(=O)(=O)[O-]"
+    formula: C7H7O3S
+    charge: -1
+    source: 对甲苯磺酸（PubChem CID 6101）的共轭碱；去质子化磺酸模板
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示质子化肽/离子对/溶剂化。
+  na:
+    name: 钠离子（Na⁺）
+    smiles: "[Na+]"
+    formula: Na
+    charge: 1
+    source: 单原子离子结构模板（不指向特定化合物 CID）
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示离子对/溶剂化。
+  k:
+    name: 钾离子（K⁺）
+    smiles: "[K+]"
+    formula: K
+    charge: 1
+    source: 单原子离子结构模板（不指向特定化合物 CID）
+    note: 仅作为金属螯合物的反离子显式计量离子对绘制，不表示离子对/溶剂化。
+
+# 树脂（--resin NAME）：树脂结合态连接子模板。linker_smiles 中 * 为聚合物载体连接点（不绘制载体链）；
+# reactive 为连接子与肽 C 端羧基成键的官能团（hydroxyl → 酯键；amine → 酰胺键），连接时脱去 H2O；
+# formula 为连接子（不含载体、含 * 对应氢）的分子式，用于闭环校验；
+# 仅表示连接子结构，不表示树脂载量/连接效率/残余连接子/裂解条件，不生成三维构象。
+resins:
+  wang:
+    name: Wang 树脂
+    description: 4-羟甲基苯氧甲基聚苯乙烯连接子（Wang 树脂）
+    smiles: "*COc1ccc(CO)cc1"
+    reactive: hydroxyl
+    formula: C8H9O2
+    cleavage: "TFA 裂解后 C 端为游离羧酸（-COOH）"
+    source: 内置连接子结构模板（苯甲醇型羟基连接子；聚合物载体以 * 表示）
+    note: 肽 C 端羧基与苄醇羟基成酯并脱去 H2O（净增连接子 − H2O）；不表示聚苯乙烯载体链/交联度/粒径/载量。
+  2-ctc:
+    name: 2-CTC 树脂
+    description: 2-氯三苯甲基氯树脂连接子（以 2-氯三苯甲基醇式连接子表示）
+    smiles: "*c1ccc(C(O)(c2ccccc2)c2ccccc2Cl)cc1"
+    reactive: hydroxyl
+    formula: C19H14ClO
+    cleavage: "TFA 裂解后 C 端为游离羧酸（-COOH）"
+    source: 内置连接子结构模板（2-氯三苯甲基型；聚合物载体以 * 表示）
+    note: 图示以羟基式连接子等价表示 2-氯三苯甲基氯树脂：肽 C 端羧基与羟基成酯并脱去 H2O（若按氯式树脂则脱去 HCl，产物相同）；不表示聚苯乙烯载体链/交联度/粒径/载量。
+  rink-amide:
+    name: Rink amide 树脂
+    description: 4-(2',4'-二甲氧基苯基-氨甲基)苯氧甲基连接子（Rink amide 树脂）
+    smiles: "*COc1ccc(C(N)c2ccc(OC)cc2OC)cc1"
+    reactive: amine
+    formula: C16H18NO3
+    cleavage: "TFA 裂解后 C 端为酰胺（-CONH2）"
+    source: 内置连接子结构模板（Rink amide 型；聚合物载体以 * 表示）
+    note: 肽 C 端羧基与连接子芳甲胺成酰胺键并脱去 H2O（净增连接子 − H2O）；不表示聚苯乙烯载体链/交联度/粒径/载量。
+
+resin_notes:
+  scope: 树脂结合态只支持 resins 中内置的三种连接子（wang、2-ctc、rink-amide），未收录树脂一律拒绝（不猜测连接子结构）；只与共价修饰组合，盐形式/金属螯合/反离子/显式质子化/轴向水不适用于树脂结合态；头尾成环或侧链-主链内酰胺（i-C）占用 C 端羧基、或 C 端非游离羧基时拒绝；保护形式（--protected）在 C 端保持游离羧基时可与树脂结合态组合（表示保护肽-树脂前体）。
 
 # 环化反应模板（reactions）：成键原子唯一的环加成/加成反应；具体配对由 --triazole / --thioether 显式给出。
 # 字段：name 反应名；partners 参与标记/残基（必须按该类型连接）；bonding_atoms 新生成键的原子对说明；

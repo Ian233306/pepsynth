@@ -6,14 +6,19 @@
   逐项说明原因，不猜测结构。
 - 默认只画线性前体；只有显式给出选项时才叠加结构变化：头尾成环（cyclization=head-to-tail）、
   二硫键（disulfides，需指定两个 Cys 位点）、侧链/侧链-主链内酰胺（lactams，写 i-j / N-j / i-C）、
-  标记/偶联物（labels，写 NAME@SITE 才绘制；PEGn/mPEGn 必须写明离散聚合度 n=1–24）、
+  标记/偶联物（labels，写 NAME@SITE 才绘制；PEGn/mPEGn 必须写明离散聚合度 n=1–24；
+  支化 2armPEGn/3armPEGn 每条臂 n=1–24）、
   保护形式（protected 基础形式或 variant_of 变体；另可用 protections --protect 覆盖单个侧链保护基）、
   烃基订书肽 RCM 关环（staples，--staple i-j，仅 S5/R8）、二芳基醚（diaryl_ethers，--diaryl-ether i-j，
   仅 3-I-Tyr 与 Tyr）、三唑环化（triazoles，--triazole SITE1-SITE2，Azide/Alkyne 标记间点击环加成，
   生成 1,4-二取代 1,2,3-三唑，原子守恒）、硫醚环化（thioethers，--thioether SITE1-SITE2，
   Maleimide 标记与未修饰 Cys 的 Michael 加成，原子守恒）、
-  金属螯合（metals，--metal 元素[@目标]，绑定到已连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA，见 chelators 表）、
-  盐形式（salts，--salt NAME:COUNT，必须显式化学计量，仅内置 acid 加成盐）。
+  金属螯合（metals，--metal 元素[@目标]，支持核素写法如 68Ga@DOTA@N，绑定到已连接的螯合剂标记
+  DOTA/NOTA/EDTA/NTA/TETA，见 chelators 表）、轴向水（axial_water，--axial-water N，0–4，仅金属中心显式配体）、
+  反离子（counterions，--counterion NAME:COUNT，仅平衡金属螯合物净形式电荷）、
+  盐形式（salts，--salt NAME:COUNT，必须显式化学计量，仅内置酸加成盐）、
+  显式质子化（protonations，--protonate SITE，须配合一元酸 --salt，由酸分子提供质子并以其共轭碱配对）、
+  树脂结合态（resin，--resin NAME，仅绘制连接子结构与 C 端成酯/成酰胺，不绘制聚合物载体）。
   未给出位点/配对时不猜测，只记为说明；冲突或不支持的组合拒绝渲染。
 - 闭环校验：绘制结构的 Hill 分子式与总形式电荷必须与内置 ProForma 解析 + 结构变化推算一致、
   单同位素质量差 ≤ 0.005 Da；有结构变化或保护形式时，与「线性前体档案 + 变化量/保护基净增量」的
@@ -78,6 +83,10 @@ _RX_PAIR_RE = re.compile(r"^(N|\d+)\s*[-–—]\s*(N|\d+)$", re.IGNORECASE)
 _SITE_RE = re.compile(r"^([A-Za-z][A-Za-z-]*)?(\d+)$")
 _SALT_SPEC_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(-?\d+)$")
 _PEG_FAMILY_RE = re.compile(r"^(m?PEG)(\d+)$", re.IGNORECASE)
+_BRANCHED_PEG_RE = re.compile(r"^(\d+)armPEG(\d+)$", re.IGNORECASE)
+_ISOTOPE_RE = re.compile(r"^(\d+)\s*([A-Za-z]{1,2})$")
+_AXIAL_WATER_MIN = 0
+_AXIAL_WATER_MAX = 4
 _H2O_COUNTS = {"H": 2, "O": 1}
 _H2_COUNTS = {"H": 2}
 _C2H4_COUNTS = {"C": 2, "H": 4}
@@ -142,9 +151,10 @@ def _label_spec(entry: Any, name: str) -> dict[str, str]:
 
 
 def _label_material(tpl: dict[str, Any], name: str) -> dict[str, Any]:
-    """解析标记/偶联物名称：静态 labels 优先；PEGn/mPEGn 按 label_families 离散通式生成；其余拒绝。"""
+    """解析标记/偶联物名称：静态 labels 优先；PEGn/mPEGn 与支化 <臂数>armPEGn 按通式表生成；其余拒绝。"""
     labels_tpl = tpl.get("labels") or {}
     families = tpl.get("label_families") or {}
+    branched = tpl.get("branched_label_families") or {}
     if name in labels_tpl:
         spec = dict(_label_spec(labels_tpl[name], name))
         spec["note_key"] = name
@@ -176,7 +186,47 @@ def _label_material(tpl: dict[str, Any], name: str) -> dict[str, Any]:
                 "display": f"{fam_key}{n}",
                 "note_key": display_name,
             }
-    available = "、".join([*labels_tpl, *(str(v.get("name") or f"{k}n") for k, v in families.items())]) or "（无）"
+    bmatch = _BRANCHED_PEG_RE.match(name)
+    if bmatch:
+        arms_k = int(bmatch.group(1))
+        n = int(bmatch.group(2))
+        fam_key = f"{arms_k}armPEG"
+        fam = branched.get(fam_key)
+        if fam:
+            lo, hi = int(fam.get("n_min", 1)), int(fam.get("n_max", 24))
+            display_name = str(fam.get("name") or f"{fam_key}n")
+            arms = int(fam.get("arms", 0))
+            template = str(fam.get("core_template", "") or "")
+            if not (lo <= n <= hi):
+                raise DepictionError(
+                    f"PEG 聚合度超出内置换算范围：{name}（{display_name} 仅支持每条臂 n={lo}–{hi}；"
+                    f"可选：{fam_key}{lo}–{fam_key}{hi}，须显式写出离散聚合度；"
+                    "定义不唯一或超出范围的 PEG 不绘制，不猜测结构）"
+                )
+            if arms != arms_k or template.count("{arm}") != arms:
+                raise DepictionError(f"内部错误：支化 PEG 通式 {display_name} 定义不完整（臂数/模板占位符不一致）")
+            arm = (
+                str(fam.get("arm_prefix", ""))
+                + str(fam.get("arm_repeat", "")) * n
+                + str(fam.get("arm_suffix", ""))
+            )
+            smiles = template.replace("{arm}", arm)
+            reactive = str(fam.get("reactive", "carboxyl") or "carboxyl")
+            if not smiles or reactive not in ("carboxyl", "isothiocyanate"):
+                raise DepictionError(f"内部错误：支化 PEG 通式 {display_name} 定义不完整")
+            return {
+                "smiles": smiles,
+                "reactive": reactive,
+                "source": str(fam.get("source", "") or ""),
+                "family": fam_key,
+                "n": n,
+                "arms": arms,
+                "display": f"{fam_key}{n}",
+                "note_key": display_name,
+            }
+    available_names = [*labels_tpl, *(str(v.get("name") or f"{k}n") for k, v in families.items())]
+    available_names += [str(v.get("name") or f"{k}n") for k, v in branched.items()]
+    available = "、".join(available_names) or "（无）"
     hints: list[str] = []
     if "PEG" in name.upper():
         hints.append("PEG 类须写明离散聚合度（如 PEG4、mPEG12，n=1–24）")
@@ -184,8 +234,14 @@ def _label_material(tpl: dict[str, Any], name: str) -> dict[str, Any]:
             f"{k}{int(v.get('n_min', 1))}–{k}{int(v.get('n_max', 24))}"
             for k, v in families.items()
         )
+        branch_opts = "、".join(
+            f"{k}{int(v.get('n_min', 1))}–{k}{int(v.get('n_max', 24))}"
+            for k, v in branched.items()
+        )
         if fam_opts:
             hints.append(f"可选离散写法：{fam_opts}")
+        if branch_opts:
+            hints.append(f"可选支化写法：{branch_opts}")
         hints.append("无聚合度/定义不唯一或未收录的连接臂、支化/端基变体不绘制")
     hint = ("；" + "；".join(hints)) if hints else ""
     raise DepictionError(
@@ -726,15 +782,17 @@ def _structure_metadata(plan: _Plan, tpl: dict[str, Any]) -> list[dict[str, Any]
                         missing_reason="不在 protecting_groups 元数据表内，未收录脱除条件/正交性/来源",
                     )
                 )
-    seen_metals: set[str] = set()
+    seen_metals: set[tuple[str, int]] = set()
     for binding in plan.metals:
         element = str(binding.get("element") or "")
-        if not element or element in seen_metals:
+        isotope = int(binding.get("isotope") or 0)
+        if not element or (element, isotope) in seen_metals:
             continue
-        seen_metals.add(element)
+        seen_metals.add((element, isotope))
         entry = metals_lib.get(element)
         charge = _metal_charge(entry) if entry is not None else int(binding.get("charge", 0))
-        title = f"金属 {element}（电荷 {charge:+d}）"
+        isotope_txt = f"{isotope}{element}" if isotope else element
+        title = f"金属 {isotope_txt}（电荷 {charge:+d}）"
         if isinstance(entry, dict):
             out.append(_meta_record("chelation_metal", element, title, entry))
         else:
@@ -823,6 +881,10 @@ class DepictOptions:
     triazoles: tuple[str, ...] = ()  # 三唑环化配对 "SITE1-SITE2"（一侧 Azide 标记、一侧 Alkyne 标记）
     thioethers: tuple[str, ...] = ()  # 硫醚环化配对 "SITE1-SITE2"（一侧 Maleimide 标记、一侧未修饰 Cys）
     overlay: str = ""  # 用户自定义模板 overlay YAML 路径（只增不改；报告中标注未经内置核验，仍走闭环校验）
+    axial_water: int = 0  # 每个金属螯合中心的轴向水分子数（0–4，显式声明；须配合 metals）
+    counterions: tuple[str, ...] = ()  # 反离子 "NAME:COUNT"（仅平衡金属螯合物净形式电荷，显式化学计量）
+    protonations: tuple[str, ...] = ()  # 显式质子化位点 "N" 或 "[前缀]位置"（须配合一元酸 salts）
+    resin: str = ""  # 树脂结合态连接子键（wang / 2-ctc / rink-amide；空表示无）
 
 
 def options_from_context(ctx: AnalysisContext) -> DepictOptions:
@@ -842,6 +904,10 @@ def options_from_context(ctx: AnalysisContext) -> DepictOptions:
             triazoles=tuple(getattr(ctx, "triazoles", ()) or ()),
             thioethers=tuple(getattr(ctx, "thioethers", ()) or ()),
             overlay=str(getattr(ctx, "overlay", "") or ""),
+            axial_water=getattr(ctx, "axial_water", 0) or 0,
+            counterions=tuple(getattr(ctx, "counterions", ()) or ()),
+            protonations=tuple(getattr(ctx, "protonations", ()) or ()),
+            resin=str(getattr(ctx, "resin", "") or ""),
         )
     )
 
@@ -852,6 +918,11 @@ def _normalize_options(options: DepictOptions | None) -> DepictOptions:
 
     def _clean(values: tuple[str, ...] | list[str]) -> tuple[str, ...]:
         return tuple(str(v).strip() for v in values if str(v).strip())
+
+    try:
+        axial_water = int(options.axial_water)
+    except (TypeError, ValueError):
+        axial_water = -1
 
     return DepictOptions(
         cyclization=(str(options.cyclization or "none")).strip() or "none",
@@ -867,6 +938,10 @@ def _normalize_options(options: DepictOptions | None) -> DepictOptions:
         triazoles=_clean(options.triazoles),
         thioethers=_clean(options.thioethers),
         overlay=(str(options.overlay or "")).strip(),
+        axial_water=axial_water,
+        counterions=_clean(options.counterions),
+        protonations=_clean(options.protonations),
+        resin=(str(options.resin or "")).strip(),
     )
 
 
@@ -890,6 +965,10 @@ class _Plan:
     site_labels: list[tuple[str, str, int | None, str]] = field(default_factory=list)  # (名称, nterm/sidechain, 位置, 原始写法)
     metals: list[dict[str, Any]] = field(default_factory=list)  # 金属螯合绑定记录
     salts: list[dict[str, Any]] = field(default_factory=list)  # 盐形式记录
+    axial_waters: int = 0  # 已校验的每个金属中心轴向水数（0 表示未指定）
+    counterions: list[dict[str, Any]] = field(default_factory=list)  # 反离子记录（平衡金属螯合物电荷）
+    protonations: list[dict[str, Any]] = field(default_factory=list)  # 显式质子化位点记录
+    resin: dict[str, Any] | None = None  # 树脂结合态连接子记录
     protected_form: dict[str, Any] | None = None
     protected_groups: list[str] = field(default_factory=list)  # 与 units 对应的侧链保护基名
     overlay: dict[str, str] | None = None  # 模板 overlay 信息 {file, name, version}
@@ -989,6 +1068,177 @@ def _used_custom_templates(plan: _Plan, ov: TemplateOverlay) -> list[dict[str, s
         if element in custom_metals:
             add("chelation_metal", element)
     return out
+
+
+def _salt_protonation_split(plan: _Plan) -> list[tuple[dict[str, Any], int]]:
+    """按 plan.salts 顺序为显式质子化位点分配酸分子；返回 [(salt, 去质子化成对阴离子份数)]。"""
+    left = len(plan.protonations)
+    out: list[tuple[dict[str, Any], int]] = []
+    for salt in plan.salts:
+        take = min(left, int(salt["count"]))
+        left -= take
+        out.append((salt, take))
+    return out
+
+
+def _append_metal_notes(plan: _Plan) -> None:
+    """金属螯合说明（含核素/轴向水/反离子的显式声明边界）。"""
+    n_w = plan.axial_waters
+    has_ci = bool(plan.counterions)
+    for binding in plan.metals:
+        element = str(binding.get("element") or "")
+        iso = int(binding.get("isotope") or 0)
+        iso_txt = f"{iso}{element}" if iso else element
+        charge = int(binding.get("charge") or 0)
+        o_donors = int(binding.get("o_donors") or 0)
+        donors_txt = str(binding.get("donors_txt") or binding.get("label_name") or "")
+        net_charge = charge - o_donors
+        unspecified = ["配位几何"]
+        if not n_w:
+            unspecified.append("轴向水")
+        unspecified.append("第二配位层")
+        if not has_ci:
+            unspecified.append("抗衡离子")
+        if not iso:
+            unspecified.append("同位素")
+        unspec_txt = (
+            "、".join(unspecified[:-1]) + "或" + unspecified[-1]
+            if len(unspecified) > 1
+            else unspecified[0]
+        )
+        mass_txt = "精确质量按" + (
+            f"指定核素（{iso_txt}）与其余元素最常见同位素组成" if iso else "最常见同位素组成"
+        )
+        if n_w:
+            mass_txt += f"，并计入轴向水 {n_w}×H2O"
+        plan.notes.append(
+            f"金属螯合：{iso_txt}（形式电荷 {charge:+d}）结合到标记 {binding.get('label_raw', '')}；"
+            f"配位按 {donors_txt} 计，总形式电荷 {charge:+d} − 去质子化 = {net_charge:+d}；"
+            f"图中只表示配位连接（N/O 给体 → 金属），不指定{unspec_txt}；"
+            f"{mass_txt}；实际螯合物种/配位结构未验证。"
+        )
+        if binding.get("chel_custom"):
+            extra_note = str(binding.get("chel_note") or "").strip()
+            plan.notes.append(
+                f"螯合剂 {binding['label_name']}：用户自定义模板，未经内置核验（给体数 N={binding['n_donors']}、"
+                f"O={binding['o_donors']} 为使用者自述，来源：{binding.get('chel_source', '')}）"
+                + (f"；{extra_note}" if extra_note else "")
+                + "；仍按给体数校验并与结构闭环核对。"
+            )
+        if binding.get("metal_custom"):
+            extra_note = str(binding.get("metal_note") or "").strip()
+            plan.notes.append(
+                f"金属 {element}：用户自定义模板，未经内置核验（形式电荷 {charge:+d} 为使用者自述，"
+                f"来源：{binding.get('metal_source', '')}）"
+                + (f"；{extra_note}" if extra_note else "")
+                + "；配位与质量仍按闭环校验。"
+            )
+        if iso:
+            mass = float(binding.get("isotope_mass") or 0.0)
+            common = float(binding.get("isotope_common") or 0.0)
+            delta = float(binding.get("isotope_delta") or 0.0)
+            plan.notes.append(
+                f"同位素：金属 {binding.get('raw', '')} 指定为核素 {iso_txt}（质量数 {iso}；核素质量 {mass:.6f} Da，"
+                f"取自 RDKit 周期表）；相对最常见同位素（{common:.6f} Da）精确质量差 {delta:+.6f} Da；"
+                "分子式不体现同位素差异；不表示同位素丰度/比活度/放射化学纯度或核素来源；"
+                "未指定同位素的其余原子按最常见天然同位素组成计算。"
+            )
+    if n_w:
+        plan.notes.append(
+            f"轴向水：按显式声明为每个金属螯合中心添加 {n_w} 个水分子配体（O→金属 配位键；"
+            f"共 {len(plan.metals)} 个金属中心、{n_w * len(plan.metals)}×H2O）；水分子数目由使用者给出，非内置结论；"
+            "不推断实际配位数/配位几何/水分子取向/质子交换或第二配位层；精确质量与分子式计入这些 H2O。"
+        )
+    if plan.counterions:
+        net_metal = sum(int(b["charge"]) - int(b["o_donors"]) for b in plan.metals)
+        for ci in plan.counterions:
+            count = int(ci["count"])
+            charge = int(ci["charge"])
+            plan.notes.append(
+                f"反离子：{count}×{ci['name']}（电荷 {charge:+d}；来源：{ci.get('source', '')}）；"
+                f"用于平衡金属螯合物净形式电荷 {net_metal:+d}（Σ 反离子电荷×计量 = {-net_metal:+d}，总形式电荷 0）；"
+                "在图中与螯合物并列绘制，仅表示显式计量离子对组成，不指定离子对、溶剂化、质子化位点或实际溶液物种；"
+                "分子式/精确质量包含反离子。"
+            )
+            if ci.get("custom"):
+                extra_note = str(ci.get("note") or "").strip()
+                plan.notes.append(
+                    f"反离子 {ci['key']}：用户自定义模板，未经内置核验（来源：{ci.get('source', '')}）"
+                    + (f"；{extra_note}" if extra_note else "")
+                )
+
+
+def _append_salt_notes(plan: _Plan) -> None:
+    """盐形式说明：默认按中性计量加合物；有显式质子化时按酸分子去质子化配对说明。"""
+    split = _salt_protonation_split(plan)
+    has_prot = bool(plan.protonations)
+    for salt, deprot in split:
+        count = int(salt["count"])
+        if has_prot:
+            if deprot == count:
+                plan.notes.append(
+                    f"盐形式：{count} × {salt['name']}；其中 {deprot} 个酸分子各提供 1 个质子给显式质子化位点，"
+                    "去质子化为一份共轭碱阴离子（−1）并与质子化位点（+1）配对绘制；"
+                    "总形式电荷不变，分子式/精确质量与中性盐加合物相同（仅质子转移）；"
+                    "只表示显式指定的 1:1 离子对示意，不指定其他质子化位点/质子化平衡或实际溶液物种。"
+                )
+            elif deprot == 0:
+                plan.notes.append(
+                    f"盐形式：{count} × {salt['name']}；按中性化学计量加合物（肽·{count} 酸）表示组成，"
+                    "在图中与肽并列绘制，不指定质子转移/离子对（本盐记录未用于显式质子化位点）；"
+                    "实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
+                )
+            else:
+                plan.notes.append(
+                    f"盐形式：{count} × {salt['name']}；其中 {deprot} 个酸分子各提供 1 个质子给显式质子化位点，"
+                    f"其余 {count - deprot} 个按中性化学计量加合物（肽·{count - deprot} 酸）与肽并列绘制；"
+                    "不指定其余酸分子的质子转移/离子对；实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
+                )
+        else:
+            plan.notes.append(
+                f"盐形式：{count} × {salt['name']}；按中性化学计量加合物（肽·{count} 酸）表示组成，"
+                "在图中与肽并列绘制，不指定质子转移/质子化位点或离子对；"
+                "实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
+            )
+        if salt.get("custom"):
+            extra_note = str(salt.get("note") or "").strip()
+            plan.notes.append(
+                f"盐形式 {salt['key']}：用户自定义模板，未经内置核验（来源：{salt.get('source', '')}）"
+                + (f"；{extra_note}" if extra_note else "")
+            )
+    if has_prot:
+        allocated: list[dict[str, Any]] = []
+        for salt, deprot in split:
+            allocated.extend([salt] * deprot)
+        for idx, p in enumerate(plan.protonations):
+            salt = allocated[idx] if idx < len(allocated) else {}
+            plan.notes.append(
+                f"显式质子化：{p['site_txt']} 加质子（形式电荷 +1；伯胺 –NH3⁺，N 端 Pro 为 –NH2⁺–）；"
+                f"由 1 个 {salt.get('name', '酸')} 分子提供质子，该分子去质子化为一份共轭碱阴离子（−1）并与质子化位点配对绘制；"
+                "总形式电荷不变（0），分子式/精确质量与中性盐加合物相同（仅质子转移）；"
+                "只表示显式指定的 1:1 离子对示意，不表示 pKa/质子化平衡/其他质子化位点或实际溶液物种。"
+            )
+
+
+def _resin_delta(resin: dict[str, Any]) -> dict[str, int]:
+    """树脂结合净增量 = 连接子分子式（含 * 对应氢）− H2O（成酯/成酰胺脱水）。"""
+    counts = _formula_counts(str(resin.get("formula") or ""))
+    return _add_counts(counts, {k: -v for k, v in _H2O_COUNTS.items()})
+
+
+def _append_resin_note(plan: _Plan) -> None:
+    resin = plan.resin
+    if resin is None:
+        return
+    delta = _resin_delta(resin)
+    plan.notes.append(
+        f"树脂结合态：{resin['name']}（{resin.get('description', '')}）；"
+        "肽 C 端羧基与树脂连接子（羟基/氨基）缩合成酯键/酰胺键并脱去 H2O，"
+        f"净增 {render_formula(delta)}；SMILES 中 * 为聚合物载体连接点（载体聚合物链/交联度/粒径/载量不绘制）；"
+        f"{resin.get('cleavage', '')}；仅表示连接子结构，不表示树脂载量/连接效率/残余连接子或裂解条件；"
+        f"模板来源：{resin.get('source', '')}"
+        + (f"；{resin['note']}" if resin.get("note") else "")
+    )
 
 
 def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _Plan:
@@ -2173,7 +2423,23 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                         )
                     )
                     continue
-                found = canon_metal.get(element_raw.lower())
+                iso_num = 0
+                lookup_raw = element_raw
+                iso_match = _ISOTOPE_RE.match(element_raw)
+                if iso_match and int(iso_match.group(1)) > 0:
+                    iso_num = int(iso_match.group(1))
+                    lookup_raw = iso_match.group(2)
+                elif any(ch.isdigit() for ch in element_raw):
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"无法识别的金属/核素写法 {element_raw}：同位素写法为 <质量数><元素符号>（如 68Ga、177Lu、64Cu，质量数为正整数）"
+                            f"；已内置金属及形式电荷：{metal_lib_txt}；可用标记：{cands_txt}（示例：{cands_example}）",
+                        )
+                    )
+                    continue
+                found = canon_metal.get(lookup_raw.lower())
                 if found is None:
                     plan.unresolved.append(
                         _unresolved(
@@ -2185,6 +2451,26 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     )
                     continue
                 element, charge = found
+                iso_mass = 0.0
+                iso_delta = 0.0
+                iso_common = 0.0
+                if iso_num:
+                    Chem_iso = _rdkit()[0]
+                    pt_iso = Chem_iso.GetPeriodicTable()
+                    iso_mass = float(pt_iso.GetMassForIsotope(element, iso_num))
+                    if iso_mass <= 0:
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"未收录核素 {iso_num}{element}（核素质量未内置，不猜测同位素质量；"
+                                f"已内置金属及形式电荷：{metal_lib_txt}；可用标记：{cands_txt}；"
+                                f"示例：{element}@{cands[0]['raw']} 或 68Ga@{cands[0]['raw']}）",
+                            )
+                        )
+                        continue
+                    iso_common = float(pt_iso.GetMostCommonIsotopeMass(element))
+                    iso_delta = iso_mass - iso_common
                 if target:
                     tl = target.lower()
                     matched = []
@@ -2260,10 +2546,16 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     continue
                 bound_indices.add(chosen["index"])
                 chel = chel_lib[chosen["name"]]
+                metal_entry = metals_lib.get(element)
+                metal_custom = isinstance(metal_entry, dict) and bool(metal_entry.get("custom"))
                 binding = {
                     "raw": raw,
                     "element": element,
                     "charge": int(charge),
+                    "isotope": iso_num,
+                    "isotope_mass": iso_mass,
+                    "isotope_common": iso_common,
+                    "isotope_delta": iso_delta,
                     "label_name": chosen["name"],
                     "label_raw": chosen["raw"],
                     "site_kind": chosen["site_kind"],
@@ -2272,33 +2564,14 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     "n_donors": int(chel["n_donors"]),
                     "o_donors": int(chel["o_donors"]),
                     "chel_custom": bool(chel.get("custom")),
+                    "donors_txt": str(chel.get("donors_text") or chosen["name"]),
+                    "chel_note": str(chel.get("note") or "").strip(),
+                    "chel_source": str(chel.get("source", "")),
+                    "metal_custom": metal_custom,
+                    "metal_note": str(metal_entry.get("note") or "").strip() if isinstance(metal_entry, dict) else "",
+                    "metal_source": str(metal_entry.get("source", "")) if isinstance(metal_entry, dict) else "",
                 }
                 plan.metals.append(binding)
-                donors_txt = str(chel.get("donors_text") or chosen["name"])
-                net_charge = int(charge) - int(chel["o_donors"])
-                plan.notes.append(
-                    f"金属螯合：{element}（形式电荷 {charge:+d}）结合到标记 {chosen['raw']}；"
-                    f"配位按 {donors_txt} 计，总形式电荷 {charge:+d} − 去质子化 = {net_charge:+d}；"
-                    "图中只表示配位连接（N/O 给体 → 金属），不指定配位几何、轴向水、第二配位层、抗衡离子或同位素；"
-                    "精确质量按最常见同位素组成；实际螯合物种/配位结构未验证。"
-                )
-                if chel.get("custom"):
-                    extra_note = str(chel.get("note") or "").strip()
-                    plan.notes.append(
-                        f"螯合剂 {chosen['name']}：用户自定义模板，未经内置核验（给体数 N={binding['n_donors']}、"
-                        f"O={binding['o_donors']} 为使用者自述，来源：{chel.get('source', '')}）"
-                        + (f"；{extra_note}" if extra_note else "")
-                        + "；仍按给体数校验并与结构闭环核对。"
-                    )
-                metal_entry = metals_lib.get(element)
-                if isinstance(metal_entry, dict) and metal_entry.get("custom"):
-                    extra_note = str(metal_entry.get("note") or "").strip()
-                    plan.notes.append(
-                        f"金属 {element}：用户自定义模板，未经内置核验（形式电荷 {int(charge):+d} 为使用者自述，"
-                        f"来源：{metal_entry.get('source', '')}）"
-                        + (f"；{extra_note}" if extra_note else "")
-                        + "；配位与质量仍按闭环校验。"
-                    )
     elif opts.salts:
         salts_lib = tpl.get("salts") or {}
         if pform is not None:
@@ -2371,19 +2644,366 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                         "smiles": str(salt["smiles"]),
                         "formula": str(salt["formula"]),
                         "source": str(salt.get("source", "")),
+                        "custom": bool(salt.get("custom")),
+                        "note": str(salt.get("note") or "").strip(),
                     }
                 )
-                plan.notes.append(
-                    f"盐形式：{count} × {salt['name']}；按中性化学计量加合物（肽·{count} 酸）表示组成，"
-                    "在图中与肽并列绘制，不指定质子转移/质子化位点或离子对；"
-                    "实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
+
+    # ---- 轴向水（仅金属螯合中心的显式配体）----
+    n_ax = opts.axial_water
+    if n_ax < _AXIAL_WATER_MIN or n_ax > _AXIAL_WATER_MAX:
+        plan.unresolved.append(
+            _unresolved(
+                None,
+                "--axial-water",
+                f"轴向水数目须为 {_AXIAL_WATER_MIN}–{_AXIAL_WATER_MAX} 的整数（当前：{n_ax}）；"
+                "不推断实际配位数或配位几何，轴向水只能显式声明",
+            )
+        )
+    elif n_ax > 0 and not opts.metals:
+        plan.unresolved.append(
+            _unresolved(
+                None,
+                "--axial-water",
+                "--axial-water 需配合 --metal：轴向水仅作为金属螯合中心的显式配体，"
+                "不对游离肽/盐形式/树脂结合态添加（不猜测）",
+            )
+        )
+    elif n_ax > 0 and plan.metals:
+        plan.axial_waters = n_ax
+        for binding in plan.metals:
+            binding["axial_waters"] = n_ax
+
+    # ---- 反离子（仅用于平衡金属螯合物的净形式电荷）----
+    if opts.counterions:
+        ci_lib = tpl.get("counterions") or {}
+        ci_avail = "、".join(f"{k}（{int(v.get('charge', 0)):+d}）" for k, v in ci_lib.items()) or "（无）"
+        ci_examples = "、".join(f"{k}:1" for k in ci_lib) or "（无）"
+        if not opts.metals:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--counterion",
+                    "--counterion 仅用于平衡 --metal 金属螯合物的形式电荷（不用于游离肽或盐形式；"
+                    f"盐形式/质子化请用 --salt/--protonate）；内置反离子（电荷）：{ci_avail}",
                 )
-                if salt.get("custom"):
-                    extra_note = str(salt.get("note") or "").strip()
-                    plan.notes.append(
-                        f"盐形式 {key}：用户自定义模板，未经内置核验（来源：{salt.get('source', '')}）"
-                        + (f"；{extra_note}" if extra_note else "")
+            )
+        elif skip_metal_salt:
+            pass
+        elif not plan.metals:
+            if not plan.unresolved:
+                plan.unresolved.append(
+                    _unresolved(None, "--counterion", "没有可平衡的金属螯合记录：请先检查 --metal 写法")
+                )
+        else:
+            net_metal = sum(int(b["charge"]) - int(b["o_donors"]) for b in plan.metals)
+            seen_ci: set[str] = set()
+            ci_errors = 0
+            for raw in opts.counterions:
+                raw_txt = raw.strip()
+                m_ci = _SALT_SPEC_RE.match(raw_txt)
+                if not m_ci:
+                    ci_errors += 1
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            "反离子需显式给出化学计量（如 cl:1、tfa:1、na:1），不按电荷自动猜测"
+                            f"；内置反离子（电荷）：{ci_avail}；写法示例：{ci_examples}",
+                        )
                     )
+                    continue
+                key_raw, count_txt = m_ci.group(1), m_ci.group(2)
+                ci_key = key_raw.lower()
+                ci_entry = ci_lib.get(ci_key)
+                if not isinstance(ci_entry, dict):
+                    ci_errors += 1
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"未内置反离子 {key_raw}（内置：{ci_avail}；不猜测其他反离子）；写法示例：{ci_examples}",
+                        )
+                    )
+                    continue
+                ci_count = int(count_txt)
+                if ci_count < _SALT_MIN_COUNT or ci_count > _SALT_MAX_COUNT:
+                    ci_errors += 1
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"反离子化学计量 {ci_count} 超出支持范围（{_SALT_MIN_COUNT}–{_SALT_MAX_COUNT}；须为正整数）",
+                        )
+                    )
+                    continue
+                if ci_key in seen_ci:
+                    ci_errors += 1
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"反离子 {ci_key} 重复指定（同一反离子只写一次并用计量表示，如 {ci_key}:2）",
+                        )
+                    )
+                    continue
+                seen_ci.add(ci_key)
+                plan.counterions.append(
+                    {
+                        "raw": raw,
+                        "key": ci_key,
+                        "name": str(ci_entry.get("name") or ci_key),
+                        "count": ci_count,
+                        "smiles": str(ci_entry["smiles"]),
+                        "formula": str(ci_entry["formula"]),
+                        "charge": int(ci_entry["charge"]),
+                        "source": str(ci_entry.get("source", "")),
+                        "custom": bool(ci_entry.get("custom")),
+                        "note": str(ci_entry.get("note") or "").strip(),
+                    }
+                )
+            if not ci_errors and plan.counterions:
+                total_ion = sum(int(ci["charge"]) * int(ci["count"]) for ci in plan.counterions)
+                if net_metal == 0:
+                    plan.counterions = []
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            "--counterion",
+                            "金属螯合物净形式电荷为 0，无需反离子（--counterion 仅显式平衡带形式电荷的金属螯合物；不按电荷自动猜测）",
+                        )
+                    )
+                elif total_ion != -net_metal:
+                    plan.counterions = []
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            "--counterion",
+                            f"反离子电荷不匹配：金属螯合物净形式电荷 {net_metal:+d}，"
+                            f"需要 Σ(反离子电荷×计量) = {-net_metal:+d}，当前为 {total_ion:+d}；"
+                            f"内置反离子（电荷）：{ci_avail}；不按电荷自动猜测",
+                        )
+                    )
+
+    # ---- 显式质子化位点（--protonate，须配合一元酸 --salt）----
+    if opts.protonations:
+        if not opts.salts:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--protonate",
+                    "--protonate 需配合 --salt NAME:COUNT 且所用盐须为一元酸（tfa/acetate/formate/hcl/mesylate/tosylate）："
+                    "由酸分子提供质子并以其共轭碱作为抗衡离子；不猜测质子来源/反离子",
+                )
+            )
+        elif skip_metal_salt:
+            pass
+        elif not plan.salts:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--protonate",
+                    "--protonate 未找到有效的 --salt 记录：请先修正 --salt 写法（须为内置一元酸或内置盐单质子酸）",
+                )
+            )
+        else:
+            Chem_p = _rdkit()[0]
+            prot_errors = 0
+            monoprotic_ok = True
+            for salt in plan.salts:
+                acid = Chem_p.MolFromSmiles(salt["smiles"])
+                n_sites = len(_acid_sites(Chem_p, acid)) if acid is not None else 0
+                if n_sites != 1:
+                    monoprotic_ok = False
+                    prot_errors += 1
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            "--protonate",
+                            f"盐 {salt['key']} 的酸模板不是一元酸（可去质子化位点 {n_sites} 个）：显式质子化需一元酸"
+                            "（tfa/acetate/formate/hcl/mesylate/tosylate）；多元酸去质子化位点/质子化程度不唯一，"
+                            "请去掉 --protonate 按中性加合物绘制",
+                        )
+                    )
+            total_acid = sum(int(s["count"]) for s in plan.salts)
+            if monoprotic_ok and len(opts.protonations) > total_acid:
+                prot_errors += 1
+                plan.unresolved.append(
+                    _unresolved(
+                        None,
+                        "--protonate",
+                        f"显式质子化位点数 {len(opts.protonations)} 超过 --salt 酸分子总数 {total_acid}："
+                        "每个质子化位点需要一个酸分子提供质子",
+                    )
+                )
+            elif monoprotic_ok:
+                seen_prot_n = False
+                seen_prot_pos: set[int] = set()
+                prot_records: list[dict[str, Any]] = []
+                for raw in opts.protonations:
+                    site = raw.strip()
+                    if site.upper() == "N":
+                        if seen_prot_n:
+                            prot_errors += 1
+                            plan.unresolved.append(_unresolved(None, raw, "N 端显式质子化位点重复指定"))
+                            continue
+                        if parsed.nterm_mods:
+                            why = "N 端已有修饰，不能作为显式质子化位点"
+                        elif pform is not None:
+                            why = f"保护形式 {p_name} 已占据 N 端，不能作为显式质子化位点（请脱保护或改用 --protected none）"
+                        elif plan.head_to_tail:
+                            why = "N 端已参与头尾成环，不能作为显式质子化位点"
+                        elif "N" in used_lac:
+                            why = "N 端 α-氨基已用于侧链-主链内酰胺成键，不能作为显式质子化位点"
+                        elif nterm_label is not None:
+                            why = "N 端已有标记/偶联物，不能作为显式质子化位点"
+                        else:
+                            why = ""
+                        if why:
+                            prot_errors += 1
+                            plan.unresolved.append(_unresolved(None, raw, why))
+                            continue
+                        seen_prot_n = True
+                        prot_records.append(
+                            {"raw": raw, "site_kind": "nterm", "pos": None, "site_txt": "N 端"}
+                        )
+                        continue
+                    m_site = _SITE_RE.match(site)
+                    if not m_site:
+                        prot_errors += 1
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"无法识别的质子化位点 {site}（N 端写 N；侧链伯胺写 [前缀]位置，如 K4 或 4）",
+                            )
+                        )
+                        continue
+                    prefix_txt, pos_txt = m_site.group(1), m_site.group(2)
+                    pos = int(pos_txt)
+                    if pos not in res_by_pos:
+                        prot_errors += 1
+                        plan.unresolved.append(
+                            _unresolved(None, raw, f"质子化位点 {site} 超出序列范围（1–{n_res}）")
+                        )
+                        continue
+                    r = res_by_pos[pos]
+                    if prefix_txt:
+                        allowed = {r.aa, r.alias or "", r.label}
+                        if r.alias in D_ALIAS_TO_AA:
+                            allowed.add(D_ALIAS_TO_AA[r.alias])
+                        if prefix_txt not in allowed:
+                            prot_errors += 1
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None, raw, f"位点前缀 {prefix_txt} 与第 {pos} 位残基 {r.label} 不符"
+                                )
+                            )
+                            continue
+                    if not _is_amine_donor(r):
+                        prot_errors += 1
+                        if r.mods:
+                            reason = f"位置 {pos} 残基 {r.label} 带修饰，没有可用的游离侧链伯胺质子化位点"
+                        else:
+                            reason = (
+                                f"位置 {pos} 残基 {r.label} 没有可用的侧链伯胺质子化位点"
+                                "（仅未修饰 Lys/Orn/Dab/Dap 侧链伯胺；N 端写 N）"
+                            )
+                        plan.unresolved.append(_unresolved(None, raw, reason))
+                        continue
+                    if pos in seen_prot_pos:
+                        prot_errors += 1
+                        plan.unresolved.append(
+                            _unresolved(None, raw, f"位置 {pos} 的显式质子化位点重复指定")
+                        )
+                        continue
+                    if pos in used_lac:
+                        prot_errors += 1
+                        plan.unresolved.append(
+                            _unresolved(
+                                None, raw, f"位置 {pos} 的侧链氨基已用于内酰胺成键，不能作为显式质子化位点"
+                            )
+                        )
+                        continue
+                    if pos in sidechain_label:
+                        prot_errors += 1
+                        plan.unresolved.append(
+                            _unresolved(
+                                None, raw, f"位置 {pos} 已有标记/偶联物占用侧链氨基，不能作为显式质子化位点"
+                            )
+                        )
+                        continue
+                    seen_prot_pos.add(pos)
+                    prot_records.append(
+                        {
+                            "raw": raw,
+                            "site_kind": "sidechain",
+                            "pos": pos,
+                            "site_txt": f"第 {pos} 位 {r.label} 侧链伯胺",
+                        }
+                    )
+                if not prot_errors:
+                    plan.protonations = prot_records
+
+    # ---- 树脂结合态（--resin NAME；只画连接子，不画聚合物载体）----
+    resin_raw = opts.resin.strip()
+    if resin_raw and resin_raw.lower() != "none":
+        resins_lib = tpl.get("resins") or {}
+        resin_key = resin_raw.lower()
+        resin_entry = resins_lib.get(resin_key)
+        if not isinstance(resin_entry, dict):
+            avail_res = "、".join(resins_lib) or "（无）"
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--resin",
+                    f"未内置树脂 {resin_raw}（可选：{avail_res}；不猜测树脂/连接子结构）",
+                )
+            )
+        else:
+            resin_conflicts: list[str] = []
+            if plan.suffix != "O":
+                resin_conflicts.append(
+                    "树脂结合态需要 C 端游离羧基（-COOH），当前 C 端不是游离羧酸"
+                    "（C 端修饰/酰胺化/保护形式后缀等已改变 C 端），不猜测"
+                )
+            if plan.head_to_tail or opts.cyclization == "head-to-tail":
+                resin_conflicts.append("头尾成环占用 C 端羧基，与树脂结合态冲突")
+            if "C" in used_lac:
+                resin_conflicts.append("侧链-主链内酰胺（i-C）占用 C 端羧基，与树脂结合态冲突")
+            if (
+                opts.salts or plan.salts or opts.metals or plan.metals
+                or opts.counterions or opts.protonations or plan.protonations
+                or opts.axial_water > 0 or plan.axial_waters > 0
+            ):
+                resin_conflicts.append(
+                    "树脂结合态只能与共价修饰组合；盐形式/金属螯合/反离子/显式质子化/轴向水"
+                    "不适用于树脂结合态（不猜测）"
+                )
+            if resin_conflicts:
+                for msg in resin_conflicts:
+                    plan.unresolved.append(_unresolved(None, "--resin", msg))
+            else:
+                plan.resin = {
+                    "raw": resin_raw,
+                    "key": resin_key,
+                    "name": str(resin_entry.get("name") or resin_key),
+                    "description": str(resin_entry.get("description") or ""),
+                    "smiles": str(resin_entry["smiles"]),
+                    "reactive": str(resin_entry.get("reactive") or ""),
+                    "formula": str(resin_entry["formula"]),
+                    "cleavage": str(resin_entry.get("cleavage") or ""),
+                    "source": str(resin_entry.get("source") or ""),
+                    "note": str(resin_entry.get("note") or ""),
+                }
+
+    # ---- 金属/盐说明（依赖轴向水/反离子/显式质子化解析结果）----
+    if plan.metals:
+        _append_metal_notes(plan)
+    if plan.salts:
+        _append_salt_notes(plan)
+    if plan.resin is not None:
+        _append_resin_note(plan)
 
     # ---- 未给出配对/位点时的说明（不猜测成环） ----
     if opts.cyclization == "sidechain" and not plan.lactam_pairs:
@@ -2886,6 +3506,155 @@ def _form_thioether(Chem, mol: Any, cys_pos: int, maleimide_raw: str) -> Any:
     return out
 
 
+def _acid_sites(Chem, acid: Any) -> list[int]:
+    """一元酸的可去质子化位点：羧酸/磺酸 -OH 氧，以及卤化氢（HCl/HBr/HI）。"""
+    sites: list[int] = []
+    seen: set[int] = set()
+    for smarts in ("[CX3](=O)[OX2H1]", "[SX4](=O)(=O)[OX2H1]"):
+        patt = Chem.MolFromSmarts(smarts)
+        if patt is None:
+            continue
+        for match in acid.GetSubstructMatches(patt):
+            for idx in match:
+                atom = acid.GetAtomWithIdx(idx)
+                if atom.GetSymbol() == "O" and atom.GetTotalNumHs() == 1 and idx not in seen:
+                    seen.add(idx)
+                    sites.append(idx)
+    for atom in acid.GetAtoms():
+        if (
+            atom.GetSymbol() in ("Cl", "Br", "I")
+            and atom.GetTotalNumHs() == 1
+            and atom.GetDegree() == 0
+            and atom.GetIdx() not in seen
+        ):
+            seen.add(atom.GetIdx())
+            sites.append(atom.GetIdx())
+    return sites
+
+
+def _deprotonate_acid(Chem, acid: Any, label: str = "") -> Any:
+    """一元酸去质子化为共轭碱阴离子（−1）。"""
+    sites = _acid_sites(Chem, acid)
+    if len(sites) != 1:
+        raise DepictionError(
+            f"内部错误：酸模板 {label} 不是一元酸（可去质子化位点 {len(sites)} 个），无法去质子化"
+        )
+    rw = Chem.RWMol(acid)
+    atom = rw.GetAtomWithIdx(sites[0])
+    atom.SetFormalCharge(-1)
+    atom.SetNumExplicitHs(0)
+    atom.SetNoImplicit(True)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"盐 {label} 的酸模板去质子化后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out
+
+
+def _protonate_amine(Chem, mol: Any, site_kind: str, pos: int | None, n_res: int) -> Any:
+    """显式质子化：N 端 α-氨基或指定残基未修饰侧链伯胺加质子（+1）。"""
+    if site_kind == "nterm":
+        hits = _atoms_with(mol, res=1, symbol="N", role="bb_n")
+        where = "N 端 α-氨基"
+        if len(hits) != 1:
+            raise DepictionError("内部错误：找不到 N 端 α-氨基氮原子，无法显式质子化")
+        idx = hits[0]
+        atom = mol.GetAtomWithIdx(idx)
+        h_before = atom.GetTotalNumHs()
+        if atom.GetDegree() > 2 or h_before < 1 or h_before > 2:
+            raise DepictionError("内部错误：N 端 α-氨基氮的价态/氢数异常，无法显式质子化")
+    else:
+        hits = _atoms_with(mol, res=pos, symbol="N", exclude_role="bb_n")
+        where = f"第 {pos} 位侧链伯胺"
+        if len(hits) != 1:
+            raise DepictionError(f"内部错误：找不到第 {pos} 位侧链伯胺氮原子，无法显式质子化")
+        idx = hits[0]
+        atom = mol.GetAtomWithIdx(idx)
+        h_before = atom.GetTotalNumHs()
+        if atom.GetDegree() != 1 or h_before != 2:
+            raise DepictionError(f"内部错误：第 {pos} 位侧链伯胺氮的价态/氢数异常，无法显式质子化")
+    rw = Chem.RWMol(mol)
+    n_atom = rw.GetAtomWithIdx(idx)
+    n_atom.SetFormalCharge(1)
+    n_atom.SetNumExplicitHs(h_before + 1)
+    n_atom.SetNoImplicit(True)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(f"{where}显式质子化后的结构无法通过化学价校验，拒绝渲染：{exc}") from exc
+    return out
+
+
+def _attach_resin(Chem, mol: Any, resin: dict[str, Any], n_res: int) -> Any:
+    """把肽 C 端羧基与树脂连接子（羟基/氨基）缩合成酯/酰胺键（脱去 H2O），保留 * 载体连接点。"""
+    patt = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
+    matches = []
+    if patt is not None:
+        for m in mol.GetSubstructMatches(patt):
+            c_atom = mol.GetAtomWithIdx(m[0])
+            if (
+                c_atom.HasProp("role")
+                and c_atom.GetProp("role") == "bb_c"
+                and c_atom.HasProp("res")
+                and c_atom.GetIntProp("res") == n_res
+            ):
+                matches.append(m)
+    if len(matches) != 1:
+        raise DepictionError("内部错误：找不到唯一的 C 端羧基（-COOH），无法连接树脂")
+    c_idx, _o_dbl, oh_idx = matches[0]
+    link = Chem.MolFromSmiles(str(resin.get("smiles") or ""))
+    if link is None:
+        raise DepictionError(f"内部错误：树脂 {resin.get('key', '')} 的连接子 SMILES 无法解析")
+    dummies = [a.GetIdx() for a in link.GetAtoms() if a.GetAtomicNum() == 0]
+    if len(dummies) != 1:
+        raise DepictionError(f"内部错误：树脂 {resin.get('key', '')} 连接子应恰有 1 个载体连接点 *")
+    from rdkit.Chem import rdMolDescriptors as _rmd
+
+    from_formula = _rmd.CalcMolFormula(link).replace("*", "")
+    if _formula_counts(from_formula) != _formula_counts(str(resin.get("formula") or "")):
+        raise DepictionError(
+            f"内部错误：树脂 {resin.get('key', '')} 的连接子 SMILES 分子式（{from_formula}）与声明不一致"
+        )
+    reactive = str(resin.get("reactive") or "")
+    if reactive == "hydroxyl":
+        smarts = "[OX2H1]"
+    elif reactive == "amine":
+        smarts = "[NX3;H2;!$(NC=O)]"
+    else:
+        raise DepictionError(f"内部错误：树脂 {resin.get('key', '')} 的反应基团类型未支持：{reactive}")
+    rpatt = Chem.MolFromSmarts(smarts)
+    rmatches = link.GetSubstructMatches(rpatt) if rpatt is not None else ()
+    if len(rmatches) != 1 or len(rmatches[0]) != 1:
+        raise DepictionError(
+            f"内部错误：树脂 {resin.get('key', '')} 连接子的反应位点不唯一（匹配 {len(rmatches)} 个）"
+        )
+    h_idx = rmatches[0][0]
+    rw = Chem.RWMol(mol)
+    rw.RemoveAtom(oh_idx)
+    core = rw.GetMol()
+    try:
+        Chem.SanitizeMol(core)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(f"树脂连接前移除 C 端羟基失败，拒绝渲染：{exc}") from exc
+    if c_idx > oh_idx:
+        c_idx -= 1
+    combo = Chem.RWMol(Chem.CombineMols(core, link))
+    off = core.GetNumAtoms()
+    combo.AddBond(c_idx, h_idx + off, Chem.BondType.SINGLE)
+    out = combo.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"树脂 {resin.get('name', '')} 连接后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out
+
+
 def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
     """把螯合剂标记（DOTA/NOTA/EDTA/NTA/TETA）的游离羧基去质子化，并以配位键把 N/O 给体接到金属离子。"""
     tag = binding["label_raw"]
@@ -2933,10 +3702,18 @@ def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
         o_atom.SetFormalCharge(-1)
         o_atom.SetNumExplicitHs(0)
     metal = Chem.Atom(binding["element"])
+    if binding.get("isotope"):
+        metal.SetIsotope(int(binding["isotope"]))
     metal.SetFormalCharge(int(binding["charge"]))
     m_idx = rw.AddAtom(metal)
     for donor_idx in (*n_hits, *oh_hits):
         rw.AddBond(donor_idx, m_idx, Chem.BondType.DATIVE)
+    for _ in range(max(0, int(binding.get("axial_waters") or 0))):
+        water_o = Chem.Atom("O")
+        water_o.SetNumExplicitHs(2)
+        water_o.SetNoImplicit(True)
+        w_idx = rw.AddAtom(water_o)
+        rw.AddBond(w_idx, m_idx, Chem.BondType.DATIVE)
     out = rw.GetMol()
     try:
         Chem.SanitizeMol(out)
@@ -3081,6 +3858,10 @@ def _has_edits(plan: _Plan) -> bool:
         or plan.thioether_pairs
         or plan.metals
         or plan.salts
+        or plan.axial_waters > 0
+        or plan.counterions
+        or plan.protonations
+        or plan.resin is not None
     )
 
 
@@ -3116,8 +3897,16 @@ def _compute_form(plan: _Plan) -> str:
         parts.append(str(pform["name"]))
     if plan.metals:
         parts.append("金属螯合")
+    if plan.axial_waters:
+        parts.append("轴向水")
+    if plan.counterions:
+        parts.append("反离子")
     if plan.salts:
         parts.append("盐形式")
+    if plan.protonations:
+        parts.append("显式质子化")
+    if plan.resin is not None:
+        parts.append("树脂结合态")
     return " + ".join(parts)
 
 
@@ -3227,9 +4016,57 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             delta = {binding["element"]: 1, "H": -deprot}
             expected_counts = _add_counts(expected_counts, delta)
             expected_mono += _counts_mono(pt, delta)
+            if binding.get("isotope"):
+                expected_mono += float(binding.get("isotope_delta") or 0.0)
             expected_charge += int(binding["charge"]) - deprot
             delta_parts.append(f"+{_signed_formula(delta)}（金属螯合 {binding['raw']}）")
-        for salt in plan.salts:
+            n_w = int(binding.get("axial_waters") or 0)
+            if n_w:
+                water = {k: v * n_w for k, v in _H2O_COUNTS.items()}
+                expected_counts = _add_counts(expected_counts, water)
+                expected_mono += _counts_mono(pt, water)
+                delta_parts.append(
+                    f"+{render_formula(water)}（轴向水 {n_w}×H2O，{binding['raw']}）"
+                )
+        for ci in plan.counterions:
+            ion = Chem.MolFromSmiles(str(ci["smiles"]))
+            if ion is None:
+                raise DepictionError(f"内部错误：反离子模板 {ci['key']} 的 SMILES 无法解析")
+            ion_formula = re.sub(r"[+-]\d*$", "", rdMolDescriptors.CalcMolFormula(ion))
+            ion_counts = _formula_counts(ion_formula)
+            if ion_counts != _formula_counts(str(ci["formula"])):
+                raise DepictionError(f"内部错误：反离子 {ci['key']} 的模板分子式与声明不一致")
+            if int(Chem.GetFormalCharge(ion)) != int(ci["charge"]):
+                raise DepictionError(f"内部错误：反离子 {ci['key']} 的模板电荷与声明不一致")
+            ci_count = int(ci["count"])
+            scaled_ci = {k: v * ci_count for k, v in ion_counts.items()}
+            for _ in range(ci_count):
+                mol = Chem.CombineMols(mol, ion)
+            try:
+                Chem.SanitizeMol(mol)
+            except Exception as exc:  # noqa: BLE001
+                raise DepictionError(
+                    f"反离子 {ci['raw']} 拼接后的结构无法通过化学价校验，拒绝渲染：{exc}"
+                ) from exc
+            expected_counts = _add_counts(expected_counts, scaled_ci)
+            expected_mono += _counts_mono(pt, scaled_ci)
+            expected_charge += int(ci["charge"]) * ci_count
+            delta_parts.append(
+                f"+{render_formula(scaled_ci)}（{ci_count}×{ci['name']}，反离子）"
+            )
+        for p in plan.protonations:
+            mol = _protonate_amine(Chem, mol, p["site_kind"], p["pos"], len(parsed.residues))
+            h_add = {"H": 1}
+            expected_counts = _add_counts(expected_counts, h_add)
+            expected_mono += _counts_mono(pt, h_add)
+            expected_charge += 1
+            delta_parts.append(f"+H（显式质子化 {p['site_txt']}）")
+        salt_split = (
+            _salt_protonation_split(plan)
+            if plan.protonations
+            else [(salt, 0) for salt in plan.salts]
+        )
+        for salt, deprot_p in salt_split:
             acid = Chem.MolFromSmiles(salt["smiles"])
             if acid is None:
                 raise DepictionError(f"内部错误：盐形式模板 {salt['key']} 的 SMILES 无法解析")
@@ -3239,7 +4076,12 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
                 raise DepictionError(f"内部错误：盐形式 {salt['key']} 的模板分子式与声明不一致")
             count = int(salt["count"])
             scaled = {k: v * count for k, v in acid_counts.items()}
-            for _ in range(count):
+            if deprot_p:
+                scaled = _add_counts(scaled, {"H": -deprot_p})
+                anion = _deprotonate_acid(Chem, acid, salt["key"])
+                for _ in range(deprot_p):
+                    mol = Chem.CombineMols(mol, anion)
+            for _ in range(count - deprot_p):
                 mol = Chem.CombineMols(mol, acid)
             try:
                 Chem.SanitizeMol(mol)
@@ -3247,11 +4089,28 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
                 raise DepictionError(f"盐形式 {salt['raw']} 拼接后的结构无法通过化学价校验，拒绝渲染：{exc}") from exc
             expected_counts = _add_counts(expected_counts, scaled)
             expected_mono += _counts_mono(pt, scaled)
-            delta_parts.append(f"+{render_formula(scaled)}（{count}×{salt['name']}，盐形式）")
+            expected_charge -= deprot_p
+            salt_suffix = f"{count}×{salt['name']}，盐形式"
+            if deprot_p:
+                salt_suffix += f"；其中 {deprot_p} 分子提供质子"
+            delta_parts.append(f"+{render_formula(scaled)}（{salt_suffix}）")
+        if plan.resin is not None:
+            mol = _attach_resin(Chem, mol, plan.resin, len(parsed.residues))
+            delta_resin = _resin_delta(plan.resin)
+            expected_counts = _add_counts(expected_counts, delta_resin)
+            expected_mono += _counts_mono(pt, delta_resin)
+            delta_parts.append(
+                f"+{_signed_formula(delta_resin)}（{plan.resin['name']}，脱去 H2O）"
+            )
 
     expected_formula = render_formula(expected_counts)
     formula_got_raw = rdMolDescriptors.CalcMolFormula(mol)
     formula_got = re.sub(r"[+-]\d*$", "", formula_got_raw)
+    if plan.resin is not None:
+        dummy_count = sum(1 for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0)
+        if dummy_count != 1:
+            raise DepictionError(f"内部错误：树脂结合态应恰有 1 个载体连接点 *（实际 {dummy_count} 个）")
+        formula_got = formula_got.replace("*", "")
     mono_got = float(Descriptors.ExactMolWt(mol))
     charge_got = int(Chem.GetFormalCharge(mol))
     if (
@@ -3520,6 +4379,14 @@ def build_conformer(
         Chem, _rdDepictor, _rdCoordGen, _rdMolDescriptors, _Descriptors, _ = _rdkit()
         from rdkit.Chem import AllChem
 
+        if any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms()):
+            meta["blocked"] = True
+            meta["note"] = (
+                "树脂结合态不生成三维构象（树脂连接子含聚合物载体连接点 *）："
+                "载体聚合物链/交联结构未建模，RDKit ETKDG/MMFF94/UFF 无法对载体连接点嵌入或优化；"
+                "如需树脂-肽三维结构，请参考实验结构或专门的聚合物/界面建模。"
+            )
+            return meta, ""
         metals = sorted(
             {
                 atom.GetSymbol()
@@ -3646,6 +4513,10 @@ def depict_peptide(
         opts.triazoles,
         opts.thioethers,
         opts.overlay,
+        opts.axial_water,
+        opts.counterions,
+        opts.protonations,
+        opts.resin,
     )
     meta, svg = _depict_cached(
         sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble, overlay_signature(opts.overlay)

@@ -256,6 +256,10 @@ class AnalysisContext:
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None
+    axial_water: int = 0  # 每个金属螯合中心的轴向水分子数（0–4，显式声明）
+    counterions: list[str] = field(default_factory=list)  # 平衡金属螯合物净电荷的反离子 "NAME:COUNT"
+    protonations: list[str] = field(default_factory=list)  # 显式质子化位点 "N" 或 "[前缀]位置"（须配合一元酸 --salt）
+    resin: str = ""  # 树脂结合态连接子键（wang / 2-ctc / rink-amide；空表示无）
 
     def missing_scale_inputs(self) -> list[str]:
         missing = []

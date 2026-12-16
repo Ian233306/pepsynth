@@ -3899,3 +3899,765 @@ def test_direction4_overlay_cache_isolation(tmp_path: Path) -> None:
         with pytest.raises(DepictionError):
             depict_peptide("K", options=DepictOptions(labels=("MyDye@N",)))
 
+
+# --------------------------------------------------------------------------
+# 方向5：表示能力扩展（同位素 / 轴向水 / 反离子 / 显式质子化 / 树脂 / 支化 PEG）
+# --------------------------------------------------------------------------
+
+
+def test_direction5_templates_add_branched_peg_counterions_and_resins() -> None:
+    tpl = _tpl()
+    assert tpl["version"] == "2026-12-16.4"
+    assert depiction_template_version() == "2026-12-16.4"
+
+    fams = tpl["branched_label_families"]
+    assert set(fams) == {"2armPEG", "3armPEG"}
+    for key, arms, label in (("2armPEG", 2, "二臂"), ("3armPEG", 3, "三臂")):
+        fam = fams[key]
+        assert fam["arms"] == arms and fam["n_min"] == 1 and fam["n_max"] == 24
+        assert fam["arm_prefix"] == "CO" and fam["arm_repeat"] == "CCO" and fam["arm_suffix"] == "C"
+        assert fam["reactive"] == "carboxyl"
+        assert "每条臂 n=1–24" in fam["description"] and label in fam["description"]
+        assert fam["source"] and "非特定厂商产品" in fam["source"]
+        assert f"{key}n" in tpl["label_notes"]
+    assert "二臂支化 mPEG 羧酸" in tpl["label_notes"]["2armPEGn"]
+    assert "总重复单元数 2n" in tpl["label_notes"]["2armPEGn"]
+    assert "三臂支化 mPEG 羧酸" in tpl["label_notes"]["3armPEGn"]
+    assert "总重复单元数 3n" in tpl["label_notes"]["3armPEGn"]
+    assert "不指向特定厂商产品或支化度分布" in tpl["label_notes"]["2armPEGn"]
+
+    ci = tpl["counterions"]
+    assert set(ci) == {"cl", "br", "tfa", "acetate", "formate", "mesylate", "tosylate", "na", "k"}
+    for key in ("cl", "br", "tfa", "acetate", "formate", "mesylate", "tosylate"):
+        assert ci[key]["charge"] == -1, key
+    for key in ("na", "k"):
+        assert ci[key]["charge"] == 1, key
+    for key, entry in ci.items():
+        ion = Chem.MolFromSmiles(entry["smiles"])
+        assert ion is not None, key
+        assert Chem.GetFormalCharge(ion) == entry["charge"], key
+        formula = re.sub(r"[+-]\d*$", "", rdMolDescriptors.CalcMolFormula(ion))
+        assert formula == entry["formula"], key
+        assert entry["name"] and entry["source"] and entry["note"]
+
+    resins = tpl["resins"]
+    assert set(resins) == {"wang", "2-ctc", "rink-amide"}
+    expected_formulas = {"wang": "C8H9O2", "2-ctc": "C19H14ClO", "rink-amide": "C16H18NO3"}
+    for key, entry in resins.items():
+        mol = Chem.MolFromSmiles(entry["smiles"])
+        assert mol is not None and entry["smiles"].count("*") == 1, key
+        assert entry["formula"] == expected_formulas[key], key
+        assert rdMolDescriptors.CalcMolFormula(mol).replace("*", "") == entry["formula"], key
+        assert entry["reactive"] in {"hydroxyl", "amine"}, key
+        assert entry["name"] and entry["cleavage"] and entry["source"] and entry["note"]
+    assert "C 端为游离羧酸" in resins["wang"]["cleavage"]
+    assert "C 端为酰胺" in resins["rink-amide"]["cleavage"]
+    assert "2-氯三苯甲基" in resins["2-ctc"]["description"]
+    assert tpl["resin_notes"]["scope"]
+    assert "protonation" in tpl["salt_notes"] and "counterion" in tpl["salt_notes"]["combination"]
+
+
+def test_direction5_branched_peg_labels_render_and_refuse(tmp_path: Path) -> None:
+    tpl = _tpl()
+    lm2 = depict._label_material(tpl, "2armPEG1")
+    assert lm2["family"] == "2armPEG" and lm2["n"] == 1 and lm2["arms"] == 2
+    assert lm2["display"] == "2armPEG1" and lm2["reactive"] == "carboxyl"
+    assert lm2["note_key"] == "2armPEGn"
+    assert lm2["smiles"] == "O=C(O)COC(COCCOC)COCCOC"
+    lm3 = depict._label_material(tpl, "3armPEG2")
+    assert lm3["family"] == "3armPEG" and lm3["n"] == 2 and lm3["arms"] == 3
+    assert lm3["display"] == "3armPEG2" and lm3["note_key"] == "3armPEGn"
+
+    r2 = depict_peptide("K", options=DepictOptions(labels=("2armPEG1@N",)))
+    assert r2["ok"] is True
+    assert r2["formula"] == "C17H34N2O8"
+    assert r2["mono_mass"] == pytest.approx(394.2315, abs=2e-3)
+    assert r2["formal_charge"] == 0
+    assert r2["form"] == "线性前体 + 标记/偶联物"
+    assert r2["formula_delta"] == "+C11H20O6（2armPEG1@N）"
+    assert any("离散通式 2armPEGn（二臂支化 mPEG 羧酸，n=1–24）" in n for n in r2["notes"])
+    assert any("总重复单元数 2n" in n for n in r2["notes"])
+    assert any("不指向特定厂商产品或支化度分布" in n for n in r2["notes"])
+
+    r3 = depict_peptide("K", options=DepictOptions(labels=("3armPEG2@N",)))
+    assert r3["formula"] == "C28H56N2O13"
+    assert r3["mono_mass"] == pytest.approx(628.3782, abs=2e-3)
+    assert r3["formula_delta"] == "+C22H42O11（3armPEG2@N）"
+    assert any("离散通式 3armPEGn（三臂支化 mPEG 羧酸，n=1–24）" in n for n in r3["notes"])
+    assert any("总重复单元数 3n" in n for n in r3["notes"])
+
+    upper = depict_peptide("K", options=DepictOptions(labels=("2armPEG2@N",)))
+    lower = depict_peptide("K", options=DepictOptions(labels=("2armpeg2@N",)))
+    assert upper["formula"] == lower["formula"] == "C21H42N2O10"
+    assert upper["mono_mass"] == pytest.approx(482.2839, abs=2e-3)
+    assert upper["formula_delta"] == "+C15H28O8（2armPEG2@N）"
+    assert lower["formula_delta"] == "+C15H28O8（2armpeg2@N）"
+
+    bad_cases = [
+        ("2armPEG0@N", "PEG 聚合度超出内置换算范围：2armPEG0"),
+        ("2armPEG0@N", "2armPEGn 仅支持每条臂 n=1–24；可选：2armPEG1–2armPEG24，须显式写出离散聚合度"),
+        ("3armPEG25@N", "PEG 聚合度超出内置换算范围：3armPEG25"),
+        ("3armPEG25@N", "3armPEGn 仅支持每条臂 n=1–24；可选：3armPEG1–3armPEG24"),
+        ("4armPEG1@N", "未内置标记/偶联物 4armPEG1 的结构模板"),
+        ("4armPEG1@N", "可选支化写法：2armPEG1–2armPEG24、3armPEG1–3armPEG24"),
+        ("PEG@N", "可选支化写法：2armPEG1–2armPEG24、3armPEG1–3armPEG24"),
+    ]
+    for label, fragment in bad_cases:
+        msg = _depict_error("K", DepictOptions(labels=(label,)))
+        assert fragment in msg, (label, fragment)
+
+    bad = _write_overlay(
+        tmp_path,
+        {"labels": {"2armPEG3": {"smiles": "CC(=O)O", "source": "内部记录 T-1"}}},
+        "bad_branch.yaml",
+    )
+    with pytest.raises(OverlayError) as exc:
+        load_overlay(str(bad))
+    assert "与内置支化 PEG 通式（2armPEGn/3armPEGn）命名冲突" in str(exc.value)
+
+
+def test_direction5_isotope_metals_adjust_exact_mass_only() -> None:
+    base = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1",)))
+    ga68 = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("68Ga@K1",)))
+    assert ga68["formula"] == base["formula"] == "C22H37GaN6O9"
+    assert ga68["formal_charge"] == 0
+    assert ga68["mono_mass"] == pytest.approx(597.1902, abs=2e-3)
+    assert base["mono_mass"] - ga68["mono_mass"] == pytest.approx(0.9976, abs=3e-3)
+    assert ga68["formula_delta"] == "+C16H26N4O7（DOTA@K1）；+Ga-H3（金属螯合 68Ga@K1）"
+    assert "[68Ga+3]" in ga68["smiles"]
+    assert any(
+        "指定为核素 68Ga（质量数 68；核素质量 67.927980 Da，取自 RDKit 周期表）" in n
+        for n in ga68["notes"]
+    )
+    assert any("相对最常见同位素（68.925574 Da）精确质量差 -0.997594 Da" in n for n in ga68["notes"])
+    assert any(
+        "分子式不体现同位素差异；不表示同位素丰度/比活度/放射化学纯度或核素来源" in n
+        for n in ga68["notes"]
+    )
+    metal_note = next(n for n in ga68["notes"] if n.startswith("金属螯合："))
+    assert metal_note.startswith("金属螯合：68Ga（形式电荷 +3）")
+    assert "精确质量按指定核素（68Ga）与其余元素最常见同位素组成" in metal_note
+    assert "不指定配位几何、轴向水、第二配位层或抗衡离子" in metal_note
+    assert ga68["metadata"][0]["title"] == "金属 68Ga（电荷 +3）"
+    assert ga68["metadata"][0]["key"] == "Ga"
+    assert base["metadata"][0]["title"] == "金属 Ga（电荷 +3）"
+    assert any("不指定配位几何、轴向水、第二配位层、抗衡离子或同位素" in n for n in base["notes"])
+
+    lu = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("177Lu@K1",)))
+    assert lu["formula"] == "C22H37LuN6O9"
+    assert lu["mono_mass"] == pytest.approx(706.206, abs=3e-3)
+    assert lu["formal_charge"] == 0
+    assert "[177Lu+3]" in lu["smiles"]
+    assert lu["formula_delta"] == "+C16H26N4O7（DOTA@K1）；+Lu-H3（金属螯合 177Lu@K1）"
+
+    cu = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("64Cu@K1",)))
+    assert cu["formula"] == "C22H37CuN6O9" and cu["formal_charge"] == -1
+    assert cu["mono_mass"] == pytest.approx(593.192, abs=3e-3)
+    assert "[64Cu+2]" in cu["smiles"]
+
+    multi = depict_peptide(
+        "K", options=DepictOptions(labels=("DOTA@K1", "NOTA@N"), metals=("68Ga@K1", "In@N"))
+    )
+    assert multi["formula"] == "C34H54GaInN9O14"
+    assert multi["mono_mass"] == pytest.approx(995.2109, abs=3e-3)
+    assert [m["title"] for m in multi["metadata"]] == ["金属 68Ga（电荷 +3）", "金属 In（电荷 +3）"]
+    assert any("指定为核素 68Ga" in n for n in multi["notes"])
+    assert not any("核素 In" in n for n in multi["notes"])
+
+    bad_cases = [
+        (
+            "0Ga@K1",
+            "无法识别的金属/核素写法 0Ga：同位素写法为 <质量数><元素符号>（如 68Ga、177Lu、64Cu，质量数为正整数）",
+        ),
+        ("Ga68@K1", "无法识别的金属/核素写法 Ga68：同位素写法为 <质量数><元素符号>"),
+        ("300Ga@K1", "未收录核素 300Ga（核素质量未内置，不猜测同位素质量"),
+        ("300Ga@K1", "示例：Ga@DOTA@K1 或 68Ga@DOTA@K1"),
+        ("89Zr@K1", "未内置金属 89Zr 的螯合模板（不猜测价态/配位"),
+    ]
+    for spec, fragment in bad_cases:
+        msg = _depict_error("K", DepictOptions(labels=("DOTA@K1",), metals=(spec,)))
+        assert fragment in msg, (spec, fragment)
+
+
+def test_direction5_axial_water_is_explicit_metal_ligand() -> None:
+    base = depict_peptide("K", options=DepictOptions(labels=("DOTA@N",), metals=("68Ga@N",)))
+    hydrated = depict_peptide(
+        "K", options=DepictOptions(labels=("DOTA@N",), metals=("68Ga@N",), axial_water=2)
+    )
+    assert hydrated["form"] == "线性前体 + 标记/偶联物 + 金属螯合 + 轴向水"
+    assert hydrated["formula"] == "C22H41GaN6O11"
+    assert hydrated["mono_mass"] == pytest.approx(633.2113, abs=3e-3)
+    assert hydrated["formal_charge"] == 0
+    assert hydrated["formula_delta"] == (
+        "+C16H26N4O7（DOTA@N）；+Ga-H3（金属螯合 68Ga@N）；+H4O2（轴向水 2×H2O，68Ga@N）"
+    )
+    assert hydrated["smiles"].count("<-[OH2]") == 2
+    assert hydrated["mono_mass"] - base["mono_mass"] == pytest.approx(2 * H2O_MONO, abs=3e-3)
+    metal_note = next(n for n in hydrated["notes"] if n.startswith("金属螯合："))
+    assert "精确质量按指定核素（68Ga）与其余元素最常见同位素组成，并计入轴向水 2×H2O" in metal_note
+    assert "不指定配位几何、第二配位层或抗衡离子" in metal_note
+    wn = next(n for n in hydrated["notes"] if n.startswith("轴向水："))
+    assert "按显式声明为每个金属螯合中心添加 2 个水分子配体" in wn
+    assert "共 1 个金属中心、2×H2O" in wn
+    assert "水分子数目由使用者给出，非内置结论" in wn
+    assert "不推断实际配位数/配位几何/水分子取向/质子交换或第二配位层" in wn
+    assert "精确质量与分子式计入这些 H2O" in wn
+
+    zero = depict_peptide(
+        "K", options=DepictOptions(labels=("DOTA@N",), metals=("68Ga@N",), axial_water=0)
+    )
+    assert zero["formula"] == base["formula"] and zero["formula_delta"] == base["formula_delta"]
+    assert zero["form"] == base["form"]
+    assert not any(n.startswith("轴向水：") for n in zero["notes"])
+
+    multi = depict_peptide(
+        "K",
+        options=DepictOptions(
+            labels=("NOTA@N", "NOTA@K1"), metals=("In@N", "In@K1"), axial_water=1
+        ),
+    )
+    assert multi["formula"] == "C30H52In2N8O14"
+    assert multi["mono_mass"] == pytest.approx(978.1681, abs=4e-3)
+    assert multi["formal_charge"] == 2
+    assert multi["formula_delta"].count("+H2O（轴向水 1×H2O，In@") == 2
+    assert multi["smiles"].count("<-[OH2]") == 2
+    assert any("共 2 个金属中心、2×H2O" in n for n in multi["notes"])
+
+    assert "--axial-water 需配合 --metal" in _depict_error("K", DepictOptions(axial_water=2))
+    for n in (5, -1):
+        msg = _depict_error(
+            "K", DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), axial_water=n)
+        )
+        assert f"轴向水数目须为 0–4 的整数（当前：{n}）" in msg
+        assert "不推断实际配位数或配位几何，轴向水只能显式声明" in msg
+    msg = _depict_error(
+        "K", DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), axial_water="abc")  # type: ignore[arg-type]
+    )
+    assert "轴向水数目须为 0–4 的整数（当前：-1）" in msg
+    msg = _depict_error(
+        "K",
+        DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), axial_water=1, salts=("tfa:1",)),
+    )
+    assert "--salt 与 --metal 不能组合" in msg
+
+
+def test_direction5_counterions_balance_metal_charge_and_refuse() -> None:
+    in_cl = depict_peptide(
+        "K", options=DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:1",))
+    )
+    assert in_cl["ok"] is True
+    assert in_cl["form"] == "线性前体 + 标记/偶联物 + 金属螯合 + 反离子"
+    assert in_cl["formula"] == "C18H31ClInN5O7"
+    assert in_cl["mono_mass"] == pytest.approx(579.0951, abs=3e-3)
+    assert in_cl["formal_charge"] == 0
+    assert in_cl["formula_delta"] == (
+        "+C12H19N3O5（NOTA@N）；+In-H2（金属螯合 In@N）；+Cl（1×氯离子（Cl⁻），反离子）"
+    )
+    assert "[In+3]" in in_cl["smiles"] and ".[Cl-]" in in_cl["smiles"]
+    assert any(
+        "反离子：1×氯离子（Cl⁻）（电荷 -1；来源：盐酸（PubChem CID 313）的共轭碱；单原子离子模板）" in n
+        for n in in_cl["notes"]
+    )
+    assert any(
+        "用于平衡金属螯合物净形式电荷 +1（Σ 反离子电荷×计量 = -1，总形式电荷 0）" in n
+        for n in in_cl["notes"]
+    )
+    assert any("不指定离子对、溶剂化、质子化位点或实际溶液物种" in n for n in in_cl["notes"])
+    assert any("分子式/精确质量包含反离子" in n for n in in_cl["notes"])
+    metal_note = next(n for n in in_cl["notes"] if n.startswith("金属螯合："))
+    assert "不指定配位几何、轴向水、第二配位层或同位素" in metal_note
+
+    cu_na = depict_peptide(
+        "K", options=DepictOptions(labels=("DOTA@N",), metals=("Cu@N",), counterions=("na:1",))
+    )
+    assert cu_na["formula"] == "C22H37CuN6NaO9"
+    assert cu_na["mono_mass"] == pytest.approx(615.1816, abs=3e-3)
+    assert cu_na["formal_charge"] == 0
+    assert cu_na["formula_delta"] == (
+        "+C16H26N4O7（DOTA@N）；+Cu-H3（金属螯合 Cu@N）；+Na（1×钠离子（Na⁺），反离子）"
+    )
+    assert ".[Na+]" in cu_na["smiles"]
+    assert any("1×钠离子（Na⁺）（电荷 +1；来源：单原子离子结构模板（不指向特定化合物 CID））" in n for n in cu_na["notes"])
+    assert any("用于平衡金属螯合物净形式电荷 -1（Σ 反离子电荷×计量 = +1，总形式电荷 0）" in n for n in cu_na["notes"])
+
+    in_ac = depict_peptide(
+        "K", options=DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("acetate:1",))
+    )
+    assert in_ac["formula"] == "C20H34InN5O9"
+    assert in_ac["mono_mass"] == pytest.approx(603.1395, abs=3e-3)
+    assert in_ac["formula_delta"].endswith("+C2H3O2（1×乙酸根（AcO⁻），反离子）")
+    assert "CC(=O)[O-]" in in_ac["smiles"]
+
+    ga68_cl = depict_peptide(
+        "K", options=DepictOptions(labels=("NOTA@N",), metals=("68Ga@N",), counterions=("cl:1",))
+    )
+    assert ga68_cl["formula"] == "C18H31ClGaN5O7"
+    assert ga68_cl["mono_mass"] == pytest.approx(532.1192, abs=3e-3)
+    assert "[68Ga+3]" in ga68_cl["smiles"] and ".[Cl-]" in ga68_cl["smiles"]
+    ga_note = next(n for n in ga68_cl["notes"] if n.startswith("金属螯合："))
+    assert "不指定配位几何、轴向水或第二配位层" in ga_note
+    assert "同位素" not in ga_note.split("不指定")[1].split("；")[0]
+    assert "抗衡离子" not in ga_note.split("不指定")[1].split("；")[0]
+
+    multi = depict_peptide(
+        "K",
+        options=DepictOptions(
+            labels=("NOTA@N", "NOTA@K1"),
+            metals=("In@N", "In@K1"),
+            counterions=("cl:2",),
+        ),
+    )
+    assert multi["formula"] == "C30H48Cl2In2N8O12"
+    assert multi["mono_mass"] == pytest.approx(1012.0846, abs=4e-3)
+    assert multi["formal_charge"] == 0
+    assert multi["formula_delta"].endswith("+Cl2（2×氯离子（Cl⁻），反离子）")
+    assert multi["smiles"].count("[Cl-]") == 2
+    assert any("用于平衡金属螯合物净形式电荷 +2（Σ 反离子电荷×计量 = -2，总形式电荷 0）" in n for n in multi["notes"])
+
+    bad_cases = [
+        (
+            DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), counterions=("cl:1",)),
+            "金属螯合物净形式电荷为 0，无需反离子",
+        ),
+        (
+            DepictOptions(labels=("DOTA@N",), metals=("Cu@N",), counterions=("tfa:1",)),
+            "反离子电荷不匹配：金属螯合物净形式电荷 -1，需要 Σ(反离子电荷×计量) = +1，当前为 -1",
+        ),
+        (
+            DepictOptions(labels=("DOTA@N",), metals=("Cu@N",), counterions=("cl:1",)),
+            "反离子电荷不匹配：金属螯合物净形式电荷 -1，需要 Σ(反离子电荷×计量) = +1，当前为 -1",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N", "NOTA@K1"), metals=("In@N", "In@K1"), counterions=("cl:1",)),
+            "反离子电荷不匹配：金属螯合物净形式电荷 +2，需要 Σ(反离子电荷×计量) = -2，当前为 -1",
+        ),
+        (
+            DepictOptions(counterions=("cl:1",)),
+            "--counterion 仅用于平衡 --metal 金属螯合物的形式电荷（不用于游离肽或盐形式；盐形式/质子化请用 --salt/--protonate）",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:1", "CL:1")),
+            "反离子 cl 重复指定（同一反离子只写一次并用计量表示，如 cl:2）",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("nitrate:1",)),
+            "未内置反离子 nitrate（内置：cl（-1）、br（-1）、tfa（-1）、acetate（-1）、formate（-1）、mesylate（-1）、tosylate（-1）、na（+1）、k（+1）；不猜测其他反离子）",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl",)),
+            "反离子需显式给出化学计量（如 cl:1、tfa:1、na:1），不按电荷自动猜测",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:0",)),
+            "反离子化学计量 0 超出支持范围（1–20；须为正整数）",
+        ),
+        (
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:21",)),
+            "反离子化学计量 21 超出支持范围（1–20；须为正整数）",
+        ),
+    ]
+    for opts, fragment in bad_cases:
+        msg = _depict_error("K", opts)
+        assert fragment in msg, (opts, fragment)
+
+    msg = _depict_error(
+        "K",
+        DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:1",), salts=("tfa:1",)),
+    )
+    assert "--salt 与 --metal 不能组合" in msg
+
+
+def test_direction5_explicit_protonation_requires_monoprotic_salt() -> None:
+    tpl = _tpl()
+    site_counts = {}
+    for key in ("tfa", "acetate", "formate", "hcl", "mesylate", "tosylate", "phosphate", "sulfate", "citrate", "succinate", "maleate", "oxalate"):
+        acid = Chem.MolFromSmiles(tpl["salts"][key]["smiles"])
+        assert acid is not None, key
+        site_counts[key] = len(depict._acid_sites(Chem, acid))
+    assert site_counts == {
+        "tfa": 1, "acetate": 1, "formate": 1, "hcl": 1, "mesylate": 1, "tosylate": 1,
+        "phosphate": 0, "sulfate": 2, "citrate": 3, "succinate": 2, "maleate": 2, "oxalate": 2,
+    }
+
+    neutral = depict_peptide("GK", options=DepictOptions(salts=("tfa:1",)))
+    prot = depict_peptide(
+        "GK", options=DepictOptions(salts=("tfa:1",), protonations=("N",))
+    )
+    assert prot["ok"] is True
+    assert prot["form"] == "线性前体 + 盐形式 + 显式质子化"
+    assert neutral["form"] == "线性前体 + 盐形式"
+    assert prot["formula"] == neutral["formula"] == "C10H18F3N3O5"
+    assert prot["mono_mass"] == pytest.approx(317.1199, abs=2e-3)
+    assert prot["mono_mass"] == pytest.approx(neutral["mono_mass"], abs=1e-6)
+    assert prot["formal_charge"] == 0
+    assert prot["formula_delta"] == (
+        "+H（显式质子化 N 端）；+C2F3O2（1×三氟乙酸（TFA），盐形式；其中 1 分子提供质子）"
+    )
+    assert "[NH3+]" in prot["smiles"] and "O=C([O-])C(F)(F)F" in prot["smiles"]
+    assert any(
+        "其中 1 个酸分子各提供 1 个质子给显式质子化位点，去质子化为一份共轭碱阴离子（−1）并与质子化位点（+1）配对绘制" in n
+        for n in prot["notes"]
+    )
+    assert any(
+        "显式质子化：N 端 加质子（形式电荷 +1；伯胺 –NH3⁺，N 端 Pro 为 –NH2⁺–）；由 1 个 三氟乙酸（TFA） 分子提供质子" in n
+        for n in prot["notes"]
+    )
+    assert any(
+        "总形式电荷不变（0），分子式/精确质量与中性盐加合物相同（仅质子转移）；只表示显式指定的 1:1 离子对示意，不表示 pKa/质子化平衡/其他质子化位点或实际溶液物种" in n
+        for n in prot["notes"]
+    )
+    assert any("按中性化学计量加合物（肽·1 酸）表示组成" in n for n in neutral["notes"])
+
+    hcl = depict_peptide("GK", options=DepictOptions(salts=("hcl:1",), protonations=("N",)))
+    assert hcl["formula"] == "C8H18ClN3O3"
+    assert hcl["mono_mass"] == pytest.approx(239.1037, abs=2e-3)
+    assert hcl["formula_delta"] == "+H（显式质子化 N 端）；+Cl（1×盐酸（HCl），盐形式；其中 1 分子提供质子）"
+    assert "[Cl-]" in hcl["smiles"] and "[NH3+]" in hcl["smiles"]
+
+    lys = depict_peptide("GK", options=DepictOptions(salts=("tfa:1",), protonations=("K2",)))
+    assert lys["formula"] == "C10H18F3N3O5"
+    assert lys["mono_mass"] == pytest.approx(317.1199, abs=2e-3)
+    assert lys["formula_delta"] == "+H（显式质子化 第 2 位 K 侧链伯胺）；+C2F3O2（1×三氟乙酸（TFA），盐形式；其中 1 分子提供质子）"
+    assert "CCCC[NH3+]" in lys["smiles"]
+    assert any("显式质子化：第 2 位 K 侧链伯胺 加质子" in n for n in lys["notes"])
+    by_index = depict_peptide("GK", options=DepictOptions(salts=("tfa:1",), protonations=("2",)))
+    assert by_index["formula_delta"] == lys["formula_delta"] and by_index["smiles"] == lys["smiles"]
+
+    both = depict_peptide(
+        "GK", options=DepictOptions(salts=("tfa:2",), protonations=("N", "K2"))
+    )
+    assert both["formula"] == "C12H19F6N3O7"
+    assert both["mono_mass"] == pytest.approx(431.1127, abs=2e-3)
+    assert both["formal_charge"] == 0
+    assert both["formula_delta"] == (
+        "+H（显式质子化 N 端）；+H（显式质子化 第 2 位 K 侧链伯胺）；"
+        "+C4F6O4（2×三氟乙酸（TFA），盐形式；其中 2 分子提供质子）"
+    )
+    assert both["smiles"].count("O=C([O-])C(F)(F)F") == 2
+    assert both["smiles"].count("[NH3+]") == 2
+    assert any("其中 2 个酸分子各提供 1 个质子给显式质子化位点" in n for n in both["notes"])
+
+    partial = depict_peptide(
+        "GK",
+        options=DepictOptions(salts=("tfa:1", "acetate:1"), protonations=("N",)),
+    )
+    assert partial["formula"] == "C12H22F3N3O7"
+    assert partial["mono_mass"] == pytest.approx(377.141, abs=2e-3)
+    assert partial["formal_charge"] == 0
+    assert partial["formula_delta"] == (
+        "+H（显式质子化 N 端）；+C2F3O2（1×三氟乙酸（TFA），盐形式；其中 1 分子提供质子）；"
+        "+C2H4O2（1×乙酸（AcOH），盐形式）"
+    )
+    assert partial["smiles"].count("O=C([O-])C(F)(F)F") == 1
+    assert "CC(=O)O" in partial["smiles"] and "CC(=O)[O-]" not in partial["smiles"]
+    assert any(
+        "盐形式：1 × 乙酸（AcOH）；按中性化学计量加合物（肽·1 酸）表示组成，在图中与肽并列绘制，不指定质子转移/离子对（本盐记录未用于显式质子化位点）" in n
+        for n in partial["notes"]
+    )
+    assert not any("其中 0 个酸分子" in n for n in partial["notes"])
+
+    split = depict_peptide(
+        "GKK", options=DepictOptions(salts=("tfa:1", "hcl:1"), protonations=("N", "K2"))
+    )
+    assert split["formula"] == "C16H31ClF3N5O6"
+    assert split["mono_mass"] == pytest.approx(481.1915, abs=2e-3)
+    assert split["formal_charge"] == 0
+    assert split["formula_delta"] == (
+        "+H（显式质子化 N 端）；+H（显式质子化 第 2 位 K 侧链伯胺）；"
+        "+C2F3O2（1×三氟乙酸（TFA），盐形式；其中 1 分子提供质子）；"
+        "+Cl（1×盐酸（HCl），盐形式；其中 1 分子提供质子）"
+    )
+    assert any("由 1 个 三氟乙酸（TFA） 分子提供质子" in n for n in split["notes"])
+    assert any("由 1 个 盐酸（HCl） 分子提供质子" in n for n in split["notes"])
+
+    bad_cases = [
+        ("GK", DepictOptions(protonations=("N",)), "--protonate 需配合 --salt NAME:COUNT 且所用盐须为一元酸"),
+        ("GK", DepictOptions(salts=("lactate:1",), protonations=("N",)), "--protonate 未找到有效的 --salt 记录"),
+        (
+            "GK",
+            DepictOptions(salts=("phosphate:1",), protonations=("N",)),
+            "盐 phosphate 的酸模板不是一元酸（可去质子化位点 0 个）：显式质子化需一元酸",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("oxalate:1",), protonations=("N",)),
+            "盐 oxalate 的酸模板不是一元酸（可去质子化位点 2 个）",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("tfa:1",), protonations=("N", "K2")),
+            "显式质子化位点数 2 超过 --salt 酸分子总数 1：每个质子化位点需要一个酸分子提供质子",
+        ),
+        (
+            "[Myristoyl]-GK",
+            DepictOptions(salts=("tfa:1",), protonations=("N",)),
+            "N 端已有修饰，不能作为显式质子化位点",
+        ),
+        (
+            "K",
+            DepictOptions(labels=("DOTA@N",), salts=("tfa:1",), protonations=("N",)),
+            "N 端已有标记/偶联物，不能作为显式质子化位点",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("tfa:1",), protonations=("N",), cyclization="head-to-tail"),
+            "N 端已参与头尾成环，不能作为显式质子化位点",
+        ),
+        (
+            "KE",
+            DepictOptions(lactams=("N-2",), salts=("tfa:1",), protonations=("N",)),
+            "N 端 α-氨基已用于侧链-主链内酰胺成键，不能作为显式质子化位点",
+        ),
+        (
+            "GK",
+            DepictOptions(labels=("Biotin@K2",), salts=("tfa:1",), protonations=("K2",)),
+            "位置 2 已有标记/偶联物占用侧链氨基，不能作为显式质子化位点",
+        ),
+        (
+            "KD",
+            DepictOptions(lactams=("1-2",), salts=("tfa:1",), protonations=("K1",)),
+            "位置 1 的侧链氨基已用于内酰胺成键，不能作为显式质子化位点",
+        ),
+        (
+            "GD",
+            DepictOptions(salts=("tfa:1",), protonations=("D2",)),
+            "位置 2 残基 D 没有可用的侧链伯胺质子化位点（仅未修饰 Lys/Orn/Dab/Dap 侧链伯胺；N 端写 N）",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("tfa:1",), protonations=("K",)),
+            "无法识别的质子化位点 K（N 端写 N；侧链伯胺写 [前缀]位置，如 K4 或 4）",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("tfa:1",), protonations=("X2",)),
+            "位点前缀 X 与第 2 位残基 K 不符",
+        ),
+        (
+            "GK",
+            DepictOptions(salts=("tfa:1",), protonations=("K9",)),
+            "质子化位点 K9 超出序列范围（1–2）",
+        ),
+        ("GK", DepictOptions(salts=("tfa:2",), protonations=("N", "N")), "N 端显式质子化位点重复指定"),
+        ("GK", DepictOptions(salts=("tfa:2",), protonations=("K2", "2")), "位置 2 的显式质子化位点重复指定"),
+    ]
+    for seq, opts, fragment in bad_cases:
+        msg = _depict_error(seq, opts)
+        assert fragment in msg, (seq, opts, fragment)
+
+
+def test_direction5_resin_linkers_attach_and_refuse(tmp_path: Path, capsys) -> None:
+    expected = {
+        "wang": (
+            "C16H24N3O4",
+            322.1767,
+            "+C8H7O（Wang 树脂，脱去 H2O）",
+            "树脂结合态：Wang 树脂（4-羟甲基苯氧甲基聚苯乙烯连接子（Wang 树脂））",
+            "TFA 裂解后 C 端为游离羧酸（-COOH）",
+            "COC(=O)",
+        ),
+        "2-ctc": (
+            "C27H29ClN3O3",
+            478.1897,
+            "+C19H12Cl（2-CTC 树脂，脱去 H2O）",
+            "树脂结合态：2-CTC 树脂（2-氯三苯甲基氯树脂连接子（以 2-氯三苯甲基醇式连接子表示））",
+            "TFA 裂解后 C 端为游离羧酸（-COOH）",
+            "C(OC(=O)",
+        ),
+        "rink-amide": (
+            "C24H33N4O5",
+            457.2451,
+            "+C16H16NO2（Rink amide 树脂，脱去 H2O）",
+            "树脂结合态：Rink amide 树脂（4-(2',4'-二甲氧基苯基-氨甲基)苯氧甲基连接子（Rink amide 树脂））",
+            "TFA 裂解后 C 端为酰胺（-CONH2）",
+            "NC(=O)",
+        ),
+    }
+    for resin, (formula, mass, delta, note_head, cleavage, frag) in expected.items():
+        res = depict_peptide("GK", options=DepictOptions(resin=resin))
+        assert res["ok"] is True, resin
+        assert res["form"] == "线性前体 + 树脂结合态"
+        assert res["formula"] == formula
+        assert res["mono_mass"] == pytest.approx(mass, abs=3e-3)
+        assert res["formal_charge"] == 0
+        assert res["formula_delta"] == delta
+        assert res["smiles"].startswith("*") and frag in res["smiles"]
+        mol = Chem.MolFromSmiles(res["smiles"])
+        assert mol is not None
+        assert sum(1 for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0) == 1
+        got_formula = re.sub(r"[+-]\d*$", "", rdMolDescriptors.CalcMolFormula(mol)).replace("*", "")
+        assert got_formula == formula
+        resin_note = next(n for n in res["notes"] if n.startswith("树脂结合态："))
+        assert resin_note.startswith(note_head)
+        assert "净增 " + delta.split("（")[0].lstrip("+") in resin_note
+        assert "SMILES 中 * 为聚合物载体连接点（载体聚合物链/交联度/粒径/载量不绘制）" in resin_note
+        assert cleavage in resin_note
+        assert "仅表示连接子结构，不表示树脂载量/连接效率/残余连接子或裂解条件" in resin_note
+        assert "模板来源：内置连接子结构模板" in resin_note
+        meta, sdf = build_conformer(mol, name=f"GK-{resin}", ensemble=3)
+        assert meta["status"] == "未生成" and meta["blocked"] is True and sdf == ""
+        assert meta["atoms"] == 0 and meta["energy_kcal_mol"] is None
+        assert "树脂结合态不生成三维构象（树脂连接子含聚合物载体连接点 *）" in meta["note"]
+        assert meta["ensemble"]["kept"] == 0
+
+    upper = depict_peptide("GK", options=DepictOptions(resin="WANG"))
+    assert upper["formula"] == "C16H24N3O4"
+    none = depict_peptide("GK", options=DepictOptions(resin="none"))
+    plain = depict_peptide("GK")
+    assert none["formula"] == plain["formula"] == "C8H17N3O3"
+    assert none["form"] == plain["form"] and none["formula_delta"] == plain["formula_delta"]
+    assert not any(n.startswith("树脂结合态：") for n in none["notes"])
+
+    prot_form = depict_peptide("GK", options=DepictOptions(resin="wang", protected="fmoc-tbu"))
+    assert prot_form["form"] == "线性前体 + Fmoc/tBu 保护形式 + 树脂结合态"
+    assert prot_form["formula"] == "C36H42N3O8"
+    assert prot_form["mono_mass"] == pytest.approx(644.2972, abs=3e-3)
+    assert prot_form["formula_delta"] == (
+        "+C20H18O4（Fmoc/tBu 保护形式）；+C8H7O（Wang 树脂，脱去 H2O）"
+    )
+    peg = depict_peptide("K", options=DepictOptions(labels=("2armPEG1@N",), resin="wang"))
+    assert peg["form"] == "线性前体 + 标记/偶联物 + 树脂结合态"
+    assert peg["formula"] == "C25H41N2O9"
+    assert peg["mono_mass"] == pytest.approx(513.2812, abs=3e-3)
+    assert peg["formula_delta"] == "+C11H20O6（2armPEG1@N）；+C8H7O（Wang 树脂，脱去 H2O）"
+    rink_bio = depict_peptide("K", options=DepictOptions(labels=("Biotin@N",), resin="rink-amide"))
+    assert rink_bio["formula"] == "C32H44N5O6S"
+    assert rink_bio["form"] == "线性前体 + 标记/偶联物 + 树脂结合态"
+    ss = depict_peptide("CGGC", options=DepictOptions(disulfides=("1-4",), resin="wang"))
+    assert ss["form"] == "线性前体 + 二硫键 + 树脂结合态"
+    assert ss["formula"] == "C18H23N4O6S2"
+    assert ss["formula_delta"] == "-H2（二硫键 1-4）；+C8H7O（Wang 树脂，脱去 H2O）"
+
+    bad_cases = [
+        ("GK-[Amidated]", DepictOptions(resin="wang"), "树脂结合态需要 C 端游离羧基（-COOH），当前 C 端不是游离羧酸"),
+        ("GK", DepictOptions(resin="wang", cyclization="head-to-tail"), "头尾成环占用 C 端羧基，与树脂结合态冲突"),
+        ("KK", DepictOptions(lactams=("2-C",), resin="wang"), "侧链-主链内酰胺（i-C）占用 C 端羧基，与树脂结合态冲突"),
+        ("GK", DepictOptions(resin="tentagel"), "未内置树脂 tentagel（可选：wang、2-ctc、rink-amide；不猜测树脂/连接子结构）"),
+        ("GK", DepictOptions(resin="wang", salts=("tfa:1",)), "树脂结合态只能与共价修饰组合"),
+        ("GK", DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), resin="wang"), "树脂结合态只能与共价修饰组合"),
+        (
+            "K",
+            DepictOptions(labels=("NOTA@N",), metals=("In@N",), counterions=("cl:1",), resin="wang"),
+            "树脂结合态只能与共价修饰组合",
+        ),
+        ("GK", DepictOptions(salts=("tfa:1", "acetate:1"), protonations=("N",), resin="wang"), "树脂结合态只能与共价修饰组合"),
+        (
+            "K",
+            DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), axial_water=1, resin="wang"),
+            "树脂结合态只能与共价修饰组合",
+        ),
+    ]
+    for seq, opts, fragment in bad_cases:
+        msg = _depict_error(seq, opts)
+        assert fragment in msg, (seq, opts, fragment)
+
+    res = depict_peptide("GK", options=DepictOptions(resin="wang"), conformer_3d=True)
+    assert res["svg"] and res["conformer"]["status"] == "未生成"
+    assert res["conformer"]["blocked"] is True and res["sdf"] == ""
+    sdf_path = tmp_path / "resin.sdf"
+    assert main(["depict", "GK", "--resin", "wang", "--sdf", str(sdf_path)]) == 2
+    err = capsys.readouterr().err
+    assert "三维构象未生成，无法写入 SDF：树脂结合态不生成三维构象（树脂连接子含聚合物载体连接点 *）" in err
+    assert not sdf_path.exists()
+
+
+def test_direction5_options_context_report_cli_and_cache(tmp_path: Path, capsys) -> None:
+    ctx = AnalysisContext(axial_water=2, counterions=["cl:1"], protonations=["N"], resin="wang")
+    assert options_from_context(ctx) == DepictOptions(
+        axial_water=2, counterions=("cl:1",), protonations=("N",), resin="wang"
+    )
+
+    rep = analyze(
+        "K",
+        AnalysisContext(
+            labels=["NOTA@N"], metals=["68Ga@N"], axial_water=1, counterions=["cl:1"]
+        ),
+    )
+    assert rep.structure.status == "已渲染"
+    assert rep.structure.form == "线性前体 + 标记/偶联物 + 金属螯合 + 轴向水 + 反离子"
+    assert rep.structure.hill_formula == "C18H33ClGaN5O8"
+    assert "轴向水 1×H2O" in rep.structure.formula_delta
+    assert "反离子" in rep.structure.formula_delta
+    data = render_json(rep)
+    assert data["context"]["axial_water"] == 1
+    assert data["context"]["counterions"] == ["cl:1"]
+    assert data["structure"]["form"] == rep.structure.form
+    md = render_markdown(rep)
+    assert rep.structure.form in md
+    assert "反离子：" in md and "轴向水：" in md
+    json.dumps(data, ensure_ascii=False)
+
+    rep_prot = analyze("GK", AnalysisContext(salts=["tfa:1"], protonations=["N"]))
+    assert rep_prot.structure.form == "线性前体 + 盐形式 + 显式质子化"
+    assert rep_prot.structure.hill_formula == "C10H18F3N3O5"
+    assert "显式质子化" in rep_prot.structure.formula_delta
+
+    rep_resin = analyze("GK", AnalysisContext(resin="wang"), conformer_3d=True, slug="resin-3d-test")
+    assert rep_resin.structure.status == "已渲染"
+    assert rep_resin.structure.form == "线性前体 + 树脂结合态"
+    assert rep_resin.structure.conformer["status"] == "未生成"
+    assert rep_resin.structure.conformer["blocked"] is True
+    assert rep_resin.structure.sdf == ""
+    assert "树脂结合态不生成三维构象" in render_markdown(rep_resin)
+
+    assert main([
+        "depict", "K", "--label", "NOTA@N", "--metal", "68Ga@N",
+        "--axial-water", "1", "--counterion", "cl:1", "--json",
+    ]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 标记/偶联物 + 金属螯合 + 轴向水 + 反离子"
+    assert payload["formula"] == "C18H33ClGaN5O8"
+    assert payload["formula_delta"] == (
+        "+C12H19N3O5（NOTA@N）；+Ga-H2（金属螯合 68Ga@N）；"
+        "+H2O（轴向水 1×H2O，68Ga@N）；+Cl（1×氯离子（Cl⁻），反离子）"
+    )
+
+    assert main(["depict", "GK", "--salt", "tfa:1", "--protonate", "N", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 盐形式 + 显式质子化"
+    assert payload["formula"] == "C10H18F3N3O5"
+
+    assert main(["depict", "GK", "--resin", "wang", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 树脂结合态"
+    assert payload["formula"] == "C16H24N3O4"
+
+    assert main(["depict", "GK", "--resin", "wang", "--conformer-3d", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["conformer"]["status"] == "未生成" and payload["conformer"]["blocked"] is True
+    assert not payload["sdf_file"]
+
+    assert main(["depict", "K", "--label", "3armPEG2@N", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 标记/偶联物"
+    assert payload["formula"] == "C28H56N2O13"
+
+    assert main(["depict", "K", "--label", "DOTA@N", "--metal", "Ga68@N", "--json"]) == 2
+    assert "无法识别的金属/核素写法 Ga68" in capsys.readouterr().err
+    assert main(["depict", "GK", "--resin", "wang", "--salt", "tfa:1", "--json"]) == 2
+    assert "树脂结合态只能与共价修饰组合" in capsys.readouterr().err
+
+    out_dir = tmp_path / "out"
+    assert main(["analyze", "GK", "--resin", "wang", "--out", str(out_dir)]) == 0
+    capsys.readouterr()
+    saved = json.loads(next(out_dir.rglob("v1.json")).read_text(encoding="utf-8"))
+    assert saved["structure"]["form"] == "线性前体 + 树脂结合态"
+    assert saved["context"]["resin"] == "wang"
+    assert saved["structure"]["hill_formula"] == "C16H24N3O4"
+
+    r_ga = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1",)))
+    info_a = depict._depict_cached.cache_info()
+    r_68 = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("68Ga@K1",)))
+    info_b = depict._depict_cached.cache_info()
+    assert info_b.misses == info_a.misses + 1 and info_b.currsize == info_a.currsize + 1
+    assert r_68["mono_mass"] != r_ga["mono_mass"]
+    r_68b = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("68Ga@K1",)))
+    info_c = depict._depict_cached.cache_info()
+    assert r_68b["smiles"] == r_68["smiles"] and info_c.hits == info_b.hits + 1
+
+    r_salt = depict_peptide("GK", options=DepictOptions(salts=("tfa:1",)))
+    r_prot = depict_peptide("GK", options=DepictOptions(salts=("tfa:1",), protonations=("N",)))
+    assert r_salt["form"] != r_prot["form"] and r_prot["smiles"].count("[NH3+]") == 1
+    r_resin = depict_peptide("GK", options=DepictOptions(resin="wang"))
+    assert r_resin["form"] == "线性前体 + 树脂结合态" and r_resin["formula"] != r_salt["formula"]
+

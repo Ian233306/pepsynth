@@ -31,6 +31,7 @@ _GROUP_KEY_RE = re.compile(r"^[^\s=:,@]+$")
 _FORM_KEY_RE = re.compile(r"^[^\s,@=]+$")
 _ELEMENT_RE = re.compile(r"^[A-Z][a-z]?$")
 _PEG_KEY_RE = re.compile(r"^m?PEG\d+$", re.IGNORECASE)
+_BRANCHED_PEG_KEY_RE = re.compile(r"^\d+armPEG\d+$", re.IGNORECASE)
 _NON_METALS = frozenset(
     {
         "H", "He", "B", "C", "N", "O", "F", "Ne",
@@ -227,6 +228,10 @@ def _load_labels(raw: dict[str, Any], base: str) -> dict[str, dict[str, Any]]:
             raise OverlayError(f"{where} 名称无效：不能含空白、@ 或 :（--label 写法 NAME@SITE）")
         if _PEG_KEY_RE.match(key):
             raise OverlayError(f"{where} 与内置 PEGn/mPEGn 离散通式命名冲突，请换用其他名称")
+        if _BRANCHED_PEG_KEY_RE.match(key):
+            raise OverlayError(
+                f"{where} 与内置支化 PEG 通式（2armPEGn/3armPEGn）命名冲突，请换用其他名称"
+            )
         _check_fields(entry, where, fields)
         smiles = _text(entry, "smiles", where, required=True)
         reactive = _text(entry, "reactive", where) or "carboxyl"

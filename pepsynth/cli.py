@@ -94,6 +94,10 @@ def _build_context(args: argparse.Namespace) -> AnalysisContext:
         target_mass_mg=args.target_mass_mg,
         resin_loading_mmol_g=args.resin_loading,
         excess_equiv=args.excess,
+        axial_water=args.axial_water,
+        counterions=list(args.counterion or []),
+        protonations=list(args.protonate or []),
+        resin=args.resin,
     )
 
 
@@ -303,6 +307,10 @@ def _depict_options_from_args(args: argparse.Namespace) -> DepictOptions:
         triazoles=tuple(args.triazole or ()),
         thioethers=tuple(args.thioether or ()),
         overlay=args.overlay,
+        axial_water=args.axial_water,
+        counterions=tuple(args.counterion or ()),
+        protonations=tuple(args.protonate or ()),
+        resin=args.resin,
     )
 
 
@@ -398,7 +406,7 @@ def build_parser() -> argparse.ArgumentParser:
                            choices=["none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether", "triazole", "thioether"],
                            help="环化方式（默认 none；sidechain/disulfide/staple/diaryl-ether/triazole/thioether 需配合对应的 --lactam/--disulfide/--staple/--diaryl-ether/--triazole/--thioether 指定配对或反应位点）")
     p_analyze.add_argument("--label", action="append", default=[],
-                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn，n=1–24）")
+                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn、支化 2armPEGn/3armPEGn，n=1–24）")
     p_analyze.add_argument("--disulfide", action="append", default=[], metavar="I-J",
                            help="二硫键配对（两个 Cys 的 1-based 位置，如 --disulfide 1-3），可重复")
     p_analyze.add_argument("--lactam", action="append", default=[], metavar="PAIR",
@@ -414,9 +422,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--diaryl-ether", action="append", default=[], metavar="I-J",
                            help="二芳基醚配对（未修饰 3-I-Tyr 与 Tyr 位置，如 --diaryl-ether 2-9），可重复")
     p_analyze.add_argument("--metal", action="append", default=[], metavar="ELEMENT[@TARGET]",
-                           help="金属螯合，可重复；绑定到 --label 连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
+                           help="金属螯合，可重复；绑定到 --label 连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），支持核素写法（如 68Ga@DOTA@N、177Lu@DOTA@N，质量数+元素符号），仅内置 chelation_metals 列表")
     p_analyze.add_argument("--salt", action="append", default=[], metavar="NAME:COUNT",
                            help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate，按中性计量加合物绘制")
+    p_analyze.add_argument("--resin", default="", metavar="NAME",
+                           help="树脂结合态连接子（内置 wang / 2-ctc / rink-amide；只绘制连接子结构与 C 端成酯/成酰胺并脱去 H2O，不绘制聚合物载体；不与盐形式/金属/反离子/质子化/轴向水组合；C 端须为游离羧酸）")
+    p_analyze.add_argument("--protonate", action="append", default=[], metavar="SITE",
+                           help="显式质子化位点，可重复（N 端写 N，侧链写 [前缀]位置 如 K4/4；仅限游离 N 端或未修饰 Lys/Orn/Dab/Dap 侧链伯胺）；须配合一元酸 --salt，由酸分子提供质子并以共轭碱（−1）配对绘制")
+    p_analyze.add_argument("--counterion", action="append", default=[], metavar="NAME:COUNT",
+                           help="金属螯合物反离子（须显式化学计量，如 --counterion cl:1，可重复）；仅内置 cl/br/tfa/acetate/formate/mesylate/tosylate/na/k；仅用于平衡 --metal 金属螯合物的净形式电荷")
+    p_analyze.add_argument("--axial-water", type=int, default=0, metavar="N",
+                           help="为每个金属螯合中心显式添加 N 个轴向水配体（0–4，默认 0；须配合 --metal；不推断配位数/配位几何）")
     p_analyze.add_argument("--triazole", action="append", default=[], metavar="SITE1-SITE2",
                            help="三唑环化配对（叠氮-炔烃点击环加成，如 --triazole N-2 或 3-5），可重复；一侧须为 --label Azide@SITE、另一侧为 --label Alkyne@SITE")
     p_analyze.add_argument("--thioether", action="append", default=[], metavar="SITE1-SITE2",
@@ -509,7 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_depict.add_argument("--lactam", action="append", default=[], metavar="PAIR",
                           help="内酰胺配对，可重复：i-j（侧链-侧链，如 1-5）、N-j（N 端 α-氨基–侧链羧基，如 N-2）或 i-C（侧链伯胺–C 端 α-羧基，如 1-C）")
     p_depict.add_argument("--label", action="append", default=[], metavar="NAME[@SITE]",
-                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn，n=1–24）")
+                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn、支化 2armPEGn/3armPEGn，n=1–24）")
     p_depict.add_argument("--protected", default="none",
                           help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl 及 fmoc-tbu-mtt/alloc/ivdde/dde/mob/stbu/mmt/bom/mts/mtr、boc-bzl-nitro/z/mob 变体）")
     p_depict.add_argument("--protect", action="append", default=[], metavar="TARGET=GROUP",
@@ -524,6 +540,14 @@ def build_parser() -> argparse.ArgumentParser:
                           help="金属螯合，可重复；绑定到 --label 连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
     p_depict.add_argument("--salt", action="append", default=[], metavar="NAME:COUNT",
                           help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate，按中性计量加合物绘制")
+    p_depict.add_argument("--resin", default="", metavar="NAME",
+                          help="树脂结合态连接子（内置 wang / 2-ctc / rink-amide；只绘制连接子结构与 C 端成酯/成酰胺并脱去 H2O，不绘制聚合物载体；不与盐形式/金属/反离子/质子化/轴向水组合；C 端须为游离羧酸）")
+    p_depict.add_argument("--protonate", action="append", default=[], metavar="SITE",
+                          help="显式质子化位点，可重复（N 端写 N，侧链写 [前缀]位置 如 K4/4；仅限游离 N 端或未修饰 Lys/Orn/Dab/Dap 侧链伯胺）；须配合一元酸 --salt，由酸分子提供质子并以共轭碱（−1）配对绘制")
+    p_depict.add_argument("--counterion", action="append", default=[], metavar="NAME:COUNT",
+                          help="金属螯合物反离子（须显式化学计量，如 --counterion cl:1，可重复）；仅内置 cl/br/tfa/acetate/formate/mesylate/tosylate/na/k；仅用于平衡 --metal 金属螯合物的净形式电荷")
+    p_depict.add_argument("--axial-water", type=int, default=0, metavar="N",
+                          help="为每个金属螯合中心显式添加 N 个轴向水配体（0–4，默认 0；须配合 --metal；不推断配位数/配位几何）")
     p_depict.add_argument("--triazole", action="append", default=[], metavar="SITE1-SITE2",
                           help="三唑环化配对（叠氮-炔烃点击环加成，如 --triazole N-2 或 3-5），可重复；一侧须为 --label Azide@SITE、另一侧为 --label Alkyne@SITE")
     p_depict.add_argument("--thioether", action="append", default=[], metavar="SITE1-SITE2",
