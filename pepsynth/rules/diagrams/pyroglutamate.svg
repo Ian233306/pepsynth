@@ -9,7 +9,7 @@
   </defs>
   <rect width="760" height="440" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">焦谷氨酸（Pyroglutamate）</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-13）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
   <!-- 左侧：N 端 Gln，α-氨基进攻侧链酰胺羰基 -->
   <g stroke="#111827" stroke-width="1.6" fill="none">
@@ -68,6 +68,6 @@
   <text x="560" y="100" font-size="14" fill="#111827" text-anchor="middle">焦谷氨酸内酰胺（N 端封闭）</text>
   <text x="560" y="320" font-size="12" fill="#6b7280" text-anchor="middle">质量变化：Gln 起始 −17 Da；Glu 起始 −18 Da</text>
 
-  <text x="24" y="380" font-size="12" fill="#6b7280">N 端 Gln/Glu 在中性至碱性条件、或经 DKP 中间体后易环化；环化后 N 端不再可偶联。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-13.1 · 已复核（Ian，2026-12-13）；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="380" font-size="12" fill="#6b7280">N 端 Gln/Glu 在碱性（哌啶）或弱酸/加热条件下可环化；环化后 N 端不再可偶联。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

@@ -1,4 +1,4 @@
-version: "2026-12-10.3"
+version: "2026-12-17.1"
 
 # 序列—风险规则。detector 名称必须能在 scan.DETECTORS 中找到，否则启动即报错。
 # level 为命中时的风险等级；detector 也可以按命中情况覆盖等级。
@@ -110,8 +110,9 @@ rules:
         - motif: DG
     mechanism_keys: [aspartimide]
     description: >
-      Asp-Gly 是天冬氨酸酰亚胺最易发生的基序：Gly 侧链位阻最小，天冬氨酸侧链羧基
-      易进攻主链酰胺形成五元环酰亚胺，再开环生成 α/β 异构体。
+      Asp-Gly 是天冬氨酸酰亚胺最易发生的基序：Gly 侧链位阻最小，Asp 后一位残基（Gly）
+      的主链酰胺氮（去质子化后）易进攻 Asp 侧链 β-羰基形成五元环酰亚胺，脱去侧链保护基后
+      再开环生成 α/β 异构体。
     countermeasures:
       - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺
       - 偶联/去保护条件中加入 HOBt 或弱酸添加剂
@@ -217,7 +218,8 @@ rules:
       residues: Q
     mechanism_keys: [pyroglutamate]
     description: >
-      N 端 Gln 的侧链酰胺可进攻自身 α-氨基形成焦谷氨酸，尤其在酸性或加热条件下。
+      N 端 Gln 的游离 α-氨基可进攻自身侧链酰胺羰基形成焦谷氨酸（−17 Da），
+      在碱性或酸性/加热条件下可加快。
     countermeasures:
       - 合成与纯化中避免长时间酸性暴露
       - 纯化后尽快冻干，避免反复冻融

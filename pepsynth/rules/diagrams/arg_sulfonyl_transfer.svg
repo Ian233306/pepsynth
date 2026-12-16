@@ -8,11 +8,11 @@
     </marker>
   </defs>
   <rect width="760" height="440" fill="#ffffff"/>
-  <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">Arg 磺酰基（Pbf）向 Trp 吲哚氮转移</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-13）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">Arg 磺酰基（Pmc/Pbf）向 Trp 吲哚氮转移</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
-  <!-- 左：Arg(Pbf) 胍基片段 -->
-  <text x="24" y="96" font-size="14" font-weight="600" fill="#111827">Arg(Pbf)：胍基 N–SO₂–Pbf</text>
+  <!-- 左：Arg(Pbf/Pmc) 胍基片段 -->
+  <text x="24" y="96" font-size="14" font-weight="600" fill="#111827">Arg(Pbf/Pmc)：胍基 N–SO₂–Pbf/Pmc</text>
   <g stroke="#111827" stroke-width="1.6" fill="none">
     <line x1="58" y1="190" x2="92" y2="190"/>
     <line x1="112" y1="190" x2="140" y2="220"/>
@@ -33,7 +33,7 @@
     <text x="260" y="205" text-anchor="middle">S</text>
     <text x="308" y="186">O</text>
     <text x="216" y="272">O</text>
-    <text x="324" y="262">Pbf</text>
+    <text x="324" y="262">Pbf/Pmc</text>
   </g>
   <text x="126" y="242" font-size="12" fill="#6b7280" text-anchor="middle">C</text>
 
@@ -62,9 +62,10 @@
 
   <!-- 分子间转移提示 -->
   <path d="M 340 250 Q 390 268 444 252" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
-  <text x="392" y="296" font-size="12" fill="#6b7280">分子间转移（酸解/碱处理条件）</text>
+  <text x="392" y="296" font-size="12" fill="#6b7280">分子间转移（TFA 脱保护条件）</text>
 
-  <text x="24" y="356" font-size="12" fill="#111827">产物：Trp 吲哚氮磺酰化（Trp(SO₂Pbf)）＋ Arg 胍基复原。</text>
-  <text x="24" y="378" font-size="12" fill="#6b7280">后果：Pbf 未按预期从 Arg 脱除；Trp 生成磺酰化修饰副产物，清除困难。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-13.1 · 已复核（Ian，2026-12-13）；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="356" font-size="12" fill="#111827">产物：保护基从 Arg 清除并转移到 Trp（Trp 吲哚氮磺酰化），Arg 胍基复原。</text>
+  <text x="24" y="378" font-size="12" fill="#6b7280">后果：保护基被清除但转移到 Trp，Trp 生成磺酰化副产物，清除困难。</text>
+  <text x="24" y="400" font-size="12" fill="#6b7280">证据：Pmc→Trp 为直接文献证据（Stierandova 1994）；Pbf 为同类保护基外推。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

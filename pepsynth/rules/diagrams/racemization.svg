@@ -9,7 +9,7 @@
   </defs>
   <rect width="760" height="440" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">消旋（Racemization）</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-13）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
   <!-- 左：碱夺取 α-H -->
   <text x="150" y="96" font-size="14" fill="#111827" text-anchor="middle">① 碱夺取 α-H</text>
@@ -59,6 +59,6 @@
   <text x="610" y="352" font-size="12" fill="#2563eb" text-anchor="middle">任一面质子化</text>
   <text x="470" y="330" font-size="14" fill="#111827" text-anchor="middle">→ L-肽 / D-肽（比例取决于碱、溶剂、温度）</text>
 
-  <text x="24" y="392" font-size="12" fill="#6b7280">活化/偶联步骤（尤其 His、Cys、Ser 等残基与过量碱、长时间反应）最易消旋；片段缩合亦引入。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-13.1 · 已复核（Ian，2026-12-13）；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="392" font-size="12" fill="#6b7280">活化/偶联步骤（尤其 His、Cys 等残基与过量碱、长时间反应）最易消旋；片段缩合亦引入。</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

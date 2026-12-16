@@ -1,4 +1,11 @@
-version: "2026-12-13.1"
+version: "2026-12-17.1"
+
+# 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
+# oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
+# 对应 SVG；六条 diagram.reviewed 回退为 false（草稿—待人工复核），并清空 reviewed_by /
+# reviewed_on，等待人工重新复核签署。2026-12-13 的复核签署历史保留在
+# rules/diagrams/review_checklist.md。diketopiperazine 未改动图文，沿用 2026-12-13 签署
+# （其 SVG 仅同步页脚版本号）。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -17,18 +24,20 @@ mechanisms:
     name: 天冬氨酸酰亚胺（Aspartimide）
     triggers: ["Asp-Gly", "Asp-Ser", "Asp-Ala", "Asp-Asn", "Asp-Thr", "Asp-Pro（待核实）"]
     description: >
-      天冬氨酸侧链羧基（通常带侧链保护基）在碱或酸处理条件下进攻自身主链的
-      酰胺羰基，形成五元环的天冬氨酸酰亚胺中间体。
+      Fmoc/tBu 合成中，Asp 侧链羧基（通常为 OtBu 酯）在碱（如哌啶）作用下，
+      被 Asp 后一位残基的主链酰胺氮（去质子化后）分子内进攻 β-羰基，脱去侧链
+      保护基醇，形成五元琥珀酰亚胺中间体；随后被哌啶或水等亲核试剂开环，
+      得到 α-Asp 肽与 β-Asp（isoAsp）肽的混合物。
     pathway: >
-      Asp 侧链羧基 → 分子内进攻主链酰胺羰基 → 五元环酰亚胺中间体 →
-      水解开环，分别得到 α-天冬氨酸肽与 β-天冬氨酸肽（β-异构体）。
-      后续的肽键可继续在异构体上延续，形成难以分离的异构体混合物。
+      酰胺 N 去质子化 → 进攻 Asp 侧链 β-羰基（OtBu 酯）→ 五元琥珀酰亚胺
+      中间体（脱去侧链保护基）→ 亲核开环 → α-Asp 肽 / β-Asp（isoAsp）肽；
+      后续肽链继续延伸可形成难分离的异构体混合物。
     diagram:
       file: diagrams/aspartimide.svg
-      caption: "天冬氨酸酰亚胺：侧链羧基进攻主链酰胺羰基并成环"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
+      caption: "天冬氨酸酰亚胺：后位酰胺 N 进攻 Asp 侧链 β-羰基成环"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺，阻断环化
@@ -80,17 +89,18 @@ mechanisms:
     name: 焦谷氨酸（Pyroglutamate）
     triggers: ["N 端 Gln", "N 端 Glu"]
     description: >
-      N 端 Gln（或 Glu）的侧链羧基/酰胺进攻自身 α-氨基，形成五元环的焦谷氨酸，
-      造成 N 端封闭，产物分子量减少 17 Da（Gln）或 18 Da（Glu）。
+      N 端 Gln 的游离 α-氨基分子内进攻自身侧链 γ-酰胺羰基，脱 NH₃ 形成五元
+      内酰胺（焦谷氨酸），N 端封闭（−17 Da）；N 端 Glu 则由 α-氨基进攻侧链
+      γ-羧基并脱 H₂O（−18 Da）。碱性（哌啶脱保护）或弱酸/加热均可促进。
     pathway: >
-      N 端 Gln 侧链酰胺羰基 → 分子内进攻 α-氨基 → 脱去一分子氨 →
-      焦谷氨酰胺环；弱酸或加热条件下加速。
+      α-氨基 → 分子内进攻侧链 γ-羰基 → 四面体中间体 → 脱 NH₃（Gln）或 H₂O（Glu）
+      → 焦谷氨酸（5-氧代脯氨酸）五元内酰胺；N 端封闭后不再可偶联。
     diagram:
       file: diagrams/pyroglutamate.svg
       caption: "焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 避免长时间酸性暴露与加热
@@ -117,10 +127,10 @@ mechanisms:
     diagram:
       file: diagrams/racemization.svg
       caption: "消旋：碱夺取 α-H，经平面烯醇式中间体再质子化"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
-      note: "静态预置，运行时不生成箭头"
+      note: "静态预置，运行时不生成箭头；本图只画经烯醇式的消旋路径，片段缩合中常见的 5(4H)-噁唑酮路径从略"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
     suppression:
       - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt、DEPBT）
       - 控制碱用量与温度，缩短活化时间
@@ -141,8 +151,8 @@ mechanisms:
     triggers: ["Met", "Trp", "Cys"]
     description: >
       Met 硫醚氧化为亚砜/砜，Trp 吲哚环氧化，Cys 巯基氧化为二硫键并二聚；
-      可发生在偶联、裂解、纯化与储存各阶段。Fmoc/tBu 策略的 TFA 酸解步骤
-      必然伴随 Met 氧化与 S-烷基化两类酸催化副反应。
+      可发生在偶联、裂解、纯化与储存各阶段。Fmoc/tBu 策略的 TFA 裂解可促进
+      Met 氧化与 S-烷基化（可通过清除剂或无氧化性裂解液配方抑制，并非必然）。
     pathway: >
       Met：硫醚 → 亚砜（+16）→ 砜（+32）；
       Cys：巯基 → 硫自由基 → 二硫键二聚体；
@@ -150,10 +160,10 @@ mechanisms:
     diagram:
       file: diagrams/oxidation.svg
       caption: "氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
-      note: "静态预置，运行时不生成箭头"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
+      note: "静态预置，运行时不生成箭头；图中仅画 Met 氧化（亚砜/砜）与 Cys 二硫键，Trp 吲哚环氧化产物（羟基吲哚/开环）与 S-烷基化从略"
     suppression:
       - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方
       - 避光、减少与空气接触
@@ -179,11 +189,11 @@ mechanisms:
       磺酰化副产物（Trp 修饰或 Arg 磺酰化）。
     diagram:
       file: diagrams/arg_sulfonyl_transfer.svg
-      caption: "Arg 磺酰基（Pbf）向 Trp 吲哚氮转移"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
-      note: "静态预置，运行时不生成箭头"
+      caption: "Arg 磺酰基（Pmc/Pbf）向 Trp 吲哚氮转移"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
+      note: "静态预置，运行时不生成箭头；Pmc→Trp 为直接文献证据（Stierandova 1994），Pbf 为同类保护基外推；本图只画分子间转移路径，分子内转移路径从略"
     suppression:
       - 控制去保护与偶联条件
       - 评估 Pbf 与 Pmc 的取舍（文献证据集中于 Pmc 向 Trp 的转移）
@@ -202,16 +212,17 @@ mechanisms:
     triggers: ["Ser", "Thr"]
     description: >
       Ser/Thr 侧链羟基可被酰化，形成 O-酰基异肽；异肽在中性水相下又可经
-      O→N 酰基迁移迅速转回天然肽。迁移方向取决于条件，位置异构体可能难以分离。
+      O→N 酰基迁移迅速转回天然肽；反向的 N→O 迁移指 Ser/Thr 自身主链酰胺氮上的
+      酰基（非前一位残基的酰胺 N）迁移至侧链氧。迁移方向取决于条件，位置异构体可能难以分离。
     pathway: >
       侧链羟基被活化酰基进攻 → O-酰化产物（O-酰基异肽）；
-      或主链酰胺氮上的酰基在酸条件下迁移至侧链氧 → N→O 迁移产物。
+      或 Ser/Thr 自身主链酰胺氮上的酰基（N→O，非前一位残基的酰胺 N）在酸条件下迁移至侧链氧 → N→O 迁移产物。
     diagram:
       file: diagrams/acyl_migration.svg
       caption: "N→O / O→N 酰基迁移（Ser/Thr 侧链羟基）"
-      reviewed: true
-      reviewed_by: "Ian"
-      reviewed_on: "2026-12-13"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 控制活化试剂用量与反应时间

@@ -104,7 +104,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 2. **序列风险清单**（25 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、Ser/Thr O-酰化与酰基迁移、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
 3. **合成策略候选**（2–5 条）：Fmoc/Boc-SPPS、树脂与 linker、保护基策略、片段化与偶联计划；长度 ≥40 残基时强制包含片段缩合或 NCL 方案。
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
-5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。每条含文本机理、路径、抑制策略与**静态预置的电子流示意图**（`pepsynth/rules/diagrams/*.svg`）：示意图为人工预置资产，运行时不生成、不修改箭头；`reviewed` 门控：未复核图报告显式标注「草稿—待人工复核」，首批 7 张已于 2026-12-13 人工复核，报告标注「已人工复核（Ian，2026-12-13）」；改图后须重置标记并重新复核。存储时示意图随报告版本复制到 `assets/`，保证快照自包含。未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
+5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。每条含文本机理、路径、抑制策略与**静态预置的电子流示意图**（`pepsynth/rules/diagrams/*.svg`）：示意图为人工预置资产，运行时不生成、不修改箭头；`reviewed` 门控：未复核图报告显式标注「草稿—待人工复核」，已复核图报告标注「已人工复核（复核人，日期）」；首批 7 张曾于 2026-12-13 人工复核，第三轮审查（2026-12-17）修正 6 条机理图文（aspartimide、pyroglutamate、arg_sulfonyl_transfer、oxidation、racemization、acyl_migration）后已按规则回退为草稿（`reviewed: false`，待人工重新复核），仅未改动图文的 diketopiperazine 沿用 2026-12-13 签署、报告标注「已人工复核（Ian，2026-12-13）」；改图后须重置标记并重新复核。存储时示意图随报告版本复制到 `assets/`，保证快照自包含。未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
 6. **性质预测（适用域）**：本地透明启发式（溶解度倾向、不稳定指数）+ 外部模型输出合并（`--predictions`，如 PeptiVerse）+ DBAASP 溶血/细胞毒性实验记录查询（本地表，按裸序列精确匹配）；毒性/膜通透性未接入模型时、DBAASP 无记录时一律「未知—待验证」，不生成猜测值。
 7. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹；用 `annotate` 子命令追加，支持 `dimension / risk / mechanism / profile` 四类目标，以及 `protecting_group / chelation_metal` 两类保护基/金属元数据核实签署（`--field verified --author --note` 必填；已核实内容在 1.1 节写成结论，未核实仍列入「待验证」）。
 
@@ -149,7 +149,7 @@ pepsynth/
   cli.py          命令行
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
-  rules/diagrams/ 机理电子流示意图（静态预置 SVG，已人工复核 2026-12-13）
+  rules/diagrams/ 机理电子流示意图（静态预置 SVG；2026-12-17 修正后 6 张为草稿—待人工复核，diketopiperazine 沿用 2026-12-13 复核）
 tests/            456 个用例（参数化展开后；267 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
@@ -590,7 +590,7 @@ python -m pytest -q
 
 ## 已知边界
 
-- 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；未复核图报告显示「草稿—待人工复核」，复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期（当前 7 张已于 2026-12-13 复核；改图须重置标记重新复核。逐张复核项、文献核对表与签署表见 `pepsynth/rules/diagrams/review_checklist.md`）；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
+- 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；未复核图报告显示「草稿—待人工复核」，复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期（首批 7 张已于 2026-12-13 复核；第三轮审查 2026-12-17 修正 6 条机理图文后已回退为草稿 `reviewed: false`、待人工重新复核，仅 diketopiperazine 沿用 2026-12-13 复核；改图须重置标记重新复核。逐张复核项、文献核对表与签署表见 `pepsynth/rules/diagrams/review_checklist.md`）；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
 - 砌块规划的保护基映射与评分为启发式；逆合成路线需外部 AiZynthFinder 环境（Python <3.13 + Zenodo 权重），未接入时显式标注；商业可及性始终留给人工。
 - 交互结构绘图（Ketcher）只会输出元素组成级 `[Formula:...]`：不保留立体化学与同分异构体信息（有歧义时只警告、列候选），不接受净电荷非零/多组分/同位素/自由基/通配原子结构；`[+质量]` 写法不受 ProForma 解析器支持。绘图前端产物约 30 MB 随仓库分发，页面交互的视觉细节未经截图复核。
 - 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 21 别名（含 `S5`、`R8`、`3-I-Tyr`）/ 11 侧链修饰 / 9 N 端 / 3 C 端 / 21 标记 Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、DOTA、NOTA、Azide、Alkyne、Maleimide、DBCO、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、EDTA、NTA、TETA + 离散家族 `PEGn`/`mPEGn`（n=1–24）+ 支化家族 `2armPEGn`/`3armPEGn`（每条臂 n=1–24）/ 17 保护形式（4 基础 + 13 变体，26 个保护基单元，各含 20 L / 19 D / 21 别名保护单元）/ 5 个螯合剂（DOTA、NOTA、TETA、EDTA、NTA）/ 13 种螯合金属（可带核素写法）/ 9 种反离子（`cl`、`br`、`tfa`、`acetate`、`formate`、`mesylate`、`tosylate`、`na`、`k`）/ 3 种树脂连接子（`wang`、`2-ctc`、`rink-amide`）/ 2 个环化反应模板（`triazole`、`thioether`）/ 12 种盐），未收录的修饰、标记、保护基或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制（`--overlay FILE` 可只增不改地追加 6 类自定义模板，必填来源、一律标注「用户自定义模板，未经内置核验」、仍走闭环校验，SMILES/来源真实性由用户负责）；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链-侧链/侧链-主链内酰胺、`S5`/`R8` 订书肽、`3-I-Tyr`+`Tyr` 二芳基醚、三唑环化、硫醚环化、标记/偶联物与 PEGn/mPEGn/2armPEGn/3armPEGn、保护形式与 `--protect` 覆盖、金属螯合、同位素金属、轴向水、反离子、盐形式、显式质子化、树脂结合态）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化方式、未收录标记/保护基/盐/树脂、未内置的支化或多臂 PEG（仅 `2armPEGn`/`3armPEGn`），金属不指定配位几何与第二配位层（轴向水/反离子/同位素仅在显式给出时绘制），盐未配合 `--protonate` 时不指定质子化位点/离子对；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象，或 `--conformer-ensemble N`（≤20）的有限采样多构象按对齐 RMSD 0.5 Å 去重（仅作展示，非穷举搜索、未做 Boltzmann 加权，不代表真实溶液构象分布）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。

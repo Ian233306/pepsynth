@@ -6,7 +6,7 @@
   </defs>
   <rect width="760" height="440" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">N→O / O→N 酰基迁移（Ser/Thr）</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-13）· 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
   <!-- 左：N-酰基（天然肽键） -->
   <text x="150" y="112" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">N-酰基（天然肽键）</text>
@@ -66,5 +66,5 @@
   <text x="432" y="352" font-size="12" fill="#2563eb">O→N（中性水相，快）</text>
 
   <text x="24" y="388" font-size="12" fill="#6b7280">O-酰基异肽经 O→N 迁移快速回归天然肽键（Sohma 等）；N→O 方向需酸/加热，异肽中间体可用于增溶与定向。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-13.1 · 已复核（Ian，2026-12-13）；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>
