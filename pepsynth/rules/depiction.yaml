@@ -1,4 +1,4 @@
-version: "2026-12-15.4"
+version: "2026-12-16.1"
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -9,17 +9,24 @@ version: "2026-12-15.4"
 # 校验方式（tests/test_depiction.py 覆盖）：
 # - 天然 L 型 20 种残基单元与本机 RDKit MolFromSequence 参考结构逐一等价；
 # - D-型单元只翻转 α-碳构型（CIP 与 IUPAC 一致：D-Ala=R、D-Pro=R、D-Cys=S）；
-# - 非天然别名单元与 blocks.yaml 的 smiles_aliases 连接方式一致，立体化学未指定
-#   （与 blocks.yaml 相同；渲染时对未指定手性中心逐条警告，不宣称特定异构体）；
+# - 非天然别名单元与 blocks.yaml 的 smiles_aliases 连接方式一致；Aib/Abu 等未指定立体化学
+#   （与 blocks.yaml 相同；渲染时对未指定手性中心逐条警告，不宣称特定异构体），
+#   S5（α-C 为 S）、R8（α-C 为 R）、3-I-Tyr（L-型 α-C 为 S）使用明确构型；
 # - 侧链修饰与端基修饰经内置 ProForma 解析器回读校验：拼接后的分子式与单同位素质量
 #   必须与 composition_masses 完全一致，否则拒绝输出；
-# - 附加结构变化（头尾成环、二硫键、侧链内酰胺、标记/偶联物、保护形式）同样做闭环校验：
-#   绘制结构的分子式与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」，
-#   否则拒绝输出。标记/偶联物（labels）默认 reactive=carboxyl：模板为游离酸，连接时脱去 H2O；
+# - 附加结构变化（头尾成环、二硫键、侧链内酰胺/侧链-主链内酰胺、标记/偶联物、保护形式、
+#   烃基订书肽 RCM 关环、二芳基醚、金属螯合、盐形式）同样做闭环校验：
+#   绘制结构的分子式、形式电荷与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」，
+#   否则拒绝输出。标记/偶联物（labels）默认 reactive=carboxyl：模板为游离酸，连接时脱去 H2O
+#   （多羧基模板如 DOTA/NOTA 仅当各羧基对称等价时才允许经其中一个羧基酰胺化，非等价多羧基模板拒绝）；
 #   reactive=isothiocyanate：模板含 R-N=C=S，与伯胺加成成硫脲键（原子守恒，不脱去小分子）；
-#   protected_forms.<KEY>.groups 与 *_groups 给出各保护基的净增量分子式，用于独立校验保护单元模板
-#   （当前 4 种策略：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）。
-# 未收录的残基/修饰、位点不明确的成环或标注一律拒绝绘制或只记为说明，不猜测结构。
+#   PEGn/mPEGn 为 label_families 定义的离散通式（n=1–24 必填；裸 PEG/mPEG 或超范围拒绝）；
+#   protecting_groups 为保护基库；protected_forms 既有完整形式，也可用 variant_of + overrides 从基础形式展开；
+#   --protect 可按残基类型/位置覆盖单个保护基（必须配合 --protected 基础形式）；
+#   金属螯合只支持 chelation_metals 中明确内置的元素与价态，并绑定到已连接的 DOTA/NOTA（给体数/去质子化数由模板确定）；
+#   盐形式只支持 salts 中内置的酸加成盐，且化学计量必须显式给出（NAME:COUNT，不按碱性位点猜测）。
+# 未收录的残基/修饰/保护基、定义不唯一的标记/偶联物（如未写聚合度的 PEG）、位点不明确或
+# 未内置的成环/金属/盐形式一律拒绝绘制或只记为说明，不猜测结构。
 
 natural_units:
   G: "NCC(=O)"
@@ -87,6 +94,9 @@ alias_units:
   Hyp: "N1CC(O)CC1C(=O)"
   5-Ava: "NCCCCC(=O)"
   Ahx: "NCCCCCC(=O)"
+  S5: "N[C@@](C)(CCCC=C)C(=O)"
+  R8: "N[C@](C)(CCCCCCC=C)C(=O)"
+  "3-I-Tyr": "N[C@@H](Cc1cc(I)c(O)cc1)C(=O)"
 
 # 侧链修饰单元（键为「残基单字母:修饰名」）。同一位点多个修饰的组合未收录。
 sidechain_units:
@@ -132,7 +142,9 @@ cterm_suffixes:
 # 标记/偶联物（--label NAME@SITE）：只与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺成键。
 # 写法：字符串 = 游离酸（reactive=carboxyl，经羧基缩合成酰胺，脱去 H2O）；
 #       映射 = {smiles, reactive, source}，reactive 可为 carboxyl 或 isothiocyanate（经 R-N=C=S
-#       与伯胺加成成硫脲键，不脱去小分子）。结构照 PubChem 规范 SMILES（闭环内酯式）录入。
+#       与伯胺加成成硫脲键，不脱去小分子）。结构照 PubChem 规范 SMILES（闭环内酯式/内盐）录入。
+#       carboxyl 模板含多个羧基时（DOTA/NOTA），须经等价性校验：各羧基去除后酰基片段规范 SMILES
+#       一致（对称等价）才允许任选其一酰胺化，否则拒绝。
 # 未写 @位点 的 --label 只记说明，不猜测连接位点。
 labels:
   Biotin: "O=C(O)CCCC[C@@H]1SC[C@@H]2NC(=O)N[C@H]12"
@@ -148,22 +160,95 @@ labels:
     smiles: "O=C1OC2(c3ccc(O)cc3Oc3cc(O)ccc32)c2ccc(N=C=S)cc21"
     reactive: "isothiocyanate"
     source: "PubChem CID 18730"
+  Cy5:
+    smiles: 'CCN\1C2=C(C=C(C=C2)S(=O)(=O)[O-])C(/C1=C\C=C\C=C\C3=[N+](C4=C(C3(C)C)C=C(C=C4)S(=O)(=O)O)CCCCCC(=O)O)(C)C'
+    reactive: "carboxyl"
+    source: "PubChem CID 17758493"
+  DOTA:
+    smiles: "C1CN(CCN(CCN(CCN1CC(=O)O)CC(=O)O)CC(=O)O)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 121841"
+  NOTA:
+    smiles: "C1CN(CCN(CCN1CC(=O)O)CC(=O)O)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 124326"
+  Cy3:
+    smiles: CCN1C2=C(C=C(C=C2)S(=O)(=O)[O-])C(C1=CC=CC3=[N+](C4=C(C3(C)C)C=C(C=C4)S(=O)(=O)O)CCCCCC(=O)O)(C)C
+    reactive: carboxyl
+    source: PubChem CID 126969904
+  Cy7:
+    smiles: CCN1C2=C(C=C(C=C2)S(=O)(=O)[O-])C(C1=CC=CC=CC=CC3=[N+](C4=C(C3(C)C)C=C(C=C4)S(=O)(=O)O)CCCCCC(=O)O)(C)C
+    reactive: carboxyl
+    source: PubChem CID 92134856
+  Azide:
+    smiles: C(CN=[N+]=[N-])C(=O)O
+    reactive: carboxyl
+    source: PubChem CID 155604
+  Alkyne:
+    smiles: C#CCCC(=O)O
+    reactive: carboxyl
+    source: PubChem CID 22464
+  Maleimide:
+    smiles: C1=CC(=O)N(C1=O)CCCCCC(=O)O
+    reactive: carboxyl
+    source: PubChem CID 573683
+  DBCO:
+    smiles: C1C2=CC=CC=C2C#CC3=CC=CC=C3N1C(=O)CCC(=O)O
+    reactive: carboxyl
+    source: PubChem CID 91757805
 
 label_notes:
   Biotin: "按天然 (+)-生物素 (3aS,4S,6aR) 构型绘制；经生物素羧基与 N 端或侧链伯胺形成酰胺键连接。"
   5-FAM: "按 PubChem CID 123755（5-羧基荧光素）规范结构绘制（闭环内酯式）；经羧基与伯胺形成酰胺键连接；未展开荧光素的开环/内酯互变异构。"
   6-FAM: "按 PubChem CID 76806（6-羧基荧光素）规范结构绘制（闭环内酯式）；经羧基与伯胺形成酰胺键连接；未展开开环/内酯互变异构。"
   FITC: "按 PubChem CID 18730（荧光素 5-异硫氰酸酯）规范结构绘制（闭环内酯式）；经异硫氰酸酯与伯胺加成形成硫脲键（不脱去小分子）；未展开开环/内酯互变异构。"
+  Cy5: "按 PubChem CID 17758493（sulfo-Cy5 游离酸，C33H40N2O8S2，内盐：吲哚鎓 N⁺ 与磺酸根 O⁻ 电荷抵消）的规范 SMILES 绘制；经己酸端羧基与伯胺形成酰胺键连接；不含 NHS 离去基、Cl⁻ 抗衡离子或厂商连接臂差异；非磺化 Cy5 羧酸（PubChem CID 86276410，Cl⁻ 盐）未收录。"
+  DOTA: "按 PubChem CID 121841（1,4,7,10-四氮杂环十二烷-1,4,7,10-四乙酸，C16H28N4O8）规范结构绘制；四个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 3 个羧基保持游离；不体现金属离子配位/螯合（如 ⁶⁸Ga、¹⁷⁷Lu、Gd 等）；需显式给出 --metal 才绑定金属离子（见 chelation_notes），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
+  NOTA: "按 PubChem CID 124326（1,4,7-三氮杂环壬烷-1,4,7-三乙酸，C12H21N3O6）规范结构绘制；三个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 2 个羧基保持游离；不体现金属离子配位/螯合；需显式给出 --metal 才绑定金属离子（见 chelation_notes），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
+  Cy3: "按 PubChem CID 126969904（sulfo-Cy3 游离酸，C31H38N2O8S2，内盐：吲哚鎓 N⁺ 与磺酸根 O⁻ 电荷抵消）规范 SMILES 绘制；经己酸端羧基与伯胺形成酰胺键连接；不含 NHS 离去基、Cl⁻ 抗衡离子或厂商连接臂差异；非磺化 Cy3 羧酸（PubChem CID 91757851，Cl⁻ 盐）与钠盐（CID 91757845）未收录。"
+  Cy7: "按 PubChem CID 92134856（Sulfo-Cy7-acid 游离酸，C35H42N2O8S2，内盐）规范 SMILES 绘制；经己酸端羧基与伯胺形成酰胺键连接；不含 NHS 离去基、Cl⁻ 抗衡离子或连接臂差异；非磺化 Cy7（CID 118383971）与其他 N-取代 sulfo-Cy7（CID 145709595）未收录。"
+  Azide: "按 PubChem CID 155604（3-叠氮丙酸，C3H5N3O2）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，保留末端叠氮基（-N3）用于点击化学（如与炔烃 CuAAC/SPAAC）；叠氮为 [N-]=[N+]=N 电荷分离形式；不含 NHS 酯或其它连接臂变体。"
+  Alkyne: "按 PubChem CID 22464（4-戊炔酸，C5H6O2）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，保留末端炔基（-C≡CH）；未指定其他炔烃连接臂/离去基变体。"
+  Maleimide: "按 PubChem CID 573683（6-马来酰亚胺己酸，C10H13NO4）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，保留马来酰亚胺环（用于与游离巯基加成）；未表示水解/开环或巯基加成产物。"
+  DBCO: "按 PubChem CID 91757805（DBCO acid，C19H15NO3）规范 SMILES 绘制；经端羧基与伯胺形成酰胺键连接，保留二苯并环辛炔（DBCO）环张力炔基（用于无铜点击 SPAAC）；不含商品 DBCO-NHS 酯的 NHS 离去基；环辛炔构型按 PubChem 连接方式表示。"
+  PEGn: "离散通式 PEGn：HOOC-CH2-(O-CH2-CH2)n-O-CH2-COOH（n=1–24；n=1–4 分子式/精确质量与 PubChem CID 90039、83793、9881778、9839663 一致）；模板含两个对称等价羧基，经其中一个与伯胺形成酰胺键，另一端保留游离羧基；n 为通式中重复单元数（不等同于厂商 PEGn 命名）；支化/多臂/其他连接臂或端基 PEG、未写 n 或超出范围者拒绝绘制。"
+  mPEGn: "离散通式 mPEGn：CH3O-(CH2-CH2-O)n-CH2-COOH（n=1–24；n=1、2、4 与 PubChem CID 27642、85241、85242 一致）；经单一羧基与伯胺形成酰胺键，甲氧基端保持封闭；n 为通式中重复单元数；未写 n/超出范围/其他端基或连接臂 PEG 拒绝绘制。"
+
+# 离散标记通式（label_families）：必须在标签名中写明聚合度 n（如 PEG4@N、mPEG12@N）；
+# 裸 PEG/mPEG 或超出 n 范围一律拒绝，不按厂商命名或支化/连接臂变体猜测结构。
+label_families:
+  PEG:
+    name: PEGn
+    description: 二羧甲基 PEG 二酸 HOOC-CH2-(O-CH2-CH2)n-O-CH2-COOH 的离散通式（n=1–24 必填）
+    prefix: O=C(O)C
+    repeat: OCC
+    suffix: OCC(=O)O
+    n_min: 1
+    n_max: 24
+    reactive: carboxyl
+    source: 通式；n=1–4 与 PubChem CID 90039、83793、9881778、9839663 一致
+  mPEG:
+    name: mPEGn
+    description: 甲氧基 PEG 酸 CH3O-(CH2-CH2-O)n-CH2-COOH 的离散通式（n=1–24 必填）
+    prefix: CO
+    repeat: CCO
+    suffix: CC(=O)O
+    n_min: 1
+    n_max: 24
+    reactive: carboxyl
+    source: 通式；n=1、2、4 与 PubChem CID 27642、85241、85242 一致
 
 # 保护形式（--protected KEY）：用于展示 SPPS 保护前体结构（非最终产物），不猜测保护基位置。
-# 当前收录：fmoc-tbu（Fmoc/tBu）、fmoc-tbu-pmc（Arg→Pmc）、fmoc-tbu-acm（Cys→Acm）、
-# boc-bzl（Boc/Bzl）。每一种都是完整的保护单元集合（20 L / 19 D / 18 别名）与基团净增量表；
-# 变体只替换单个侧链保护基，其余保护单元与 fmoc-tbu 相同。名称中的基团写法即画法，未收录的
-# 替代保护基（如 Alloc/ivDde/Mtt、Cys(Mob)、His(Bom)、Arg(Mts) 等）不绘制。
+# 基础完整形式：fmoc-tbu（Fmoc/tBu）、fmoc-tbu-pmc（Arg→Pmc）、fmoc-tbu-acm（Cys→Acm）、boc-bzl（Boc/Bzl）。
+# 变体形式（variant_of + overrides）：基于基础形式仅替换列出的侧链保护基；运行时由 depict._effective_protected_form
+# 从 protecting_groups 展开为完整的保护单元集合（20 L / 19 D / 21 别名，含 S5/R8/3-I-Tyr 未保护单元）与基团净增量表。
+# 变体包括 fmoc-tbu-mtt/alloc/ivdde/dde/mob/bom/mts/mtr 与 boc-bzl-nitro/z/mob；
+# 其他组合可用 --protect RES=GROUP 或 POS=GROUP 在基础形式之上覆盖单个保护基（须与 --protected 基础形式配合，
+# 未指定的残基维持基础形式；未收录的保护基/残基目标一律拒绝并说明）。
 # nterm_prefix 是拼在首个残基 N 前的酰基前缀；cterm_suffix 为默认 C 端后缀（输入显式 C 端
-# 修饰时仍按 cterm_suffixes 取后缀）。groups 是各保护基的净增量分子式（相对游离肽），
-# *_groups 标出每个残基所用保护基，用于绘制结果的独立分子式/质量闭环校验。
-# 保护形式与成环、二硫键、侧链内酰胺、位点标记互斥（一律拒绝并说明原因）。
+# 修饰时仍按 cterm_suffixes 取后缀）。groups 是各保护基的净增量分子式（相对游离肽；可为带负计数的
+# signed 式如 NO2 的 H-1NO2），*_groups 标出每个残基所用保护基，用于绘制结果的独立分子式/质量闭环校验。
+# 保护形式与成环、二硫键、内酰胺、位点标记、订书肽、二芳基醚、金属螯合、盐形式互斥（一律拒绝并说明原因）。
 protected_forms:
   fmoc-tbu:
     name: "Fmoc/tBu 保护形式"
@@ -264,6 +349,9 @@ protected_forms:
       Hyp: "N1CC(O)CC1C(=O)"
       5-Ava: "NCCCCC(=O)"
       Ahx: "NCCCCCC(=O)"
+      S5: "N[C@@](C)(CCCC=C)C(=O)"
+      R8: "N[C@](C)(CCCCCCC=C)C(=O)"
+      "3-I-Tyr": "N[C@@H](Cc1cc(I)c(O)cc1)C(=O)"
     alias_groups:
       Orn: "Boc"
       Dab: "Boc"
@@ -371,6 +459,9 @@ protected_forms:
       Hyp: "N1CC(O)CC1C(=O)"
       5-Ava: "NCCCCC(=O)"
       Ahx: "NCCCCCC(=O)"
+      S5: "N[C@@](C)(CCCC=C)C(=O)"
+      R8: "N[C@](C)(CCCCCCC=C)C(=O)"
+      "3-I-Tyr": "N[C@@H](Cc1cc(I)c(O)cc1)C(=O)"
     alias_groups:
       Orn: "Boc"
       Dab: "Boc"
@@ -481,6 +572,9 @@ protected_forms:
       Hyp: "N1CC(O)CC1C(=O)"
       5-Ava: "NCCCCC(=O)"
       Ahx: "NCCCCCC(=O)"
+      S5: "N[C@@](C)(CCCC=C)C(=O)"
+      R8: "N[C@](C)(CCCCCCC=C)C(=O)"
+      "3-I-Tyr": "N[C@@H](Cc1cc(I)c(O)cc1)C(=O)"
     alias_groups:
       Orn: "Boc"
       Dab: "Boc"
@@ -588,15 +682,419 @@ protected_forms:
       Hyp: "N1CC(O)CC1C(=O)"
       5-Ava: "NCCCCC(=O)"
       Ahx: "NCCCCCC(=O)"
+      S5: "N[C@@](C)(CCCC=C)C(=O)"
+      R8: "N[C@](C)(CCCCCCC=C)C(=O)"
+      "3-I-Tyr": "N[C@@H](Cc1cc(I)c(O)cc1)C(=O)"
     alias_groups:
       Orn: "2-ClZ"
       Dab: "2-ClZ"
       Dap: "2-ClZ"
     notes:
       - "Boc 策略：N 端 Boc 在每轮循环由 TFA 脱除；侧链保护为苄基类/磺酰基/酰胺甲基型，通常在全保护肽经 HF 或等效强酸裂解时脱除（Cys(Acm)、His(DNP) 需另行正交脱除，见下）；未表示树脂/linker 或裂解产物。"
-      - "Cys 按 Acm（乙酰氨甲基）保护：对 TFA 与 HF 稳定，需碘氧化或银盐/汞盐等条件脱除；未内置 Cys(Mob)、Cys(4-MeBzl) 等变体。"
-      - "Tyr 按 2-BrZ（2-溴苄氧羰基）、Lys/Orn/Dab/Dap 按 2-ClZ（2-氯苄氧羰基）保护；卤素取代用于抑制酸解时苄基碳正离子对富电子侧链的烷基化；未内置 Z（苄氧羰基）或 Bzl 变体。"
-      - "Arg 按 Tos（对甲苯磺酰基）保护；Trp 按吲哚氮甲酰基（For）保护；Asn/Gln 侧链酰胺不保护；未内置 Arg(Mts/硝基)、His(Bom) 等变体。"
+      - "Cys 按 Acm（乙酰氨甲基）保护：对 TFA 与 HF 稳定，需碘氧化或银盐/汞盐等条件脱除；Cys(Mob) 变体见 boc-bzl-mob 或 --protect C=Mob；Cys(4-MeBzl) 等其他变体未收录（拒绝并说明）。"
+      - "Tyr 按 2-BrZ（2-溴苄氧羰基）、Lys/Orn/Dab/Dap 按 2-ClZ（2-氯苄氧羰基）保护；卤素取代用于抑制酸解时苄基碳正离子对富电子侧链的烷基化；Lys(Z) 变体见 boc-bzl-z 或 --protect K=Z（Orn/Dab/Dap 仍默认 2-ClZ，可用 --protect 改为 Z）；其他 Bzl 变体未收录（拒绝并说明）。"
+      - "Arg 按 Tos（对甲苯磺酰基）保护；Trp 按吲哚氮甲酰基（For）保护；Asn/Gln 侧链酰胺不保护；Arg(Mts/Mtr/硝基) 与 His(Bom) 变体见 --protect R=Mts / R=Mtr / R=NO2 / H=Bom；其他变体未收录（拒绝并说明）。"
       - "His 侧链按 Nτ-DNP（2,4-二硝基苯基在 tele 氮）画法，未体现 Nπ-DNP 区域异构体；DNP 对 TFA/HF 稳定，需硫醇等条件脱除。"
       - "仅表示 SPPS 保护前体结构（非最终产物）；脱保护后的产物结构请用 --protected none 绘制。"
       - "非天然别名残基的立体化学未指定者，仍逐位置告警，不宣称特定异构体。"
+  fmoc-tbu-mtt:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Mtt 保护形式
+    description: 相对 fmoc-tbu：Lys/Orn/Dab/Dap→Mtt（4-甲基三苯甲基）；其余同 fmoc-tbu
+    overrides:
+      K: Mtt
+      Orn: Mtt
+      Dab: Mtt
+      Dap: Mtt
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Lys/Orn/Dab/Dap 侧链氨基改用 Mtt（4-甲基三苯甲基）保护；其余残基保护基、N 端 Fmoc 与 C 端后缀同 fmoc-tbu。
+    - Mtt 为酸敏保护基，可在保留其他酸稳定保护基的条件下选择性脱除；具体条件与对其他基团的正交性需按文献/实验验证。
+  fmoc-tbu-alloc:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Alloc 保护形式
+    description: 相对 fmoc-tbu：Lys/Orn/Dab/Dap→Alloc（烯丙氧羰基）；其余同 fmoc-tbu
+    overrides:
+      K: Alloc
+      Orn: Alloc
+      Dab: Alloc
+      Dap: Alloc
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Lys/Orn/Dab/Dap 侧链氨基改用 Alloc（烯丙氧羰基）保护；其余残基保护基、N 端 Fmoc 与 C 端后缀同 fmoc-tbu。
+    - Alloc 为烯丙基型正交保护，通常经 Pd(0) 条件脱除；Pd 催化步骤与 N 端 Fmoc/Cys 等基团的兼容性需按文献/实验验证。
+  fmoc-tbu-ivdde:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-ivDde 保护形式
+    description: 相对 fmoc-tbu：Lys/Orn/Dab/Dap→ivDde；其余同 fmoc-tbu
+    overrides:
+      K: ivDde
+      Orn: ivDde
+      Dab: ivDde
+      Dap: ivDde
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Lys/Orn/Dab/Dap 侧链氨基改用 ivDde 保护（按 PubChem Fmoc-Lys(ivDde)-OH 的亚胺式画法）；其余同 fmoc-tbu。
+    - ivDde 通常经肼类条件脱除；具体条件与对其他基团的兼容性需按文献/实验验证。
+  fmoc-tbu-dde:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Dde 保护形式
+    description: 相对 fmoc-tbu：Lys/Orn/Dab/Dap→Dde；其余同 fmoc-tbu
+    overrides:
+      K: Dde
+      Orn: Dde
+      Dab: Dde
+      Dap: Dde
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Lys/Orn/Dab/Dap 侧链氨基改用 Dde 保护（按 PubChem Fmoc-Lys(Dde)-OH 的亚胺式画法）；其余同 fmoc-tbu。
+    - Dde 通常经肼类条件脱除；具体条件与对其他基团的兼容性需按文献/实验验证。
+  fmoc-tbu-mob:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Mob 保护形式
+    description: 相对 fmoc-tbu：Cys→Mob（4-甲氧基苄基）；其余同 fmoc-tbu
+    overrides:
+      C: Mob
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Cys 侧链改用 Mob（4-甲氧基苄基）保护；其余同 fmoc-tbu（Trt 仍用于 His/Asn/Gln）。
+    - Cys(Mob) 的酸敏脱除条件与裂解配方需按文献/实验验证。
+  fmoc-tbu-bom:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Bom 保护形式
+    description: 相对 fmoc-tbu：His→Bom（苄氧甲基）；其余同 fmoc-tbu
+    overrides:
+      H: Bom
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：His 咪唑改用 Bom（苄氧甲基，画法在 Nτ）保护；其余同 fmoc-tbu（Trt 仍用于 Cys/Asn/Gln）。
+    - 未体现 Nπ-Bom 区域异构体；Bom 脱除条件需按文献/实验验证。
+  fmoc-tbu-mts:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Mts 保护形式
+    description: 相对 fmoc-tbu：Arg→Mts（均三甲苯磺酰基）；其余同 fmoc-tbu
+    overrides:
+      R: Mts
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Arg 胍基改用 Mts 保护；其余同 fmoc-tbu。
+    - Mts 胍基互变异构按现有 Pbf 画法约定；强酸脱除与磺酰基转移风险需按文献/实验验证。
+  fmoc-tbu-mtr:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Mtr 保护形式
+    description: 相对 fmoc-tbu：Arg→Mtr（4-甲氧基-2,3,6-三甲基苯磺酰基）；其余同 fmoc-tbu
+    overrides:
+      R: Mtr
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Arg 胍基改用 Mtr 保护；其余同 fmoc-tbu。
+    - Mtr 胍基互变异构按现有 Pbf 画法约定；强酸脱除与磺酰基转移风险需按文献/实验验证。
+  boc-bzl-nitro:
+    variant_of: boc-bzl
+    name: Boc/Bzl-Arg(NO2) 保护形式
+    description: 相对 boc-bzl：Arg→NO2（硝基胍）；其余同 boc-bzl
+    overrides:
+      R: NO2
+    notes:
+    - 由 variant_of=boc-bzl 展开：Arg 胍基改用 NO2（硝基）保护（净增量 NO2−H，按 N⁺/O⁻ 电荷分离形式绘制）；其余同 boc-bzl。
+    - 硝基胍的脱除条件（如还原/亲核条件）与对其他基团的兼容性需按文献/实验验证；胍基互变异构按现有 Pbf 画法约定。
+  boc-bzl-z:
+    variant_of: boc-bzl
+    name: Boc/Bzl-Lys(Z) 保护形式
+    description: 相对 boc-bzl：Lys→Z（苄氧羰基）；Orn/Dab/Dap 仍为 2-ClZ；其余同 boc-bzl
+    overrides:
+      K: Z
+    notes:
+    - 由 variant_of=boc-bzl 展开：Lys 侧链氨基改用 Z（苄氧羰基）保护；Orn/Dab/Dap 仍按 boc-bzl 的 2-ClZ（如需修改用 --protect 或保持明确声明）；其余同 boc-bzl。
+    - Z 在强酸裂解条件下脱除；与 2-ClZ 共存的裂解行为需按文献/实验验证。
+  boc-bzl-mob:
+    variant_of: boc-bzl
+    name: Boc/Bzl-Mob 保护形式
+    description: 相对 boc-bzl：Cys→Mob（4-甲氧基苄基）；其余同 boc-bzl
+    overrides:
+      C: Mob
+    notes:
+    - 由 variant_of=boc-bzl 展开：Cys 侧链改用 Mob（4-甲氧基苄基）保护；其余同 boc-bzl。
+    - Cys(Mob) 脱除条件需按文献/实验验证。
+
+# 保护基库（protecting_groups）：key=保护基缩写；formula=净增量分子式（相对未保护残基，signed 可含负计数如 H-1NO2）。
+# 选择器：天然 L 单字母（如 K）、D-型写作 D-K、别名（Orn/Dab/Dap）。--protect 与 variant_of 展开均以本库为唯一来源。
+protecting_groups:
+  Acm:
+    formula: C3H5NO
+    name: Acm（乙酰氨甲基）
+    source: 内置 fmoc-tbu-acm 保护形式
+    note: 乙酰氨甲基（Acm），用于 Cys 侧链；对 TFA/HF 稳定，常用碘氧化或银盐/汞盐等条件脱除（需按文献/实测验证）。
+    units:
+      C: N[C@@H](CSCNC(C)=O)C(=O)
+      D-C: N[C@H](CSCNC(C)=O)C(=O)
+  Alloc:
+    formula: C4H4O2
+    name: Alloc（烯丙氧羰基）
+    source: PubChem CID 11123257（Fmoc-Lys(Alloc)-OH）
+    note: 烯丙氧羰基（Alloc），用于 Lys/Orn/Dab/Dap 侧链氨基正交保护；常用 Pd(0) 条件脱除，需注意烯丙基转移副反应（条件需验证）。
+    units:
+      K: N[C@@H](CCCCNC(=O)OCC=C)C(=O)
+      D-K: N[C@H](CCCCNC(=O)OCC=C)C(=O)
+      Orn: NC(CCCNC(=O)OCC=C)C(=O)
+      Dab: NC(CCNC(=O)OCC=C)C(=O)
+      Dap: NC(CNC(=O)OCC=C)C(=O)
+  Boc:
+    formula: C5H8O2
+    name: Boc（叔丁氧羰基）
+    source: 内置 fmoc-tbu / boc-bzl 保护形式
+    note: 叔丁氧羰基（Boc），用于 Lys/Orn/Dab/Dap/Trp 侧链；TFA 酸解脱除。
+    units:
+      K: N[C@@H](CCCCNC(=O)OC(C)(C)C)C(=O)
+      D-K: N[C@H](CCCCNC(=O)OC(C)(C)C)C(=O)
+      W: N[C@@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)
+      D-W: N[C@H](Cc1cn(C(=O)OC(C)(C)C)c2ccccc12)C(=O)
+      Orn: NC(CCCNC(=O)OC(C)(C)C)C(=O)
+      Dab: NC(CCNC(=O)OC(C)(C)C)C(=O)
+      Dap: NC(CNC(=O)OC(C)(C)C)C(=O)
+  Bom:
+    formula: C8H8O
+    name: Bom（苄氧甲基）
+    source: PubChem CID 56777366（Fmoc-His(Bom)-OH）
+    note: 苄氧甲基（Bom），画法位于 His 咪唑 Nτ（与 PubChem 建筑块一致）；未体现 Nπ 区域异构体；酸解脱除条件需验证。
+    units:
+      H: N[C@@H](Cc1cncn1COCc1ccccc1)C(=O)
+      D-H: N[C@H](Cc1cncn1COCc1ccccc1)C(=O)
+  Bzl:
+    formula: C7H6
+    name: Bzl（苄基）
+    source: 内置 boc-bzl 保护形式
+    note: 苄基（Bzl），用于 Ser/Thr 侧链羟基；HF 或等效强酸裂解脱除。
+    units:
+      S: N[C@@H](COCc1ccccc1)C(=O)
+      D-S: N[C@H](COCc1ccccc1)C(=O)
+      T: N[C@@H]([C@@H](C)OCc1ccccc1)C(=O)
+      D-T: N[C@H]([C@@H](C)OCc1ccccc1)C(=O)
+  2-BrZ:
+    formula: C8H5BrO2
+    name: 2-BrZ（2-溴苄氧羰基）
+    source: 内置 boc-bzl 保护形式
+    note: 2-溴苄氧羰基（2-BrZ），用于 Tyr 酚羟基。
+    units:
+      Y: N[C@@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)
+      D-Y: N[C@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)
+  2-ClZ:
+    formula: C8H5ClO2
+    name: 2-ClZ（2-氯苄氧羰基）
+    source: 内置 boc-bzl 保护形式
+    note: 2-氯苄氧羰基（2-ClZ），用于 Lys/Orn/Dab/Dap 侧链氨基。
+    units:
+      K: N[C@@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)
+      D-K: N[C@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)
+      Orn: NC(CCCNC(=O)OCc1ccccc1Cl)C(=O)
+      Dab: NC(CCNC(=O)OCc1ccccc1Cl)C(=O)
+      Dap: NC(CNC(=O)OCc1ccccc1Cl)C(=O)
+  Dde:
+    formula: C10H12O2
+    name: Dde（1-(4,4-二甲基-2,6-二氧代环己亚基)乙基）
+    source: PubChem CID 135404832（Fmoc-Lys(Dde)-OH）
+    note: Dde 用于 Lys/Orn/Dab/Dap 侧链氨基正交保护（经 PubChem 建筑块核验）；常用肼类脱除，具体条件需验证。
+    units:
+      K: N[C@@H](CCCCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      D-K: N[C@H](CCCCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Orn: NC(CCCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Dab: NC(CCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Dap: NC(CN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+  DNP:
+    formula: C6H2N2O4
+    name: DNP（2,4-二硝基苯基）
+    source: 内置 boc-bzl 保护形式
+    note: His Nτ-DNP（2,4-二硝基苯基）；未体现 Nπ 区域异构体；需硫醇等条件脱除。
+    units:
+      H: N[C@@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)
+      D-H: N[C@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)
+  For:
+    formula: CO
+    name: For（甲酰基）
+    source: 内置 boc-bzl 保护形式
+    note: Trp 吲哚氮甲酰基（For）。
+    units:
+      W: N[C@@H](Cc1cn(C=O)c2ccccc12)C(=O)
+      D-W: N[C@H](Cc1cn(C=O)c2ccccc12)C(=O)
+  ivDde:
+    formula: C13H18O2
+    name: ivDde（1-(4,4-二甲基-2,6-二氧代环己亚基)-3-甲基丁基）
+    source: PubChem CID 135443653（Fmoc-Lys(ivDde)-OH）
+    note: ivDde 用于 Lys/Orn/Dab/Dap 侧链氨基正交保护（经 PubChem 建筑块核验；按 PubChem 亚胺式绘制）；常用肼类脱除，具体条件需验证。
+    units:
+      K: N[C@@H](CCCCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      D-K: N[C@H](CCCCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Orn: NC(CCCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Dab: NC(CCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+      Dap: NC(CN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
+  Mob:
+    formula: C8H8O
+    name: Mob（4-甲氧基苄基）
+    source: PubChem CID 11236605（Fmoc-Cys(Mob)-OH）
+    note: 4-甲氧基苄基（Mob），用于 Cys 侧链；酸敏脱除条件需按文献/实测验证。
+    units:
+      C: N[C@@H](CSCc1ccc(OC)cc1)C(=O)
+      D-C: N[C@H](CSCc1ccc(OC)cc1)C(=O)
+  Mtr:
+    formula: C10H12O3S
+    name: Mtr（4-甲氧基-2,3,6-三甲基苯磺酰基）
+    source: PubChem CID 3010428（Fmoc-Arg(Mtr)-OH）
+    note: Mtr 用于 Arg 胍基保护；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    units:
+      R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(OC)c(C)c1C)C(=O)
+      D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(OC)c(C)c1C)C(=O)
+  Mts:
+    formula: C9H10O2S
+    name: Mts（均三甲苯磺酰基）
+    source: PubChem CID 3010427（Fmoc-Arg(Mts)-OH）
+    note: Mts 用于 Arg 胍基保护；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    units:
+      R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(C)cc1C)C(=O)
+      D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(C)cc1C)C(=O)
+  Mtt:
+    formula: C20H16
+    name: Mtt（4-甲基三苯甲基）
+    source: PubChem CID 10963195（Fmoc-Lys(Mtt)-OH）
+    note: 4-甲基三苯甲基（Mtt），用于 Lys/Orn/Dab/Dap 侧链氨基正交保护；弱酸脱除条件需验证。
+    units:
+      K: N[C@@H](CCCCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
+      D-K: N[C@H](CCCCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
+      Orn: NC(CCCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
+      Dab: NC(CCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
+      Dap: NC(CNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
+  NO2:
+    formula: H-1NO2
+    name: NO2（硝基）
+    source: PubChem CID 12096824（Fmoc-Arg(NO2)-OH）
+    note: 硝基保护 Arg 胍基；净增量为 NO2−H（H-1NO2），按 N⁺/O⁻ 电荷分离形式绘制；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    units:
+      R: N[C@@H](CCCNC(=N)N[N+](=O)[O-])C(=O)
+      D-R: N[C@H](CCCNC(=N)N[N+](=O)[O-])C(=O)
+  OBzl:
+    formula: C7H6
+    name: OBzl（苄酯）
+    source: 内置 boc-bzl 保护形式
+    note: Asp/Glu 侧链苄酯（OBzl）；HF 或等效强酸裂解脱除。
+    units:
+      D: N[C@@H](CC(=O)OCc1ccccc1)C(=O)
+      D-D: N[C@H](CC(=O)OCc1ccccc1)C(=O)
+      E: N[C@@H](CCC(=O)OCc1ccccc1)C(=O)
+      D-E: N[C@H](CCC(=O)OCc1ccccc1)C(=O)
+  OtBu:
+    formula: C4H8
+    name: OtBu（叔丁酯）
+    source: 内置 fmoc-tbu 保护形式
+    note: Asp/Glu 侧链叔丁酯（OtBu）；TFA 酸解脱除。
+    units:
+      D: N[C@@H](CC(=O)OC(C)(C)C)C(=O)
+      D-D: N[C@H](CC(=O)OC(C)(C)C)C(=O)
+      E: N[C@@H](CCC(=O)OC(C)(C)C)C(=O)
+      D-E: N[C@H](CCC(=O)OC(C)(C)C)C(=O)
+  Pbf:
+    formula: C13H16O3S
+    name: Pbf（2,2,4,6,7-五甲基二氢苯并呋喃-5-磺酰基）
+    source: 内置 fmoc-tbu 保护形式
+    note: Pbf 用于 Arg 胍基保护；注意向 Trp 等亲核位点的磺酰基转移（见机理 arg_sulfonyl_transfer）。
+    units:
+      R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)
+      D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)
+  Pmc:
+    formula: C14H18O3S
+    name: Pmc（2,2,5,7,8-五甲基色满-6-磺酰基）
+    source: 内置 fmoc-tbu-pmc 保护形式
+    note: Pmc 用于 Arg 胍基保护；注意向 Trp 等亲核位点的磺酰基转移（见机理 arg_sulfonyl_transfer）。
+    units:
+      R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)
+      D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)
+  tBu:
+    formula: C4H8
+    name: tBu（叔丁基）
+    source: 内置 fmoc-tbu 保护形式
+    note: 叔丁基（tBu），用于 Ser/Thr/Tyr 侧链羟基；TFA 酸解脱除。
+    units:
+      S: N[C@@H](COC(C)(C)C)C(=O)
+      D-S: N[C@H](COC(C)(C)C)C(=O)
+      T: N[C@@H]([C@@H](C)OC(C)(C)C)C(=O)
+      D-T: N[C@H]([C@@H](C)OC(C)(C)C)C(=O)
+      Y: N[C@@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)
+      D-Y: N[C@H](Cc1ccc(OC(C)(C)C)cc1)C(=O)
+  Tos:
+    formula: C7H6O2S
+    name: Tos（对甲苯磺酰基）
+    source: 内置 boc-bzl 保护形式
+    note: 对甲苯磺酰基（Tos），用于 Arg 胍基保护。
+    units:
+      R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)
+      D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)
+  Trt:
+    formula: C19H14
+    name: Trt（三苯甲基）
+    source: 内置 fmoc-tbu 保护形式
+    note: 三苯甲基（Trt），用于 Cys/His/Asn/Gln 侧链；TFA 酸解脱除（Cys(Trt) 裂解时需清除剂捕获三苯甲基阳离子）。
+    units:
+      C: N[C@@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      D-C: N[C@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      N: N[C@@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      D-N: N[C@H](CC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      Q: N[C@@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      D-Q: N[C@H](CCC(=O)NC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
+      H: N[C@@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)
+      D-H: N[C@H](Cc1cn(C(c2ccccc2)(c2ccccc2)c2ccccc2)cn1)C(=O)
+  Z:
+    formula: C8H6O2
+    name: Z（苄氧羰基）
+    source: PubChem CID 3013736（Fmoc-Lys(Z)-OH）
+    note: 苄氧羰基（Z），用于 Lys/Orn/Dab/Dap 侧链氨基；HF 或等效强酸裂解脱除。
+    units:
+      K: N[C@@H](CCCCNC(=O)OCc1ccccc1)C(=O)
+      D-K: N[C@H](CCCCNC(=O)OCc1ccccc1)C(=O)
+      Orn: NC(CCCNC(=O)OCc1ccccc1)C(=O)
+      Dab: NC(CCNC(=O)OCc1ccccc1)C(=O)
+      Dap: NC(CNC(=O)OCc1ccccc1)C(=O)
+
+# 金属螯合（chelation_metals）：元素 → 离子电荷；仅此处列出的元素/价态可由 --metal 使用。
+chelation_metals:
+  Ga: 3
+  In: 3
+  Lu: 3
+  Y: 3
+  Gd: 3
+  Sm: 3
+  Eu: 3
+  Tb: 3
+  Ho: 3
+  Yb: 3
+  Ac: 3
+  Sc: 3
+  Cu: 2
+
+# 金属螯合说明（chelation_notes）：配位/去质子化规则与不表示的边界。
+chelation_notes:
+  general: 金属螯合只支持 chelation_metals 中明确内置的元素与价态，且必须绑定到已通过 --label DOTA@SITE 或 --label NOTA@SITE 连接到肽上的标记；YAML 中未列出的金属一律拒绝（不猜价态/配位）。
+  coordination: 按 DOTA（4 个 N + 3 个去质子化游离羧基，共 7 个给体，去质子化 3）或 NOTA（3 个 N + 2 个去质子化游离羧基，共 5 个给体，去质子化 2）的固定给体数绘制：标记模板中连接肽所用的那个羧基已形成酰胺键，不计入去质子化；每个给体以配位键连到金属，游离羧基按去质子化形式绘制（O⁻），并计算总形式电荷 = 金属离子电荷 − 去质子化数。
+  geometry: 图中只表示给体–金属配位连接关系，不指定配位几何（如八面体/五角双锥/锥体）或立体构型；未表示轴向水分子、第二配位层、抗衡离子或同位素（如 ⁶⁸Ga、¹⁷⁷Lu 等同位素质量差异）信息，精确质量按最常见天然同位素组成计算。
+
+# 盐形式（salts）：内置酸加成盐及其中性分子模板；化学计量必须由 --salt NAME:COUNT 显式给出。
+salts:
+  tfa:
+    name: 三氟乙酸（TFA）
+    smiles: O=C(O)C(F)(F)F
+    formula: C2HF3O2
+    source: PubChem CID 6422
+    note: 按中性 TFA 分子加合物计；实际肽溶液中可能存在三氟乙酸根与质子化肽，图中不表示质子转移。
+  acetate:
+    name: 乙酸（AcOH）
+    smiles: CC(=O)O
+    formula: C2H4O2
+    source: PubChem CID 176
+    note: 按中性乙酸分子加合物计；不表示乙酸根/质子化肽的离子对形式。
+  formate:
+    name: 甲酸（FA）
+    smiles: O=CO
+    formula: CH2O2
+    source: PubChem CID 284
+    note: 按中性甲酸分子加合物计；不表示甲酸根/质子化肽的离子对形式。
+  hcl:
+    name: 盐酸（HCl）
+    smiles: '[ClH]'
+    formula: HCl
+    source: PubChem CID 313
+    note: 按中性 HCl 分子加合物计；不表示 Cl⁻/质子化肽的离子对形式；碱金属/碱土金属氯化物盐（如 NaCl）未内置。
+
+# 盐形式说明（salt_notes）：化学计量/离子对/组合限制与拒绝边界。
+salt_notes:
+  general: 盐形式只支持 salts 中内置的酸加成盐（tfa/acetate/formate/hcl），且必须显式给出化学计量（NAME:COUNT，如 --salt tfa:2），不按碱性位点自动猜测；未知盐、碱金属/碱土金属盐或其他盐一并拒绝并说明。
+  representation: 盐按中性化学计量加合物（肽·n 酸）表示组成，在二维图中与肽并列绘制；不指定质子转移/质子化位点或离子对，实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。
+  combination: 盐形式不能与保护形式（--protected）或金属螯合（--metal）同时使用：保护形式只表示共价保护前体；金属螯合物带形式电荷，抗衡离子/质子化位点未内置；与 --metal 组合时直接拒绝。

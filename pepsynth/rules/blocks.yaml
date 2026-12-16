@@ -1,4 +1,4 @@
-version: "2026-12-15.1"
+version: "2026-12-16.1"
 
 # 非天然氨基酸砌块规划（NNAA-Synth 式流程中可离线确定的部分）：
 #   SMARTS 官能团识别 → Fmoc/tBu-SPPS 兼容的保护基策略 → SPPS 兼容性评分。
@@ -27,6 +27,9 @@ smiles_aliases:
   Hyp: "OC1CC(NC1)C(=O)O"
   "5-Ava": "NCCCCC(=O)O"
   Ahx: "NCCCCCC(=O)O"
+  S5: "C=CCCC[C@](C)(N)C(=O)O"
+  R8: "C=CCCCCCC[C@@](C)(N)C(=O)O"
+  "3-I-Tyr": "N[C@@H](Cc1ccc(O)c(I)c1)C(=O)O"
 
 # 侧链官能团识别。匹配原子必须落在侧链原子集合内才算命中（排除主链 N 与羧基）。
 functional_groups:

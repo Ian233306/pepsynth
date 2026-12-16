@@ -240,11 +240,16 @@ class AnalysisContext:
     """用户提供的工艺上下文。工具不猜测这些值，缺省即视为未知。"""
 
     ph: float = 7.0
-    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide
+    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether
     labels: list[str] = field(default_factory=list)  # "NAME" 仅记录说明；"NAME@SITE" 绘制连接结构（SITE=N 或残基位置）
     disulfides: list[str] = field(default_factory=list)  # 二硫键配对 "i-j"（两个未修饰 Cys 位置）
-    lactams: list[str] = field(default_factory=list)  # 侧链内酰胺配对 "i-j"（胺基残基-羧基残基）
-    protected: str = "none"  # none / rules/depiction.yaml protected_forms 键（fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl）
+    lactams: list[str] = field(default_factory=list)  # 内酰胺配对 "i-j"（侧链-侧链）/ "N-j" / "i-C"（侧链-主链）
+    protected: str = "none"  # none / rules/depiction.yaml protected_forms 键（含 variant_of 展开的变体）
+    staples: list[str] = field(default_factory=list)  # 订书肽配对 "i-j"（两个未修饰 S5/R8 残基）
+    diaryl_ethers: list[str] = field(default_factory=list)  # 二芳基醚配对 "i-j"（未修饰 3-I-Tyr 与 Tyr）
+    protections: list[str] = field(default_factory=list)  # 覆盖保护基 "TARGET=GROUP"（需 --protected 基础形式）
+    metals: list[str] = field(default_factory=list)  # 金属螯合 "ELEMENT[@TARGET]"（绑定 DOTA/NOTA 标记）
+    salts: list[str] = field(default_factory=list)  # 盐形式 "NAME:COUNT"（酸加成盐，中性计量加合物）
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None
@@ -294,6 +299,7 @@ class StructureDepiction:
     hill_formula: str = ""
     mono_mass: float | None = None
     avg_mass: float | None = None
+    formal_charge: int = 0
     smiles: str = ""
     template_version: str = ""
     source: str = ""

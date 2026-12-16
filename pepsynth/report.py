@@ -103,6 +103,8 @@ def _structure_lines(
                 "与第 1 节序列档案一致（容差 0.005 Da）"
             )
         out.append(f"- 规范 SMILES：`{st.smiles}`")
+        if getattr(st, "formal_charge", 0):
+            out.append(f"- 形式电荷：{st.formal_charge:+d}")
         if st.notes:
             out.append("- 说明：")
             out.extend(_bullets(st.notes, "  "))

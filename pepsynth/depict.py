@@ -5,15 +5,19 @@
   ``X[Formula:...]``（只有元素组成）、未收录修饰、同一位点多修饰等一律拒绝渲染并
   逐项说明原因，不猜测结构。
 - 默认只画线性前体；只有显式给出选项时才叠加结构变化：头尾成环（cyclization=head-to-tail）、
-  二硫键（disulfides，需指定两个 Cys 位点）、侧链内酰胺（lactams，需指定胺基残基-羧基残基）、
-  标记/偶联物（labels，写 NAME@SITE 才绘制）、保护形式（protected：fmoc-tbu、fmoc-tbu-pmc、
-  fmoc-tbu-acm、boc-bzl）。
+  二硫键（disulfides，需指定两个 Cys 位点）、侧链/侧链-主链内酰胺（lactams，写 i-j / N-j / i-C）、
+  标记/偶联物（labels，写 NAME@SITE 才绘制；PEGn/mPEGn 必须写明离散聚合度 n=1–24）、
+  保护形式（protected 基础形式或 variant_of 变体；另可用 protections --protect 覆盖单个侧链保护基）、
+  烃基订书肽 RCM 关环（staples，--staple i-j，仅 S5/R8）、二芳基醚（diaryl_ethers，--diaryl-ether i-j，
+  仅 3-I-Tyr 与 Tyr）、金属螯合（metals，--metal 元素[@目标]，绑定到已连接的 DOTA/NOTA）、
+  盐形式（salts，--salt NAME:COUNT，必须显式化学计量，仅内置 acid 加成盐）。
   未给出位点/配对时不猜测，只记为说明；冲突或不支持的组合拒绝渲染。
-- 闭环校验：绘制结构的 Hill 分子式必须与内置 ProForma 解析完全一致、单同位素质量差
-  ≤ 0.005 Da；有结构变化或保护形式时，与「线性前体档案 + 变化量/保护基净增量」的
+- 闭环校验：绘制结构的 Hill 分子式与总形式电荷必须与内置 ProForma 解析 + 结构变化推算一致、
+  单同位素质量差 ≤ 0.005 Da；有结构变化或保护形式时，与「线性前体档案 + 变化量/保护基净增量」的
   期望值比较，不一致则拒绝输出。
 - 立体化学：天然 L 型与 D-型别名显式指定；模板中任一残基/修饰若含未指定手性中心
-  （例如来自 blocks.yaml 的非天然别名、甲硫氨酸亚砜的硫），逐条警告，不宣称特定异构体。
+  （例如来自 blocks.yaml 的非天然别名、甲硫氨酸亚砜的硫），逐条警告，不宣称特定异构体；
+  S5/R8/3-I-Tyr 使用明确构型。订书肽关环双键不指定 E/Z。
 - 三维构象（SDF）由 RDKit ETKDGv3 + MMFF94（回退 UFF）生成：默认单一低能构象，只作展示，
   不代表构象系综；给出 --conformer-ensemble N（1–20）时生成多构象系综并按对齐 RMSD 去重，
   仍属有限采样（非穷举、未做 Boltzmann 加权），不代表真实溶液构象分布。生成失败如实记录
@@ -29,7 +33,7 @@ from typing import Any
 
 from .models import AnalysisContext, Residue, StructureDepiction
 from .parsing import ParsedSequence, composition_masses, parse_sequence, render_formula
-from .residues import NON_NATURAL
+from .residues import NON_NATURAL, THREE_LETTER
 from .rules.loader import load
 
 DEPICTION_SOURCE = "pepsynth/rules/depiction.yaml"
@@ -53,11 +57,22 @@ _KIND_LABEL = {
     "sidechain": "侧链修饰模板",
 }
 
-_CYCLIZATION_CHOICES = ("none", "head-to-tail", "sidechain", "disulfide")
+_CYCLIZATION_CHOICES = (
+    "none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether",
+)
 _PAIR_RE = re.compile(r"^(\d+)\s*[-–—]\s*(\d+)$")
+_LACTAM_RE = re.compile(r"^(N|C|\d+)\s*[-–—]\s*(N|C|\d+)$", re.IGNORECASE)
 _SITE_RE = re.compile(r"^([A-Za-z][A-Za-z-]*)?(\d+)$")
+_SALT_SPEC_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(-?\d+)$")
+_PEG_FAMILY_RE = re.compile(r"^(m?PEG)(\d+)$", re.IGNORECASE)
 _H2O_COUNTS = {"H": 2, "O": 1}
 _H2_COUNTS = {"H": 2}
+_C2H4_COUNTS = {"C": 2, "H": 4}
+_HI_COUNTS = {"H": 1, "I": 1}
+_SALT_MIN_COUNT = 1
+_SALT_MAX_COUNT = 20
+_THREE_TO_ONE = {three: one for one, three in THREE_LETTER.items()}
+_AMINE_ALIASES = ("Orn", "Dab", "Dap")
 
 
 class DepictionError(ValueError):
@@ -100,12 +115,206 @@ def _label_spec(entry: Any, name: str) -> dict[str, str]:
     return {"smiles": smiles, "reactive": reactive, "source": source}
 
 
-def _label_link_note(name: str, labels_tpl: dict[str, Any], where: str) -> str:
-    reactive = _label_spec(labels_tpl[name], name)["reactive"]
+def _label_material(tpl: dict[str, Any], name: str) -> dict[str, Any]:
+    """解析标记/偶联物名称：静态 labels 优先；PEGn/mPEGn 按 label_families 离散通式生成；其余拒绝。"""
+    labels_tpl = tpl.get("labels") or {}
+    families = tpl.get("label_families") or {}
+    if name in labels_tpl:
+        spec = dict(_label_spec(labels_tpl[name], name))
+        spec["note_key"] = name
+        return spec
+    match = _PEG_FAMILY_RE.match(name)
+    if match:
+        fam_key = "mPEG" if match.group(1).lower().startswith("m") else "PEG"
+        fam = families.get(fam_key)
+        if fam:
+            n = int(match.group(2))
+            lo, hi = int(fam.get("n_min", 1)), int(fam.get("n_max", 24))
+            display_name = str(fam.get("name") or f"{fam_key}n")
+            if not (lo <= n <= hi):
+                raise DepictionError(
+                    f"PEG 聚合度超出内置换算范围：{name}（{display_name} 仅支持 n={lo}–{hi}；"
+                    f"可选：{fam_key}{lo}–{fam_key}{hi}，须显式写出离散聚合度；"
+                    "定义不唯一或超出范围的 PEG 不绘制，不猜测结构）"
+                )
+            smiles = str(fam.get("prefix", "")) + str(fam.get("repeat", "")) * n + str(fam.get("suffix", ""))
+            reactive = str(fam.get("reactive", "carboxyl") or "carboxyl")
+            if not smiles or reactive not in ("carboxyl", "isothiocyanate"):
+                raise DepictionError(f"内部错误：PEG 通式 {display_name} 定义不完整")
+            return {
+                "smiles": smiles,
+                "reactive": reactive,
+                "source": str(fam.get("source", "") or ""),
+                "family": fam_key,
+                "n": n,
+                "display": f"{fam_key}{n}",
+                "note_key": display_name,
+            }
+    available = "、".join([*labels_tpl, *(str(v.get("name") or f"{k}n") for k, v in families.items())]) or "（无）"
+    hints: list[str] = []
+    if "PEG" in name.upper():
+        hints.append("PEG 类须写明离散聚合度（如 PEG4、mPEG12，n=1–24）")
+        fam_opts = "、".join(
+            f"{k}{int(v.get('n_min', 1))}–{k}{int(v.get('n_max', 24))}"
+            for k, v in families.items()
+        )
+        if fam_opts:
+            hints.append(f"可选离散写法：{fam_opts}")
+        hints.append("无聚合度/定义不唯一或未收录的连接臂、支化/端基变体不绘制")
+    hint = ("；" + "；".join(hints)) if hints else ""
+    raise DepictionError(
+        f"未内置标记/偶联物 {name} 的结构模板（不猜测结构；已内置：{available}{hint}）"
+    )
+
+
+def _label_link_note(name: str, spec: dict[str, Any], where: str) -> str:
+    reactive = spec.get("reactive", "carboxyl")
     joiner = " " if where[:1].isascii() and where[:1].isalnum() else ""
     if reactive == "isothiocyanate":
         return f"标记/偶联物：{name} 经硫脲键连接至{joiner}{where}（伯胺与异硫氰酸酯加成，不脱去小分子）。"
     return f"标记/偶联物：{name} 经酰胺键连接至{joiner}{where}（脱去 H2O）。"
+
+
+def _copy_protected_form(base: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key in ("groups", "natural_units", "natural_groups", "d_units", "d_groups", "alias_units", "alias_groups"):
+        if isinstance(base.get(key), dict):
+            out[key] = dict(base[key])
+    if "notes" in base:
+        out["notes"] = list(base.get("notes") or [])
+    return out
+
+
+def _expand_protected_form(
+    forms: dict[str, Any],
+    groups_lib: dict[str, Any],
+    key: str,
+    _seen: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    if key in _seen:
+        raise DepictionError(f"内部错误：保护形式 {key} 的 variant_of 存在循环引用")
+    entry = forms[key]
+    if "variant_of" not in entry:
+        return entry
+    base_key = str(entry["variant_of"])
+    if base_key not in forms:
+        raise DepictionError(f"内部错误：保护形式 {key} 引用的基础形式 {base_key} 不存在")
+    base = _expand_protected_form(forms, groups_lib, base_key, (*_seen, key))
+    out = _copy_protected_form(base)
+    for selector, group_name in (entry.get("overrides") or {}).items():
+        selector = str(selector)
+        group_name = str(group_name)
+        group = groups_lib.get(group_name)
+        if group is None:
+            raise DepictionError(f"内部错误：保护形式 {key} 覆盖的保护基 {group_name} 未定义于 protecting_groups")
+        units = group.get("units") or {}
+        if selector in _AMINE_ALIASES:
+            if selector not in units:
+                raise DepictionError(f"内部错误：保护基 {group_name} 缺少别名 {selector} 的单位单元")
+            out["alias_units"][selector] = units[selector]
+            out["alias_groups"][selector] = group_name
+        else:
+            if selector not in units or f"D-{selector}" not in units:
+                raise DepictionError(f"内部错误：保护基 {group_name} 缺少残基 {selector} 的 L/D 单位单元")
+            out["natural_units"][selector] = units[selector]
+            out["d_units"][selector] = units[f"D-{selector}"]
+            out["natural_groups"][selector] = group_name
+            out["d_groups"][selector] = group_name
+    used: set[str] = set()
+    for map_key in ("natural_groups", "d_groups", "alias_groups"):
+        used.update(str(v) for v in (out.get(map_key) or {}).values())
+    nterm_group = out.get("nterm_group")
+    if nterm_group:
+        used.add(str(nterm_group))
+    base_formulas = dict(base.get("groups") or {})
+    out_groups: dict[str, str] = {}
+    for grp in used:
+        if grp in base_formulas:
+            out_groups[grp] = base_formulas[grp]
+        elif grp in groups_lib:
+            out_groups[grp] = str(groups_lib[grp]["formula"])
+        else:
+            raise DepictionError(f"内部错误：保护形式 {key} 缺少保护基 {grp} 的净增量分子式")
+    out["groups"] = out_groups
+    for field_name in ("name", "description"):
+        if field_name in entry:
+            out[field_name] = entry[field_name]
+    if "notes" in entry:
+        out["notes"] = list(entry.get("notes") or [])
+    return out
+
+
+def _expanded_protected_forms(tpl: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    forms = tpl.get("protected_forms") or {}
+    groups_lib = tpl.get("protecting_groups") or {}
+    return {key: _expand_protected_form(forms, groups_lib, key) for key in forms}
+
+
+def _effective_protected_form(tpl: dict[str, Any], key: str) -> dict[str, Any] | None:
+    forms = tpl.get("protected_forms") or {}
+    if key not in forms:
+        return None
+    groups_lib = tpl.get("protecting_groups") or {}
+    return _expand_protected_form(forms, groups_lib, key)
+
+
+def _normalize_protect_selector(text: str, valid_natural: set[str]) -> str | None:
+    s = text.strip()
+    if not s:
+        return None
+    for alias in _AMINE_ALIASES:
+        if s.lower() == alias.lower():
+            return alias
+    upper = s.upper()
+    if upper.startswith("D-"):
+        rest = s[2:]
+        if len(rest) == 1 and rest.upper() in valid_natural:
+            return rest.upper()
+        for three, one in _THREE_TO_ONE.items():
+            if rest.lower() == three.lower() and one in valid_natural:
+                return one
+        return None
+    if len(s) == 1 and upper in valid_natural:
+        return upper
+    for three, one in _THREE_TO_ONE.items():
+        if s.lower() == three.lower() and one in valid_natural:
+            return one
+    return None
+
+
+def _residue_protect_selector(r: Residue, valid_natural: set[str]) -> str | None:
+    if r.mods:
+        return None
+    if r.alias:
+        if r.alias in _AMINE_ALIASES:
+            return r.alias
+        base = D_ALIAS_TO_AA.get(r.alias)
+        if base and base in valid_natural:
+            return f"D-{base}"
+        return None
+    if r.aa in valid_natural:
+        return r.aa
+    return None
+
+
+def _protect_group_applicable_txt(group: dict[str, Any]) -> str:
+    units = group.get("units") or {}
+    items = []
+    for key in units:
+        items.append(f"D-{key[2:]}" if key.startswith("D-") else str(key))
+    return "、".join(items) or "（无）"
+
+
+def _parse_lactam_pair(raw: str) -> tuple[int | str, int | str] | None:
+    match = _LACTAM_RE.match(raw.strip())
+    if not match:
+        return None
+    def norm(token: str) -> int | str:
+        up = token.upper()
+        if up in ("N", "C"):
+            return up
+        return int(token)
+    return norm(match.group(1)), norm(match.group(2))
 
 
 def depiction_template_version() -> str:
@@ -120,19 +329,207 @@ D_ALIAS_TO_AA: dict[str, str] = {
 }
 
 
+# --------------------------------------------------------------------------
+# 可用性提示（只用于升级报错/只读检查文案，不改变任何拒绝或绘制规则）
+# --------------------------------------------------------------------------
+
+
+def _residue_prefix_ok(prefix_txt: str, r: Residue) -> bool:
+    if not prefix_txt:
+        return True
+    allowed = {r.aa, r.alias or "", r.label}
+    if r.alias in D_ALIAS_TO_AA:
+        allowed.add(D_ALIAS_TO_AA[r.alias])
+    return prefix_txt in allowed
+
+
+def _protect_groups_for_selector(groups_lib: dict[str, Any], selector_key: str) -> list[str]:
+    """该残基可用的 --protect 保护基（与 TARGET=GROUP 的适用性规则一致）。"""
+    out: list[str] = []
+    for name, group in groups_lib.items():
+        units = group.get("units") or {}
+        if selector_key in _AMINE_ALIASES:
+            ok = selector_key in units
+        else:
+            base = selector_key[2:] if selector_key.startswith("D-") else selector_key
+            ok = base in units and f"D-{base}" in units
+        if ok:
+            out.append(name)
+    return out
+
+
+def _protect_type_selector(r: Residue) -> str:
+    """残基对应的 --protect 类型选择器（L/D 天然残基与 D-别名归为同一单字母，如 K；别名 Orn 等用别名）。"""
+    if r.alias:
+        if r.alias in _AMINE_ALIASES:
+            return r.alias
+        base = D_ALIAS_TO_AA.get(r.alias)
+        return base if base else r.label
+    return r.aa
+
+
+def _protect_group_candidates(
+    parsed: ParsedSequence, group: dict[str, Any], valid_natural: set[str]
+) -> list[Residue]:
+    units = group.get("units") or {}
+    out: list[Residue] = []
+    for r in parsed.residues:
+        if r.mods:
+            continue
+        selector_key = _residue_protect_selector(r, valid_natural)
+        if selector_key is not None and selector_key in units:
+            out.append(r)
+    return out
+
+
+def _protect_group_hint(
+    parsed: ParsedSequence,
+    group_name: str,
+    group: dict[str, Any],
+    valid_natural: set[str],
+    *,
+    mention_applicable: bool = False,
+    limit: int = 12,
+) -> str:
+    """提示：序列中该保护基的适用位点候选与写法（只作提示，不自动选择位点）。"""
+    candidates = _protect_group_candidates(parsed, group, valid_natural)
+    if not candidates:
+        if mention_applicable:
+            return (
+                f"；序列中没有 {group_name} 适用的可覆盖位点"
+                f"（{group_name} 适用残基：{_protect_group_applicable_txt(group)}；带修饰残基不可覆盖）"
+            )
+        return f"；序列中没有其他 {group_name} 可覆盖位点"
+    tokens = [f"{r.label}{r.pos}" for r in candidates]
+    shown = "、".join(tokens[:limit])
+    more = f"…（共 {len(tokens)} 处）" if len(tokens) > limit else ""
+    type_sel = _protect_type_selector(candidates[0])
+    return (
+        f"；序列中 {group_name} 适用位点：{shown}{more}"
+        f"（请写 --protect {type_sel}={group_name} 或 --protect {tokens[0]}={group_name}）"
+    )
+
+
+def _protect_target_groups_txt(
+    lhs: str,
+    res_by_pos: dict[int, Residue],
+    groups_lib: dict[str, Any],
+    valid_natural: set[str],
+) -> str:
+    """--protect 的 TARGET 可解析时，列出该目标可用的保护基。"""
+    selector_key: str | None = None
+    target_txt = lhs
+    site_match = _SITE_RE.match(lhs)
+    if site_match:
+        prefix_txt, pos_txt = site_match.group(1), site_match.group(2)
+        r = res_by_pos.get(int(pos_txt))
+        if r is not None and not r.mods and _residue_prefix_ok(prefix_txt, r):
+            selector_key = _residue_protect_selector(r, valid_natural)
+            target_txt = f"{r.label}{r.pos}"
+    else:
+        selector_key = _normalize_protect_selector(lhs, valid_natural)
+    if selector_key is None:
+        return ""
+    names = _protect_groups_for_selector(groups_lib, selector_key)
+    if not names:
+        return ""
+    return f"；{target_txt} 可用保护基：{'、'.join(names)}"
+
+
+def _protect_sequence_overview_txt(
+    parsed: ParsedSequence,
+    groups_lib: dict[str, Any],
+    valid_natural: set[str],
+    *,
+    limit: int = 8,
+) -> str:
+    """序列中可被 --protect 覆盖的位点与可用保护基概览（用于 --protect 写错时的提示）。"""
+    tokens_by_type: dict[str, list[str]] = {}
+    names_by_type: dict[str, list[str]] = {}
+    order: list[str] = []
+    for r in parsed.residues:
+        selector_key = _residue_protect_selector(r, valid_natural)
+        if selector_key is None:
+            continue
+        names = _protect_groups_for_selector(groups_lib, selector_key)
+        if not names:
+            continue
+        type_sel = _protect_type_selector(r)
+        if type_sel not in tokens_by_type:
+            tokens_by_type[type_sel] = []
+            names_by_type[type_sel] = names
+            order.append(type_sel)
+        tokens_by_type[type_sel].append(f"{r.label}{r.pos}")
+    if not order:
+        return "序列中没有可用 --protect 覆盖的位点"
+    parts: list[str] = []
+    for type_sel in order[:limit]:
+        tokens = tokens_by_type[type_sel]
+        shown = "、".join(tokens[:8])
+        more = f"…等 {len(tokens)} 处" if len(tokens) > 8 else ""
+        parts.append(f"{shown}{more}（可用：{'、'.join(names_by_type[type_sel])}）")
+    suffix = f"；另有 {len(order) - limit} 种残基类型未列出" if len(order) > limit else ""
+    return f"本序列可覆盖位点：{'；'.join(parts)}{suffix}"
+
+
+def _label_site_candidates(
+    parsed: ParsedSequence, *, nterm_ok: bool, blocked_positions: set[int]
+) -> tuple[bool, list[Residue]]:
+    side = [
+        r for r in parsed.residues if r.pos not in blocked_positions and _is_amine_donor(r)
+    ]
+    return nterm_ok, side
+
+
+def _label_sites_txt(
+    parsed: ParsedSequence,
+    *,
+    nterm_ok: bool,
+    blocked_positions: set[int],
+    limit: int = 12,
+) -> str:
+    """提示：序列中可连接标记/偶联物的位点（游离 N 端 + 未占用的侧链伯胺）。"""
+    nterm_ok, side = _label_site_candidates(
+        parsed, nterm_ok=nterm_ok, blocked_positions=blocked_positions
+    )
+    parts: list[str] = []
+    if nterm_ok:
+        parts.append("@N")
+    for r in side[:limit]:
+        parts.append(f"@{r.label}{r.pos}")
+    if len(side) > limit:
+        parts.append(f"…等共 {len(side)} 个侧链伯胺位点")
+    if not parts:
+        return "；序列中没有可用的连接位点（需要游离 N 端或未修饰的 Lys/Orn/Dab/Dap 侧链伯胺）"
+    return "；可用连接位点：" + "、".join(parts)
+
+
+def _metal_lib_txt(metals_lib: dict[str, Any]) -> str:
+    return "、".join(f"{k}（{int(v):+d}）" for k, v in metals_lib.items()) or "（无）"
+
+
+def _metal_candidate_example(element: str, cand: dict[str, Any]) -> str:
+    return f"{element}@{cand['raw']}"
+
+
 @dataclass(frozen=True)
 class DepictOptions:
     """整肽绘制的附加结构选项；默认只画线性前体（不猜测任何成环/标记/保护）。"""
 
-    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide
+    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether
     disulfides: tuple[str, ...] = ()  # 二硫键配对 "i-j"（两个未修饰 Cys 的 1-based 位置）
-    lactams: tuple[str, ...] = ()  # 侧链内酰胺配对 "i-j"（胺基残基-羧基残基）
-    labels: tuple[str, ...] = ()  # "NAME"（仅说明）或 "NAME@SITE"（SITE=N 或残基位置，如 K4 / 4）
-    protected: str = "none"  # none / protected_forms 键（如 fmoc-tbu）
+    lactams: tuple[str, ...] = ()  # 内酰胺配对 "i-j" / "N-j" / "i-C"（胺基端-羧基端）
+    labels: tuple[str, ...] = ()  # "NAME"（仅说明）或 "NAME@SITE"（SITE=N 或残基位置，如 K4 / 4）；PEGn/mPEGn 须写离散 n
+    protected: str = "none"  # none / protected_forms 键（基础形式或 variant_of 变体，如 fmoc-tbu、fmoc-tbu-mtt）
+    staples: tuple[str, ...] = ()  # 烃基订书肽配对 "i-j"（两个未修饰 S5/R8 残基）
+    diaryl_ethers: tuple[str, ...] = ()  # 二芳基醚配对 "i-j"（一个未修饰 3-I-Tyr 与一个 Tyr）
+    protections: tuple[str, ...] = ()  # --protect 覆盖："RES=GROUP" 或 "POS=GROUP"（须配合 protected 基础形式）
+    metals: tuple[str, ...] = ()  # 金属螯合："ELEMENT" 或 "ELEMENT@TARGET"（绑定到已连接的 DOTA/NOTA）
+    salts: tuple[str, ...] = ()  # 盐形式："NAME:COUNT"（显式化学计量，如 tfa:2）
 
 
 def options_from_context(ctx: AnalysisContext) -> DepictOptions:
-    """把分析上下文中的成环/标记/保护字段转成绘制选项。"""
+    """把分析上下文中的成环/标记/保护/金属/盐字段转成绘制选项。"""
     return _normalize_options(
         DepictOptions(
             cyclization=str(getattr(ctx, "cyclization", "") or "none"),
@@ -140,6 +537,11 @@ def options_from_context(ctx: AnalysisContext) -> DepictOptions:
             lactams=tuple(getattr(ctx, "lactams", ()) or ()),
             labels=tuple(getattr(ctx, "labels", ()) or ()),
             protected=str(getattr(ctx, "protected", "") or "none"),
+            staples=tuple(getattr(ctx, "staples", ()) or ()),
+            diaryl_ethers=tuple(getattr(ctx, "diaryl_ethers", ()) or ()),
+            protections=tuple(getattr(ctx, "protections", ()) or ()),
+            metals=tuple(getattr(ctx, "metals", ()) or ()),
+            salts=tuple(getattr(ctx, "salts", ()) or ()),
         )
     )
 
@@ -157,6 +559,11 @@ def _normalize_options(options: DepictOptions | None) -> DepictOptions:
         lactams=_clean(options.lactams),
         labels=_clean(options.labels),
         protected=(str(options.protected or "none")).strip() or "none",
+        staples=_clean(options.staples),
+        diaryl_ethers=_clean(options.diaryl_ethers),
+        protections=_clean(options.protections),
+        metals=_clean(options.metals),
+        salts=_clean(options.salts),
     )
 
 
@@ -172,8 +579,12 @@ class _Plan:
     # 结构变化（仅显式选项才会置位）
     head_to_tail: bool = False
     disulfide_pairs: list[tuple[int, int]] = field(default_factory=list)
-    lactam_pairs: list[tuple[int, int]] = field(default_factory=list)  # (胺基位置, 羧基位置)
+    lactam_pairs: list[tuple[int | str, int | str]] = field(default_factory=list)  # (胺基端, 羧基端；N/C 表示主链端)
+    staple_pairs: list[tuple[int, int]] = field(default_factory=list)
+    diaryl_ether_pairs: list[tuple[int, int]] = field(default_factory=list)  # (3-I-Tyr 位置, Tyr 位置)
     site_labels: list[tuple[str, str, int | None, str]] = field(default_factory=list)  # (名称, nterm/sidechain, 位置, 原始写法)
+    metals: list[dict[str, Any]] = field(default_factory=list)  # 金属螯合绑定记录
+    salts: list[dict[str, Any]] = field(default_factory=list)  # 盐形式记录
     protected_form: dict[str, Any] | None = None
     protected_groups: list[str] = field(default_factory=list)  # 与 units 对应的侧链保护基名
 
@@ -237,10 +648,17 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
     for item in parsed.unsupported:
         plan.unresolved.append(_unresolved(None, "", f"序列含未支持项：{item}"))
 
+    res_by_pos = {r.pos: r for r in parsed.residues}
+    n_res = len(parsed.residues)
+    natural_set = set(natural)
+    groups_lib = tpl.get("protecting_groups") or {}
+    pos_overrides: dict[int, tuple[str, str, str]] = {}  # pos -> (group, selector_key, raw)
+
     # ---- 保护形式 ----
     pform: dict[str, Any] | None = None
+    protections = list(opts.protections)
     if opts.protected not in ("", "none"):
-        pform = protected_forms.get(opts.protected)
+        pform = _effective_protected_form(tpl, opts.protected)
         if pform is None:
             available = "、".join(["none", *protected_forms])
             plan.unresolved.append(
@@ -251,12 +669,204 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 )
             )
         else:
+            if protections:
+                pform = _copy_protected_form(pform)
+                applied_txt: list[str] = []
+                group_avail = "、".join(groups_lib) or "（无）"
+                for raw in protections:
+                    if "=" not in raw:
+                        token = raw.strip()
+                        if token in groups_lib:
+                            extra = (
+                                f"；{token} 是保护基名：请写成 TARGET={token}"
+                                + _protect_group_hint(
+                                    parsed, token, groups_lib[token], natural_set, mention_applicable=True
+                                )
+                            )
+                        else:
+                            extra = (
+                                f"；{_protect_sequence_overview_txt(parsed, groups_lib, natural_set)}"
+                                + _protect_target_groups_txt(token, res_by_pos, groups_lib, natural_set)
+                                + "；可用 --protect-list 只读查看各位点与可用保护基"
+                            )
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                "--protect 格式应为 TARGET=GROUP（如 K=Mtt、K3=Alloc；不猜测保护基位置）" + extra,
+                            )
+                        )
+                        continue
+                    lhs_raw, grp_raw = (part.strip() for part in raw.split("=", 1))
+                    if not lhs_raw or not grp_raw:
+                        extra = "；" + _protect_sequence_overview_txt(parsed, groups_lib, natural_set)
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                "--protect 格式应为 TARGET=GROUP（目标与保护基均不能为空）" + extra,
+                            )
+                        )
+                        continue
+                    group = groups_lib.get(grp_raw)
+                    if group is None:
+                        similar = next(
+                            (k for k in groups_lib if k.lower() == grp_raw.lower() and k != grp_raw), ""
+                        )
+                        if similar:
+                            extra = f"；是否指 {similar}（保护基名区分大小写）"
+                        else:
+                            extra = _protect_target_groups_txt(lhs_raw, res_by_pos, groups_lib, natural_set)
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"未内置保护基 {grp_raw} 的结构模板（不猜测结构；已内置：{group_avail}）" + extra,
+                            )
+                        )
+                        continue
+                    unit_map = group.get("units") or {}
+                    site_match = _SITE_RE.match(lhs_raw)
+                    if site_match:
+                        prefix_txt, pos_txt = site_match.group(1), site_match.group(2)
+                        pos = int(pos_txt)
+                        if pos not in res_by_pos:
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None,
+                                    raw,
+                                    f"--protect 位点 {lhs_raw} 超出序列范围（1–{n_res}）"
+                                    + _protect_group_hint(
+                                        parsed, grp_raw, group, natural_set, mention_applicable=True
+                                    ),
+                                )
+                            )
+                            continue
+                        r = res_by_pos[pos]
+                        if prefix_txt:
+                            allowed = {r.aa, r.alias or "", r.label}
+                            if r.alias in D_ALIAS_TO_AA:
+                                allowed.add(D_ALIAS_TO_AA[r.alias])
+                            if prefix_txt not in allowed:
+                                plan.unresolved.append(
+                                    _unresolved(
+                                        None,
+                                        raw,
+                                        f"--protect 位点前缀 {prefix_txt} 与第 {pos} 位残基 {r.label} 不符"
+                                        + _protect_group_hint(
+                                            parsed, grp_raw, group, natural_set, mention_applicable=True
+                                        ),
+                                    )
+                                )
+                                continue
+                        if r.mods:
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None,
+                                    raw,
+                                    f"位置 {pos} 残基 {r.label} 带修饰，--protect 不能覆盖带额外修饰的残基（不猜测组合结构）"
+                                    + _protect_group_hint(
+                                        parsed, grp_raw, group, natural_set, mention_applicable=True
+                                    ),
+                                )
+                            )
+                            continue
+                        selector_key = _residue_protect_selector(r, natural_set)
+                        if selector_key is None or selector_key not in unit_map:
+                            avail_here = (
+                                _protect_groups_for_selector(groups_lib, selector_key)
+                                if selector_key is not None
+                                else []
+                            )
+                            extra = ""
+                            if avail_here:
+                                extra = f"；第 {pos} 位 {r.label} 可用保护基：{'、'.join(avail_here)}"
+                            extra += _protect_group_hint(parsed, grp_raw, group, natural_set)
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None,
+                                    raw,
+                                    f"保护基 {grp_raw} 不适用于第 {pos} 位残基 {r.label}"
+                                    f"（{grp_raw} 适用残基：{_protect_group_applicable_txt(group)}）" + extra,
+                                )
+                            )
+                            continue
+                        if pos in pos_overrides:
+                            plan.unresolved.append(_unresolved(None, raw, f"--protect 位点 {pos} 重复指定"))
+                            continue
+                        pos_overrides[pos] = (grp_raw, selector_key, raw)
+                        pform.setdefault("groups", {})[grp_raw] = str(group["formula"])
+                        applied_txt.append(f"{lhs_raw}→{grp_raw}")
+                        continue
+                    selector = _normalize_protect_selector(lhs_raw, natural_set)
+                    if selector is None:
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"无法识别的 --protect 目标 {lhs_raw}（可用：残基单字母如 K/C/H/R、D-K/D-Lys、"
+                                "别名 Orn/Dab/Dap，或位点如 K3/3；不猜测目标残基）"
+                                f"；{_protect_sequence_overview_txt(parsed, groups_lib, natural_set)}",
+                            )
+                        )
+                        continue
+                    if selector in _AMINE_ALIASES:
+                        if selector not in unit_map:
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None,
+                                    raw,
+                                    f"保护基 {grp_raw} 不适用于残基 {lhs_raw}"
+                                    f"（{grp_raw} 适用残基：{_protect_group_applicable_txt(group)}）"
+                                    + _protect_group_hint(parsed, grp_raw, group, natural_set),
+                                )
+                            )
+                            continue
+                        pform["alias_units"][selector] = unit_map[selector]
+                        pform["alias_groups"][selector] = grp_raw
+                    else:
+                        if selector not in unit_map or f"D-{selector}" not in unit_map:
+                            plan.unresolved.append(
+                                _unresolved(
+                                    None,
+                                    raw,
+                                    f"保护基 {grp_raw} 不适用于残基 {lhs_raw}"
+                                    f"（{grp_raw} 适用残基：{_protect_group_applicable_txt(group)}）"
+                                    + _protect_group_hint(parsed, grp_raw, group, natural_set),
+                                )
+                            )
+                            continue
+                        pform["natural_units"][selector] = unit_map[selector]
+                        pform["d_units"][selector] = unit_map[f"D-{selector}"]
+                        pform["natural_groups"][selector] = grp_raw
+                        pform["d_groups"][selector] = grp_raw
+                    pform.setdefault("groups", {})[grp_raw] = str(group["formula"])
+                    applied_txt.append(f"{lhs_raw}→{grp_raw}")
+                if applied_txt:
+                    pform["name"] = f"{pform['name']}（覆盖：{'、'.join(applied_txt)}）"
+                    pform["description"] = f"{pform.get('description', '')}；--protect 覆盖：{'、'.join(applied_txt)}"
+                    pform["notes"] = [
+                        *list(pform.get("notes") or []),
+                        f"--protect 覆盖保护基：{'、'.join(applied_txt)}；未指定残基维持 {opts.protected} 的保护策略；"
+                        "覆盖组合按 protecting_groups 模板拼接并独立校验分子式/质量，正交性与脱除条件未验证。",
+                    ]
             plan.protected_form = pform
             plan.notes.append(
                 f"保护形式：{pform['name']}（{pform.get('description', '')}）。仅表示保护前体结构，非最终产物。"
             )
             for note in pform.get("notes") or []:
                 plan.notes.append(str(note))
+    if protections and pform is None:
+        if opts.protected in ("", "none"):
+            available = "、".join(["none", *protected_forms])
+            reason = (
+                "覆盖保护基需同时指定 --protected 基础形式（如 --protected fmoc-tbu）；未给出保护形式时不猜测保护基位置"
+                f"；可选保护形式：{available}"
+                f"；{_protect_sequence_overview_txt(parsed, groups_lib, natural_set)}"
+            )
+        else:
+            reason = f"保护形式 {opts.protected} 未内置，无法应用 --protect 覆盖"
+        plan.unresolved.append(_unresolved(None, "--protect", reason))
 
     # ---- N 端 ----
     if pform is not None:
@@ -312,6 +922,16 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
     p_name = pform["name"] if pform else ""
 
     for r in parsed.residues:
+        if r.pos in pos_overrides:
+            grp, selector_key, _raw = pos_overrides[r.pos]
+            unit = groups_lib[grp]["units"][selector_key]
+            if r.alias:
+                ov_kind = "d" if (r.alias in D_ALIAS_TO_AA and D_ALIAS_TO_AA[r.alias] in d_units) else "alias"
+            else:
+                ov_kind = "natural"
+            plan.units.append((r, unit, ov_kind))
+            plan.protected_groups.append(grp)
+            continue
         if r.alias:
             if r.mods:
                 mods_txt = "、".join(r.mods)
@@ -512,20 +1132,50 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
         plan.disulfide_pairs.append((i, j))
         plan.notes.append(f"二硫键：第 {i} 位 {ri.label} — 第 {j} 位 {rj.label}（S–S 键，脱去 2 H）。")
 
-    # ---- 侧链内酰胺 ----
-    used_lac: set[int] = set()
+    # ---- 侧链内酰胺（侧链-侧链 / 侧链-主链） ----
+    used_lac: set[int | str] = set()
     for raw in opts.lactams:
-        pair = _parse_pair(raw)
+        pair = _parse_lactam_pair(raw)
         if pair is None:
             plan.unresolved.append(
-                _unresolved(None, raw, "侧链内酰胺配对格式应为 i-j（胺基残基-羧基残基的 1-based 位置，如 1-5）")
+                _unresolved(
+                    None,
+                    raw,
+                    "侧链内酰胺配对格式应为 i-j（侧链-侧链，如 1-5）、N-j（N 端 α-氨基–侧链羧基，如 N-2）"
+                    "或 i-C（侧链伯胺–C 端 α-羧基，如 1-C）",
+                )
             )
             continue
-        i, j = pair
-        if i not in res_by_pos or j not in res_by_pos:
-            plan.unresolved.append(_unresolved(None, raw, f"侧链内酰胺位置超出序列范围（1–{n_res}）"))
+        a, b = pair
+        str_ends = [x for x in (a, b) if isinstance(x, str)]
+        if len(set(str_ends)) > 1:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "N 端与 C 端之间成酰胺键属于头尾成环，请改用 --cyclization head-to-tail（不按侧链内酰胺处理）",
+                )
+            )
             continue
-        if i == j:
+        if len(str_ends) == 2:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "侧链-主链内酰胺两端不能同为 N 或同为 C（格式为 N-j 或 i-C）",
+                )
+            )
+            continue
+        int_ends = [x for x in (a, b) if isinstance(x, int)]
+        for pos_check in int_ends:
+            if pos_check not in res_by_pos:
+                plan.unresolved.append(_unresolved(None, raw, f"侧链内酰胺位置超出序列范围（1–{n_res}）"))
+                break
+        else:
+            pass
+        if any(p not in res_by_pos for p in int_ends):
+            continue
+        if len(int_ends) == 2 and int_ends[0] == int_ends[1]:
             plan.unresolved.append(_unresolved(None, raw, "侧链内酰胺需要两个不同的残基"))
             continue
         if pform is not None:
@@ -537,37 +1187,102 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 )
             )
             continue
-        ri, rj = res_by_pos[i], res_by_pos[j]
-        if _is_amine_donor(ri) and _is_carboxyl_acceptor(rj):
-            donor, acceptor = i, j
-        elif _is_amine_donor(rj) and _is_carboxyl_acceptor(ri):
-            donor, acceptor = j, i
-        else:
-            plan.unresolved.append(
-                _unresolved(
-                    None,
-                    raw,
-                    "侧链内酰胺需要一侧为侧链伯胺（Lys/Orn/Dab/Dap）、另一侧为侧链羧基（Asp/Glu）；"
-                    f"位置 {i} 为 {ri.label}、位置 {j} 为 {rj.label}",
+        if len(int_ends) == 2 and len(str_ends) == 0:
+            i, j = a, b
+            ri, rj = res_by_pos[i], res_by_pos[j]
+            if _is_amine_donor(ri) and _is_carboxyl_acceptor(rj):
+                donor, acceptor = i, j
+            elif _is_amine_donor(rj) and _is_carboxyl_acceptor(ri):
+                donor, acceptor = j, i
+            else:
+                plan.unresolved.append(
+                    _unresolved(
+                        None,
+                        raw,
+                        "侧链内酰胺需要一侧为侧链伯胺（Lys/Orn/Dab/Dap）、另一侧为侧链羧基（Asp/Glu）；"
+                        f"位置 {i} 为 {ri.label}、位置 {j} 为 {rj.label}",
+                    )
                 )
+                continue
+            dup = donor if donor in used_lac else acceptor if acceptor in used_lac else None
+            if dup is not None:
+                plan.unresolved.append(
+                    _unresolved(None, raw, f"位置 {dup} 已出现在其他侧链内酰胺配对中（每个侧链官能团只成键一次）")
+                )
+                continue
+            used_lac.update((donor, acceptor))
+            plan.lactam_pairs.append((donor, acceptor))
+            rd, ra = res_by_pos[donor], res_by_pos[acceptor]
+            plan.notes.append(
+                f"侧链内酰胺：第 {donor} 位 {rd.label} 侧链伯胺 — 第 {acceptor} 位 {ra.label} 侧链羧基（脱去 H2O）。"
             )
             continue
-        dup = donor if donor in used_lac else acceptor if acceptor in used_lac else None
-        if dup is not None:
-            plan.unresolved.append(
-                _unresolved(None, raw, f"位置 {dup} 已出现在其他侧链内酰胺配对中（每个侧链官能团只成键一次）")
+        if "N" in (a, b):
+            j = b if a == "N" else a
+            rj = res_by_pos[j]
+            bad = None
+            if parsed.nterm_mods:
+                bad = "N 端已有修饰，N 端 α-氨基不能参与侧链-主链内酰胺"
+            elif plan.head_to_tail:
+                bad = "N 端已参与头尾成环，不能参与侧链-主链内酰胺"
+            elif "N" in used_lac:
+                bad = "N 端 α-氨基已用于其他侧链-主链内酰胺成键（每个主链端基只成键一次）"
+            elif j in used_lac:
+                bad = f"位置 {j} 已出现在其他侧链内酰胺配对中（每个侧链官能团只成键一次）"
+            elif not _is_carboxyl_acceptor(rj):
+                bad = (
+                    f"侧链-主链内酰胺 N-{j} 需要第 {j} 位为未修饰侧链羧基（Asp/Glu），"
+                    f"当前为 {rj.label}"
+                )
+            if bad:
+                plan.unresolved.append(_unresolved(None, raw, bad))
+                continue
+            used_lac.update(("N", j))
+            plan.lactam_pairs.append(("N", j))
+            first = parsed.residues[0]
+            plan.notes.append(
+                f"侧链-主链内酰胺：第 {first.pos} 位 {first.label} 的 N 端 α-氨基 — 第 {j} 位 {rj.label} 侧链羧基（脱去 H2O）。"
             )
             continue
-        used_lac.update((donor, acceptor))
-        plan.lactam_pairs.append((donor, acceptor))
-        rd, ra = res_by_pos[donor], res_by_pos[acceptor]
+        i = b if a == "C" else a  # i-C 或 C-i 归一为侧链供体 i + C 端受体
+        ri = res_by_pos[i]
+        bad = None
+        if parsed.cterm_mods:
+            bad = "C 端已有修饰，C 端 α-羧基不能参与侧链-主链内酰胺"
+        elif plan.head_to_tail:
+            bad = "C 端已参与头尾成环，不能参与侧链-主链内酰胺"
+        elif "C" in used_lac:
+            bad = "C 端 α-羧基已用于其他侧链-主链内酰胺成键（每个主链端基只成键一次）"
+        elif i in used_lac:
+            bad = f"位置 {i} 已出现在其他侧链内酰胺配对中（每个侧链官能团只成键一次）"
+        elif not _is_amine_donor(ri):
+            bad = (
+                f"侧链-主链内酰胺 {i}-C 需要第 {i} 位为未修饰侧链伯胺（Lys/Orn/Dab/Dap），"
+                f"当前为 {ri.label}"
+            )
+        if bad:
+            plan.unresolved.append(_unresolved(None, raw, bad))
+            continue
+        used_lac.update((i, "C"))
+        plan.lactam_pairs.append((i, "C"))
+        last = parsed.residues[-1]
         plan.notes.append(
-            f"侧链内酰胺：第 {donor} 位 {rd.label} 侧链伯胺 — 第 {acceptor} 位 {ra.label} 侧链羧基（脱去 H2O）。"
+            f"侧链-主链内酰胺：第 {i} 位 {ri.label} 侧链伯胺 — 第 {last.pos} 位 {last.label} 的 C 端 α-羧基（脱去 H2O）。"
         )
 
     # ---- 标记 / 偶联物 ----
     nterm_label: str | None = None
     sidechain_label: dict[int, str] = {}
+    label_nterm_free = not parsed.nterm_mods and not plan.head_to_tail and "N" not in used_lac
+    label_lac_blocked = {p for p in used_lac if isinstance(p, int)}
+
+    def _sites_hint(*, nterm_ok: bool | None = None) -> str:
+        return _label_sites_txt(
+            parsed,
+            nterm_ok=(label_nterm_free and nterm_label is None) if nterm_ok is None else nterm_ok,
+            blocked_positions=label_lac_blocked | set(sidechain_label),
+        )
+
     for raw in opts.labels:
         if "@" not in raw:
             if raw in parsed.nterm_mods or raw in parsed.cterm_mods:
@@ -576,7 +1291,9 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 )
             else:
                 plan.notes.append(
-                    f"标记/偶联物 `{raw}` 未指定连接位点（写作 {raw}@N 或 {raw}@<残基位置> 才绘制），二维结构式未体现该标记。"
+                    f"标记/偶联物 `{raw}` 未指定连接位点（写作 {raw}@N 或 {raw}@<残基位置> 才绘制），二维结构式未体现该标记"
+                    + _sites_hint()
+                    + "。"
                 )
             continue
         name, site = (part.strip() for part in raw.split("@", 1))
@@ -585,22 +1302,19 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 _unresolved(None, raw, "标记/偶联物名称不能为空（写作 NAME@N 或 NAME@<残基位置>）")
             )
             continue
-        if name not in labels_tpl:
-            available = "、".join(labels_tpl) or "（无）"
-            plan.unresolved.append(
-                _unresolved(
-                    None,
-                    raw,
-                    f"未内置标记/偶联物 {name} 的结构模板（不猜测结构；已内置：{available}）",
-                )
-            )
+        try:
+            spec = _label_material(tpl, name)
+        except DepictionError as exc:
+            plan.unresolved.append(_unresolved(None, raw, str(exc)))
             continue
+        note_key = spec.get("note_key", name)
         if not site:
             plan.unresolved.append(
                 _unresolved(
                     None,
                     raw,
-                    f"未指定 {name} 的连接位点（写作 {name}@N 或 {name}@<残基位置>，如 {name}@N、{name}@K4）",
+                    f"未指定 {name} 的连接位点（写作 {name}@N 或 {name}@<残基位置>，如 {name}@N、{name}@K4）"
+                    + _sites_hint(),
                 )
             )
             continue
@@ -615,21 +1329,42 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
             continue
         if site.upper() == "N":
             if parsed.nterm_mods:
-                plan.unresolved.append(_unresolved(None, raw, "N 端已有修饰，不能同时连接标记/偶联物"))
+                plan.unresolved.append(
+                    _unresolved(
+                        None, raw, "N 端已有修饰，不能同时连接标记/偶联物" + _sites_hint(nterm_ok=False)
+                    )
+                )
                 continue
             if plan.head_to_tail:
-                plan.unresolved.append(_unresolved(None, raw, "N 端已参与头尾成环，不能再连接标记/偶联物"))
+                plan.unresolved.append(
+                    _unresolved(
+                        None, raw, "N 端已参与头尾成环，不能再连接标记/偶联物" + _sites_hint(nterm_ok=False)
+                    )
+                )
+                continue
+            if "N" in used_lac:
+                plan.unresolved.append(
+                    _unresolved(
+                        None,
+                        raw,
+                        "N 端 α-氨基已用于侧链-主链内酰胺成键，不能再连接标记/偶联物" + _sites_hint(nterm_ok=False),
+                    )
+                )
                 continue
             if nterm_label is not None:
-                plan.unresolved.append(_unresolved(None, raw, "N 端已有其他标记/偶联物"))
+                plan.unresolved.append(
+                    _unresolved(
+                        None, raw, "N 端已有其他标记/偶联物" + _sites_hint(nterm_ok=False)
+                    )
+                )
                 continue
             nterm_label = name
             plan.site_labels.append((name, "nterm", None, raw))
             first = parsed.residues[0] if parsed.residues else None
             where = f"N 端（第 1 位 {first.label} 的 α-氨基）" if first else "N 端"
-            plan.notes.append(_label_link_note(name, labels_tpl, where))
-            if name in label_notes:
-                plan.notes.append(f"标记/偶联物 {name}：{label_notes[name]}")
+            plan.notes.append(_label_link_note(name, spec, where))
+            if note_key in label_notes:
+                plan.notes.append(f"标记/偶联物 {name}：{label_notes[note_key]}")
             continue
         match = _SITE_RE.match(site)
         if not match:
@@ -637,7 +1372,8 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 _unresolved(
                     None,
                     raw,
-                    f"无法识别的连接位点 {site}（N 端写 @N；侧链伯胺写 @<残基位置>，如 @K4 或 @4）",
+                    f"无法识别的连接位点 {site}（N 端写 @N；侧链伯胺写 @<残基位置>，如 @K4 或 @4）"
+                    + _sites_hint(),
                 )
             )
             continue
@@ -653,7 +1389,11 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 allowed.add(D_ALIAS_TO_AA[r.alias])
             if prefix_txt not in allowed:
                 plan.unresolved.append(
-                    _unresolved(None, raw, f"位点前缀 {prefix_txt} 与第 {pos} 位残基 {r.label} 不符")
+                    _unresolved(
+                        None,
+                        raw,
+                        f"位点前缀 {prefix_txt} 与第 {pos} 位残基 {r.label} 不符" + _sites_hint(),
+                    )
                 )
                 continue
         if not _is_amine_donor(r):
@@ -664,7 +1404,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     f"位置 {pos} 残基 {r.label} 没有可用的侧链伯胺连接位点"
                     "（仅 Lys/Orn/Dab/Dap 侧链伯胺；N 端请写 @N）"
                 )
-            plan.unresolved.append(_unresolved(None, raw, reason))
+            plan.unresolved.append(_unresolved(None, raw, reason + _sites_hint()))
             continue
         if pos in used_lac:
             plan.unresolved.append(
@@ -676,18 +1416,416 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
             continue
         sidechain_label[pos] = name
         plan.site_labels.append((name, "sidechain", pos, raw))
-        plan.notes.append(_label_link_note(name, labels_tpl, f"第 {pos} 位 {r.label} 侧链伯胺"))
-        if name in label_notes:
-            plan.notes.append(f"标记/偶联物 {name}：{label_notes[name]}")
+        plan.notes.append(_label_link_note(name, spec, f"第 {pos} 位 {r.label} 侧链伯胺"))
+        if note_key in label_notes:
+            plan.notes.append(f"标记/偶联物 {name}：{label_notes[note_key]}")
+
+    # ---- 订书肽（烃基订书 RCM） ----
+    used_staple: set[int] = set()
+    for raw in opts.staples:
+        pair = _parse_pair(raw)
+        if pair is None:
+            plan.unresolved.append(
+                _unresolved(None, raw, "订书肽配对格式应为 i-j（两个指定残基的 1-based 位置，如 3-7）")
+            )
+            continue
+        i, j = pair
+        if i not in res_by_pos or j not in res_by_pos:
+            plan.unresolved.append(_unresolved(None, raw, f"订书肽位置超出序列范围（1–{n_res}）"))
+            continue
+        if i == j:
+            plan.unresolved.append(_unresolved(None, raw, "订书肽需要两个不同的残基"))
+            continue
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    f"保护形式 {p_name} 与订书肽成环冲突（请脱保护或改用 --protected none）",
+                )
+            )
+            continue
+        ri, rj = res_by_pos[i], res_by_pos[j]
+        bad = None
+        if ri.mods or ri.alias not in ("S5", "R8"):
+            bad = (
+                f"位置 {i} 残基 {ri.label} 不是未修饰的 S5 或 R8 订书肽残基"
+                "（不猜测其他烯烃成环方式）"
+            )
+        elif rj.mods or rj.alias not in ("S5", "R8"):
+            bad = (
+                f"位置 {j} 残基 {rj.label} 不是未修饰的 S5 或 R8 订书肽残基"
+                "（不猜测其他烯烃成环方式）"
+            )
+        elif i in used_staple or j in used_staple:
+            bad = f"位置 {i if i in used_staple else j} 已出现在其他订书肽配对中（每个烯基残基只关环一次）"
+        if bad:
+            plan.unresolved.append(_unresolved(None, raw, bad))
+            continue
+        used_staple.update((i, j))
+        plan.staple_pairs.append((i, j))
+        plan.notes.append(
+            f"烃基订书肽：第 {i} 位 {ri.label} 与第 {j} 位 {rj.label} 的末端烯烃经 RCM 关环形成 C=C（脱去 C2H4）；"
+            "图中仅表示关环双键，未指定 E/Z 立体化学，也不判断 i,i+4/i,i+7 间距是否适配；"
+            "S5/R8 模板仅表示其游离氨基酸结构。"
+        )
+
+    # ---- 二芳基醚（3-I-Tyr 与 Tyr 酚氧的 Ullmann 型偶联） ----
+    used_diaryl: set[int] = set()
+    for raw in opts.diaryl_ethers:
+        pair = _parse_pair(raw)
+        if pair is None:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "二芳基醚配对格式应为 i-j（3-I-Tyr 与 Tyr 两个残基的 1-based 位置，如 3-7）",
+                )
+            )
+            continue
+        i, j = pair
+        if i not in res_by_pos or j not in res_by_pos:
+            plan.unresolved.append(_unresolved(None, raw, f"二芳基醚位置超出序列范围（1–{n_res}）"))
+            continue
+        if i == j:
+            plan.unresolved.append(_unresolved(None, raw, "二芳基醚需要两个不同的残基"))
+            continue
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    f"保护形式 {p_name} 与二芳基醚成环冲突（请脱保护或改用 --protected none）",
+                )
+            )
+            continue
+        ri, rj = res_by_pos[i], res_by_pos[j]
+
+        def _is_iodo(r) -> bool:
+            return not r.mods and r.alias == "3-I-Tyr"
+
+        def _is_phenol(r) -> bool:
+            if r.mods:
+                return False
+            if r.alias:
+                return D_ALIAS_TO_AA.get(r.alias) == "Y"
+            return r.aa == "Y"
+
+        if _is_iodo(ri) and _is_phenol(rj):
+            iodo, phenol = i, j
+        elif _is_iodo(rj) and _is_phenol(ri):
+            iodo, phenol = j, i
+        else:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "二芳基醚需要一侧为未修饰 3-I-Tyr（邻碘酚）残基、另一侧为未修饰 Tyr 残基；"
+                    f"位置 {i} 为 {ri.label}、位置 {j} 为 {rj.label}",
+                )
+            )
+            continue
+        dup = iodo if iodo in used_diaryl else phenol if phenol in used_diaryl else None
+        if dup is not None:
+            plan.unresolved.append(
+                _unresolved(None, raw, f"位置 {dup} 已出现在其他二芳基醚配对中（每个残基只成键一次）")
+            )
+            continue
+        used_diaryl.update((iodo, phenol))
+        plan.diaryl_ether_pairs.append((iodo, phenol))
+        riodo, rphenol = res_by_pos[iodo], res_by_pos[phenol]
+        plan.notes.append(
+            f"二芳基醚：第 {iodo} 位 {riodo.label} 的 3-位碘代芳基 — 第 {phenol} 位 {rphenol.label} 的酚氧"
+            "（脱去 HI，形成 C–O 键）；仅表示指定 3-I-Tyr 与 Tyr 酚氧之间的 Ullmann 型偶联连接，"
+            "不推断其他区域异构/副反应或反应条件。"
+        )
+
+    # ---- 金属螯合（仅绑定到 DOTA/NOTA 标记）与盐形式（与金属互斥） ----
+    skip_metal_salt = False
+    if opts.salts and opts.metals:
+        skip_metal_salt = True
+        plan.unresolved.append(
+            _unresolved(
+                None,
+                "--salt/--metal",
+                "--salt 与 --metal 不能组合：金属螯合物带形式电荷，抗衡离子/质子化位点与盐化学计量未内置，不猜测",
+            )
+        )
+    elif opts.metals:
+        metals_lib = tpl.get("chelation_metals") or {}
+        metal_lib_txt = _metal_lib_txt(metals_lib)
+        first_metal = next(iter(metals_lib), "Ga")
+        cands = [
+            {"index": idx, "name": lname, "site_kind": site_kind, "pos": pos, "raw": lraw}
+            for idx, (lname, site_kind, pos, lraw) in enumerate(plan.site_labels)
+            if lname in ("DOTA", "NOTA")
+        ]
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--metal",
+                    f"保护形式 {p_name} 与金属螯合冲突（请脱保护或改用 --protected none）",
+                )
+            )
+        elif not cands:
+            blocked = {
+                pos
+                for _, kind, pos, _ in plan.site_labels
+                if kind == "sidechain" and isinstance(pos, int)
+            }
+            blocked.update(x for pair in plan.lactam_pairs for x in pair if isinstance(x, int))
+            nterm_taken = (
+                bool(parsed.nterm_mods)
+                or plan.head_to_tail
+                or any(kind == "nterm" for _, kind, _, _ in plan.site_labels)
+                or any(x == "N" for pair in plan.lactam_pairs for x in pair)
+            )
+            nterm_ok, side = _label_site_candidates(
+                parsed, nterm_ok=not nterm_taken, blocked_positions=blocked
+            )
+            example_site = "@N" if nterm_ok else (f"@{side[0].label}{side[0].pos}" if side else "")
+            example_txt = (
+                f"；示例：--label DOTA{example_site} --metal {first_metal}@DOTA{example_site}"
+                if example_site
+                else ""
+            )
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--metal",
+                    "找不到可连接的 DOTA/NOTA 标记（金属螯合只绑定到已通过 --label DOTA@SITE 或 --label NOTA@SITE 连接的标记；"
+                    "未连接标记的肽不参与配位）"
+                    + _label_sites_txt(parsed, nterm_ok=not nterm_taken, blocked_positions=blocked)
+                    + example_txt
+                    + f"；已内置金属（形式电荷）：{metal_lib_txt}",
+                )
+            )
+        else:
+            canon_metal = {str(k).lower(): (str(k), int(v)) for k, v in metals_lib.items()}
+            bound_indices: set[int] = set()
+            cands_txt = "、".join(c["raw"] for c in cands)
+            cands_example = _metal_candidate_example(first_metal, cands[0])
+            for raw in opts.metals:
+                parts = raw.split("@", 1)
+                element_raw = parts[0].strip()
+                target = parts[1].strip() if len(parts) == 2 else ""
+                if not element_raw:
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            "金属元素不能为空（写作 ELEMENT@TARGET，如 Ga@DOTA@K5）"
+                            f"；已内置金属（形式电荷）：{metal_lib_txt}；可用标记：{cands_txt}"
+                            f"（示例：{cands_example}）",
+                        )
+                    )
+                    continue
+                found = canon_metal.get(element_raw.lower())
+                if found is None:
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"未内置金属 {element_raw} 的螯合模板（不猜测价态/配位；已内置金属及形式电荷：{metal_lib_txt}）"
+                            f"；可用标记：{cands_txt}（示例：{cands_example}）",
+                        )
+                    )
+                    continue
+                element, charge = found
+                if target:
+                    tl = target.lower()
+                    matched = []
+                    for cand in cands:
+                        tokens = {cand["name"].lower(), cand["raw"].lower()}
+                        if cand["site_kind"] == "nterm":
+                            tokens.update({"n", "nterm", f"{cand['name']}@n"})
+                        else:
+                            pos_c = cand["pos"]
+                            rc = res_by_pos[pos_c]
+                            tokens.add(str(pos_c))
+                            tokens.add(f"{cand['name']}@{pos_c}")
+                            tokens.add(f"{cand['name']}@{rc.aa}{pos_c}".lower())
+                            tokens.add(f"{rc.aa}{pos_c}".lower())
+                            if rc.alias:
+                                tokens.add(f"{cand['name']}@{rc.alias}{pos_c}".lower())
+                                tokens.add(f"{rc.alias}{pos_c}".lower())
+                                if rc.alias in D_ALIAS_TO_AA:
+                                    tokens.add(f"{cand['name']}@d-{rc.alias}{pos_c}".lower())
+                                    tokens.add(f"d-{rc.alias}{pos_c}".lower())
+                        if tl in tokens:
+                            matched.append(cand)
+                    if not matched:
+                        examples = " 或 ".join(
+                            _metal_candidate_example(element, c) for c in cands[:4]
+                        )
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"--metal 目标 {target} 未匹配到可用于 {element} 的 DOTA/NOTA 标记（候选：{cands_txt}；"
+                                f"示例：{examples}）",
+                            )
+                        )
+                        continue
+                    if len(matched) > 1:
+                        desc = "、".join(c["raw"] for c in matched)
+                        examples = " 或 ".join(
+                            _metal_candidate_example(element, c) for c in matched[:4]
+                        )
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"--metal 目标 {target} 匹配到多个 DOTA/NOTA 标记（{desc}），请写完整标记与位点（如 {examples}）",
+                            )
+                        )
+                        continue
+                    chosen = matched[0]
+                else:
+                    if len(cands) > 1:
+                        desc = "、".join(c["raw"] for c in cands)
+                        examples = " 或 ".join(
+                            _metal_candidate_example(element, c) for c in cands[:4]
+                        )
+                        plan.unresolved.append(
+                            _unresolved(
+                                None,
+                                raw,
+                                f"--metal {raw} 存在多个可连接标记（{desc}），请用 {element}@TARGET 指定（如 {examples}）",
+                            )
+                        )
+                        continue
+                    chosen = cands[0]
+                if chosen["index"] in bound_indices:
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"标记 {chosen['raw']} 已结合其他金属（每个 DOTA/NOTA 标记只结合一个金属离子）",
+                        )
+                    )
+                    continue
+                bound_indices.add(chosen["index"])
+                binding = {
+                    "raw": raw,
+                    "element": element,
+                    "charge": int(charge),
+                    "label_name": chosen["name"],
+                    "label_raw": chosen["raw"],
+                    "site_kind": chosen["site_kind"],
+                    "pos": chosen["pos"],
+                    "label_index": chosen["index"],
+                }
+                plan.metals.append(binding)
+                if chosen["name"] == "DOTA":
+                    donors_txt = "DOTA 4 个叔胺 N + 3 个去质子化游离羧基（共 7 给体，去质子化 3）"
+                    net_charge = int(charge) - 3
+                else:
+                    donors_txt = "NOTA 3 个叔胺 N + 2 个去质子化游离羧基（共 5 给体，去质子化 2）"
+                    net_charge = int(charge) - 2
+                plan.notes.append(
+                    f"金属螯合：{element}（形式电荷 {charge:+d}）结合到标记 {chosen['raw']}；"
+                    f"配位按 {donors_txt} 计，总形式电荷 {charge:+d} − 去质子化 = {net_charge:+d}；"
+                    "图中只表示配位连接（N/O 给体 → 金属），不指定配位几何、轴向水、第二配位层、抗衡离子或同位素；"
+                    "精确质量按最常见同位素组成；实际螯合物种/配位结构未验证。"
+                )
+    elif opts.salts:
+        salts_lib = tpl.get("salts") or {}
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    "--salt",
+                    f"保护形式 {p_name} 与盐形式冲突（保护前体仅表示共价保护结构；盐形式请在 --protected none 下绘制）",
+                )
+            )
+        else:
+            salt_examples = "、".join(f"{k}:1" for k in salts_lib) or "（无）"
+            for raw in opts.salts:
+                raw_txt = raw.strip()
+                match = _SALT_SPEC_RE.match(raw_txt)
+                if not match:
+                    known = salts_lib.get(raw_txt.lower())
+                    if known is not None:
+                        key_guess = raw_txt.lower()
+                        extra = (
+                            f"；{raw_txt} 是内置盐 {known.get('name', raw_txt)}，请写成 {key_guess}:<正整数>"
+                            f"（如 {key_guess}:2，计量范围 {_SALT_MIN_COUNT}–{_SALT_MAX_COUNT}）"
+                        )
+                    else:
+                        extra = (
+                            f"；内置盐及写法示例：{salt_examples}"
+                            f"（NAME:COUNT，COUNT 为 {_SALT_MIN_COUNT}–{_SALT_MAX_COUNT} 的正整数）"
+                        )
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            "盐形式需显式给出化学计量（如 tfa:2、acetate:1），不按碱性位点自动猜测" + extra,
+                        )
+                    )
+                    continue
+                key_raw, count_txt = match.group(1), match.group(2)
+                key = key_raw.lower()
+                salt = salts_lib.get(key)
+                if salt is None:
+                    avail_salts = "、".join(salts_lib) or "（无）"
+                    extra = ""
+                    if key in ("na", "k", "sodium", "potassium", "ca", "mg", "calcium", "magnesium", "nacl", "kcl"):
+                        extra = "；碱金属/碱土金属盐（Na/K/Ca/Mg）未内置"
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"未内置盐形式 {key_raw}（仅内置酸加成盐：{avail_salts}；不猜测其他盐或反离子{extra}）"
+                            f"；可用写法：{salt_examples}（计量 {_SALT_MIN_COUNT}–{_SALT_MAX_COUNT}）",
+                        )
+                    )
+                    continue
+                count = int(count_txt)
+                if count < _SALT_MIN_COUNT or count > _SALT_MAX_COUNT:
+                    plan.unresolved.append(
+                        _unresolved(
+                            None,
+                            raw,
+                            f"盐化学计量 {count} 超出支持范围（{_SALT_MIN_COUNT}–{_SALT_MAX_COUNT}；须为正整数）",
+                        )
+                    )
+                    continue
+                plan.salts.append(
+                    {
+                        "raw": raw,
+                        "key": key,
+                        "name": str(salt["name"]),
+                        "count": count,
+                        "smiles": str(salt["smiles"]),
+                        "formula": str(salt["formula"]),
+                        "source": str(salt.get("source", "")),
+                    }
+                )
+                plan.notes.append(
+                    f"盐形式：{count} × {salt['name']}；按中性化学计量加合物（肽·{count} 酸）表示组成，"
+                    "在图中与肽并列绘制，不指定质子转移/质子化位点或离子对；"
+                    "实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
+                )
 
     # ---- 未给出配对/位点时的说明（不猜测成环） ----
     if opts.cyclization == "sidechain" and not plan.lactam_pairs:
         plan.notes.append(
-            "环化提示 --cyclization sidechain 未给出成环位点对（用 --lactam i-j 指定胺基残基与羧基残基），二维结构式未体现该成环。"
+            "环化提示 --cyclization sidechain 未给出成环位点对（用 --lactam i-j、N-j 或 i-C 指定），二维结构式未体现该成环。"
         )
     if opts.cyclization == "disulfide" and not plan.disulfide_pairs:
         plan.notes.append(
             "环化提示 --cyclization disulfide 未给出二硫键配对（用 --disulfide i-j 指定两个 Cys），二维结构式未体现该二硫键。"
+        )
+    if opts.cyclization == "staple" and not plan.staple_pairs:
+        plan.notes.append(
+            "环化提示 --cyclization staple 未给出订书肽配对（用 --staple i-j 指定两个 S5/R8 残基），二维结构式未体现该成环。"
+        )
+    if opts.cyclization == "diaryl-ether" and not plan.diaryl_ether_pairs:
+        plan.notes.append(
+            "环化提示 --cyclization diaryl-ether 未给出二芳基醚配对（用 --diaryl-ether i-j 指定 3-I-Tyr 与 Tyr），二维结构式未体现该成环。"
         )
     return plan
 
@@ -884,32 +2022,53 @@ def _form_disulfide(Chem, mol: Any, i: int, j: int) -> Any:
     return out
 
 
-def _form_lactam(Chem, mol: Any, donor: int, acceptor: int) -> Any:
-    n_hits = _atoms_with(mol, res=donor, symbol="N", exclude_role="bb_n")
-    if len(n_hits) != 1:
-        raise DepictionError(f"内部错误：侧链内酰胺位点 {donor} 的侧链伯胺氮原子不唯一")
+def _form_lactam(Chem, mol: Any, donor: int | str, acceptor: int | str, n_res: int) -> Any:
+    if donor == "N":
+        n_hits = _atoms_with(mol, res=1, symbol="N", role="bb_n")
+        if len(n_hits) != 1:
+            raise DepictionError("内部错误：N 端 α-氨基氮原子不唯一")
+    else:
+        n_hits = _atoms_with(mol, res=donor, symbol="N", exclude_role="bb_n")
+        if len(n_hits) != 1:
+            raise DepictionError(f"内部错误：侧链内酰胺位点 {donor} 的侧链伯胺氮原子不唯一")
     c_hits: list[int] = []
     oh_hits: list[int] = []
-    for atom in mol.GetAtoms():
-        if atom.GetSymbol() != "C" or not atom.HasProp("res") or atom.GetIntProp("res") != acceptor:
-            continue
-        if atom.HasProp("role") and atom.GetProp("role") == "bb_c":
-            continue
-        dbl_o = [
-            b for b in atom.GetBonds()
-            if b.GetBondType() == Chem.BondType.DOUBLE and b.GetOtherAtom(atom).GetSymbol() == "O"
-        ]
+    if acceptor == "C":
+        bb_c = _atoms_with(mol, res=n_res, role="bb_c")
+        if len(bb_c) != 1:
+            raise DepictionError("内部错误：找不到 C 端 α-羧基碳原子")
+        atom = mol.GetAtomWithIdx(bb_c[0])
         oh = [
             b.GetOtherAtom(atom) for b in atom.GetBonds()
             if b.GetBondType() == Chem.BondType.SINGLE
             and b.GetOtherAtom(atom).GetSymbol() == "O"
             and b.GetOtherAtom(atom).GetTotalNumHs() == 1
         ]
-        if len(dbl_o) == 1 and len(oh) == 1:
-            c_hits.append(atom.GetIdx())
-            oh_hits.append(oh[0].GetIdx())
-    if len(c_hits) != 1:
-        raise DepictionError(f"内部错误：侧链内酰胺位点 {acceptor} 的侧链羧基不唯一")
+        if len(oh) != 1:
+            raise DepictionError("内部错误：C 端 α-羧基的羟基氧不唯一")
+        c_hits.append(bb_c[0])
+        oh_hits.append(oh[0].GetIdx())
+    else:
+        for atom in mol.GetAtoms():
+            if atom.GetSymbol() != "C" or not atom.HasProp("res") or atom.GetIntProp("res") != acceptor:
+                continue
+            if atom.HasProp("role") and atom.GetProp("role") == "bb_c":
+                continue
+            dbl_o = [
+                b for b in atom.GetBonds()
+                if b.GetBondType() == Chem.BondType.DOUBLE and b.GetOtherAtom(atom).GetSymbol() == "O"
+            ]
+            oh = [
+                b.GetOtherAtom(atom) for b in atom.GetBonds()
+                if b.GetBondType() == Chem.BondType.SINGLE
+                and b.GetOtherAtom(atom).GetSymbol() == "O"
+                and b.GetOtherAtom(atom).GetTotalNumHs() == 1
+            ]
+            if len(dbl_o) == 1 and len(oh) == 1:
+                c_hits.append(atom.GetIdx())
+                oh_hits.append(oh[0].GetIdx())
+        if len(c_hits) != 1:
+            raise DepictionError(f"内部错误：侧链内酰胺位点 {acceptor} 的侧链羧基不唯一")
     n_idx, c_idx, oh_idx = n_hits[0], c_hits[0], oh_hits[0]
     n_atom = n_idx - (1 if n_idx > oh_idx else 0)
     c_atom = c_idx - (1 if c_idx > oh_idx else 0)
@@ -924,6 +2083,141 @@ def _form_lactam(Chem, mol: Any, donor: int, acceptor: int) -> Any:
     return out
 
 
+def _form_staple(Chem, mol: Any, i: int, j: int) -> Any:
+    """把位置 i、j 两个 S5/R8 残基的末端烯烃关环成 C=C（脱去 C2H4）。"""
+    ends: list[tuple[int, int]] = []  # (internal_idx, terminal_idx)
+    for pos in (i, j):
+        hits: list[tuple[int, int]] = []
+        for bond in mol.GetBonds():
+            if bond.GetBondType() != Chem.BondType.DOUBLE:
+                continue
+            a, b = bond.GetBeginAtom(), bond.GetEndAtom()
+            if a.GetSymbol() != "C" or b.GetSymbol() != "C":
+                continue
+            if not (a.HasProp("res") and b.HasProp("res")):
+                continue
+            if a.GetIntProp("res") != pos or b.GetIntProp("res") != pos:
+                continue
+            da, db = a.GetDegree(), b.GetDegree()
+            if da == 1 and db == 2:
+                hits.append((b.GetIdx(), a.GetIdx()))
+            elif db == 1 and da == 2:
+                hits.append((a.GetIdx(), b.GetIdx()))
+        if len(hits) != 1:
+            raise DepictionError(
+                f"内部错误：订书肽位点 {pos} 未找到唯一的末端烯烃双键（S5/R8 模板异常）"
+            )
+        ends.append(hits[0])
+    (int_i, term_i), (int_j, term_j) = ends
+    rw = Chem.RWMol(mol)
+    removed = sorted((term_i, term_j), reverse=True)
+    for idx in removed:
+        rw.RemoveAtom(idx)
+    def _adj(idx: int) -> int:
+        return idx - sum(1 for r_idx in removed if r_idx < idx)
+
+    rw.AddBond(_adj(int_i), _adj(int_j), Chem.BondType.DOUBLE)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(f"订书肽 {i}-{j} 形成后的结构无法通过化学价校验，拒绝渲染：{exc}") from exc
+    return out
+
+
+def _form_diaryl_ether(Chem, mol: Any, iodo_pos: int, phenol_pos: int) -> Any:
+    """3-I-Tyr 芳基碘与 Tyr 酚氧脱 HI 成 C–O 键（Ullmann 型二芳基醚）。"""
+    i_hits = _atoms_with(mol, res=iodo_pos, symbol="I")
+    if len(i_hits) != 1:
+        raise DepictionError(f"内部错误：二芳基醚位点 {iodo_pos} 的芳基碘原子不唯一")
+    i_idx = i_hits[0]
+    i_atom = mol.GetAtomWithIdx(i_idx)
+    i_neighbors = list(i_atom.GetNeighbors())
+    if len(i_neighbors) != 1 or i_neighbors[0].GetSymbol() != "C":
+        raise DepictionError(f"内部错误：二芳基醚位点 {iodo_pos} 的芳基碘连接异常")
+    c_adj = i_neighbors[0].GetIdx()
+    o_hits: list[int] = []
+    for atom in mol.GetAtoms():
+        if atom.GetSymbol() != "O" or not atom.HasProp("res") or atom.GetIntProp("res") != phenol_pos:
+            continue
+        if atom.GetTotalNumHs() != 1:
+            continue
+        nbs = atom.GetNeighbors()
+        if len(nbs) == 1 and nbs[0].GetSymbol() == "C" and nbs[0].GetIsAromatic():
+            o_hits.append(atom.GetIdx())
+    if len(o_hits) != 1:
+        raise DepictionError(f"内部错误：二芳基醚位点 {phenol_pos} 的酚羟基氧不唯一")
+    o_idx = o_hits[0]
+    rw = Chem.RWMol(mol)
+    rw.RemoveAtom(i_idx)
+    c_new = c_adj - (1 if c_adj > i_idx else 0)
+    o_new = o_idx - (1 if o_idx > i_idx else 0)
+    rw.AddBond(o_new, c_new, Chem.BondType.SINGLE)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"二芳基醚 {iodo_pos}-{phenol_pos} 形成后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out
+
+
+def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
+    """把 DOTA/NOTA 标记的游离羧基去质子化，并以配位键把 N/O 给体接到金属离子。"""
+    tag = binding["label_raw"]
+    name = binding["label_name"]
+    label_atoms = [
+        atom.GetIdx() for atom in mol.GetAtoms()
+        if atom.HasProp("label_tag") and atom.GetProp("label_tag") == tag
+    ]
+    if not label_atoms:
+        raise DepictionError(f"内部错误：找不到标记 {tag} 的原子记录，无法构建金属螯合")
+    n_hits: list[int] = []
+    oh_hits: list[int] = []
+    for idx in label_atoms:
+        atom = mol.GetAtomWithIdx(idx)
+        if atom.GetSymbol() == "N" and atom.GetTotalNumHs() == 0 and atom.GetDegree() == 3:
+            n_hits.append(idx)
+            continue
+        if atom.GetSymbol() != "O" or atom.GetTotalNumHs() != 1 or atom.GetDegree() != 1:
+            continue
+        nb = atom.GetNeighbors()[0]
+        if nb.GetSymbol() != "C":
+            continue
+        has_dbl_o = any(
+            b.GetBondType() == Chem.BondType.DOUBLE and b.GetOtherAtom(nb).GetSymbol() == "O"
+            for b in nb.GetBonds()
+        )
+        if has_dbl_o:
+            oh_hits.append(idx)
+    exp_n = 4 if name == "DOTA" else 3
+    exp_o = 3 if name == "DOTA" else 2
+    if len(n_hits) != exp_n or len(oh_hits) != exp_o:
+        raise DepictionError(
+            f"内部错误：{name} 标记的配位给体数与模板不符（N {len(n_hits)}/{exp_n}，"
+            f"游离羧基 {len(oh_hits)}/{exp_o}），拒绝渲染"
+        )
+    rw = Chem.RWMol(mol)
+    for o_idx in oh_hits:
+        o_atom = rw.GetAtomWithIdx(o_idx)
+        o_atom.SetFormalCharge(-1)
+        o_atom.SetNumExplicitHs(0)
+    metal = Chem.Atom(binding["element"])
+    metal.SetFormalCharge(int(binding["charge"]))
+    m_idx = rw.AddAtom(metal)
+    for donor_idx in (*n_hits, *oh_hits):
+        rw.AddBond(donor_idx, m_idx, Chem.BondType.DATIVE)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"金属螯合 {binding['raw']} 形成后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out, len(oh_hits)
+
+
 def _find_label_target(mol: Any, site_kind: str, pos: int | None) -> int:
     if site_kind == "nterm":
         hits = _atoms_with(mol, res=1, symbol="N", role="bb_n")
@@ -936,18 +2230,37 @@ def _find_label_target(mol: Any, site_kind: str, pos: int | None) -> int:
     return hits[0]
 
 
-def _acylate(Chem, mol: Any, n_idx: int, acid: Any) -> Any:
-    """把标记/偶联物的游离酸模板经羧基与 mol 的氮原子缩合成酰胺（脱去 H2O）。"""
+def _select_acyl_carboxyl(Chem, acid: Any) -> tuple[int, int]:
+    """返回 (羧基碳索引, 羟基氧索引)；多羧基模板仅当各羧基对称等价（酰基片段规范 SMILES 一致）时允许连接。"""
     patt = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
     matches = acid.GetSubstructMatches(patt)
-    if len(matches) != 1:
-        raise DepictionError("内部错误：标记/偶联物模板不是单羧基游离酸")
-    c_idx, _o_dbl, oh_idx = matches[0]
+    if not matches:
+        raise DepictionError("内部错误：标记/偶联物模板不含游离羧基，无法经酰胺键连接")
+    if len(matches) > 1:
+        fragments = set()
+        for _c_idx, _o_dbl, oh_idx in matches:
+            rw = Chem.RWMol(acid)
+            rw.RemoveAtom(oh_idx)
+            frag = rw.GetMol()
+            try:
+                Chem.SanitizeMol(frag)
+            except Exception as exc:  # noqa: BLE001
+                raise DepictionError(f"标记/偶联物模板的羧基无法通过化学价校验，拒绝渲染：{exc}") from exc
+            fragments.add(Chem.MolToSmiles(frag))
+        if len(fragments) != 1:
+            raise DepictionError("内部错误：标记/偶联物模板含多个非等价羧基，未定义连接位点")
+    return matches[0][0], matches[0][2]
+
+
+def _acylate(Chem, mol: Any, n_idx: int, acid: Any) -> Any:
+    """把标记/偶联物的游离酸模板经羧基与 mol 的氮原子缩合成酰胺（脱去 H2O）。"""
+    c_idx, oh_idx = _select_acyl_carboxyl(Chem, acid)
     rw = Chem.RWMol(acid)
     rw.RemoveAtom(oh_idx)
     acyl = rw.GetMol()
     Chem.SanitizeMol(acyl)
-    c_idx = c_idx - 1 if c_idx > oh_idx else c_idx
+    if c_idx > oh_idx:
+        c_idx -= 1
     combo = Chem.RWMol(Chem.CombineMols(mol, acyl))
     off = mol.GetNumAtoms()
     combo.AddBond(n_idx, c_idx + off, Chem.BondType.SINGLE)
@@ -994,9 +2307,26 @@ def _thiocarbamoyl(Chem, mol: Any, n_idx: int, label: Any) -> Any:
 
 def _formula_counts(formula: str) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for sym, num in re.findall(r"([A-Z][a-z]?)(\d*)", formula):
-        counts[sym] = counts.get(sym, 0) + (int(num) if num else 1)
-    return counts
+    for sym, num in re.findall(r"([A-Z][a-z]?)(-?\d*)", formula):
+        if num == "":
+            n = 1
+        elif num == "-":
+            n = -1
+        else:
+            n = int(num)
+        counts[sym] = counts.get(sym, 0) + n
+    return {k: v for k, v in counts.items() if v}
+
+
+def _signed_formula(counts: dict[str, int]) -> str:
+    """带符号的净增量分子式（正计数按 Hill 记法，负计数写为 -X 或 -Xn）。"""
+    pos = {k: v for k, v in counts.items() if v > 0}
+    neg = {k: v for k, v in counts.items() if v < 0}
+    out = render_formula(pos) if pos else ""
+    for sym in sorted(neg):
+        mag = -neg[sym]
+        out += f"-{sym}{'' if mag == 1 else mag}"
+    return out or "0"
 
 
 def _add_counts(base: dict[str, int], delta: dict[str, int]) -> dict[str, int]:
@@ -1010,22 +2340,49 @@ def _counts_mono(pt: Any, counts: dict[str, int]) -> float:
     return sum(n * float(pt.GetMostCommonIsotopeMass(sym)) for sym, n in counts.items())
 
 
+def _has_edits(plan: _Plan) -> bool:
+    return bool(
+        plan.head_to_tail
+        or plan.disulfide_pairs
+        or plan.lactam_pairs
+        or plan.site_labels
+        or plan.staple_pairs
+        or plan.diaryl_ether_pairs
+        or plan.metals
+        or plan.salts
+    )
+
+
 def _compute_form(plan: _Plan) -> str:
     pform = plan.protected_form
-    has_edits = bool(
-        plan.head_to_tail or plan.disulfide_pairs or plan.lactam_pairs or plan.site_labels
-    )
+    has_edits = _has_edits(plan)
     if pform is not None and not has_edits:
         return str(pform["name"])
     parts = ["头尾成环" if plan.head_to_tail else "线性前体"]
     if plan.disulfide_pairs:
         parts.append("二硫键")
-    if plan.lactam_pairs:
+    lac_pure = any(
+        isinstance(a, int) and isinstance(b, int) for a, b in plan.lactam_pairs
+    )
+    lac_mb = any(
+        isinstance(a, str) or isinstance(b, str) for a, b in plan.lactam_pairs
+    )
+    if lac_pure:
         parts.append("侧链内酰胺")
+    if lac_mb:
+        parts.append("侧链-主链内酰胺")
+    if plan.staple_pairs:
+        parts.append("订书肽")
+    if plan.diaryl_ether_pairs:
+        parts.append("二芳基醚")
     if plan.site_labels:
         parts.append("标记/偶联物")
     if pform is not None:
         parts.append(str(pform["name"]))
+    if plan.metals:
+        parts.append("金属螯合")
+    if plan.salts:
+        parts.append("盐形式")
     return " + ".join(parts)
 
 
@@ -1041,6 +2398,7 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
     mono_ref, avg_ref, formula_ref = composition_masses(parsed.annotation)
     expected_counts = _formula_counts(formula_ref)
     expected_mono = mono_ref
+    expected_charge = 0
     pt = Chem.GetPeriodicTable()
     delta_parts: list[str] = []
 
@@ -1060,11 +2418,9 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         if net:
             expected_counts = _add_counts(expected_counts, net)
             expected_mono += _counts_mono(pt, net)
-            delta_parts.append(f"+{render_formula(net)}（{pform['name']}）")
+            delta_parts.append(f"+{_signed_formula(net)}（{pform['name']}）")
 
-    has_edits = bool(
-        plan.head_to_tail or plan.disulfide_pairs or plan.lactam_pairs or plan.site_labels
-    )
+    has_edits = _has_edits(plan)
     if not has_edits:
         smiles_in = plan.prefix + "".join(unit for _r, unit, _k in plan.units) + plan.suffix
         mol = Chem.MolFromSmiles(smiles_in)
@@ -1083,41 +2439,94 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             expected_mono -= _counts_mono(pt, _H2_COUNTS)
             delta_parts.append(f"-H2（二硫键 {i}-{j}）")
         for donor, acceptor in plan.lactam_pairs:
-            mol = _form_lactam(Chem, mol, donor, acceptor)
+            mol = _form_lactam(Chem, mol, donor, acceptor, len(parsed.residues))
             expected_counts = _add_counts(expected_counts, {k: -v for k, v in _H2O_COUNTS.items()})
             expected_mono -= _counts_mono(pt, _H2O_COUNTS)
-            delta_parts.append(f"-H2O（侧链内酰胺 {donor}-{acceptor}）")
+            lac_kind = "侧链-主链内酰胺" if isinstance(donor, str) or isinstance(acceptor, str) else "侧链内酰胺"
+            delta_parts.append(f"-H2O（{lac_kind} {donor}-{acceptor}）")
+        for i, j in plan.staple_pairs:
+            mol = _form_staple(Chem, mol, i, j)
+            expected_counts = _add_counts(
+                expected_counts, {k: -v for k, v in _C2H4_COUNTS.items()}
+            )
+            expected_mono -= _counts_mono(pt, _C2H4_COUNTS)
+            delta_parts.append(f"-C2H4（订书肽 {i}-{j}）")
+        for iodo, phenol in plan.diaryl_ether_pairs:
+            mol = _form_diaryl_ether(Chem, mol, iodo, phenol)
+            expected_counts = _add_counts(
+                expected_counts, {k: -v for k, v in _HI_COUNTS.items()}
+            )
+            expected_mono -= _counts_mono(pt, _HI_COUNTS)
+            delta_parts.append(f"-HI（二芳基醚 {iodo}-{phenol}）")
         for name, site_kind, pos, raw in plan.site_labels:
-            spec = _label_spec(labels_tpl[name], name)
+            spec = _label_material(tpl, name)
             label_mol = Chem.MolFromSmiles(spec["smiles"])
             if label_mol is None:
                 raise DepictionError(f"内部错误：标记/偶联物模板 {name} 的 SMILES 无法解析")
             label_counts = _formula_counts(rdMolDescriptors.CalcMolFormula(label_mol))
             target = _find_label_target(mol, site_kind, pos)
+            before_n = mol.GetNumAtoms()
             if spec["reactive"] == "isothiocyanate":
                 delta = label_counts
                 mol = _thiocarbamoyl(Chem, mol, target, label_mol)
             else:
                 delta = _add_counts(label_counts, {k: -v for k, v in _H2O_COUNTS.items()})
                 mol = _acylate(Chem, mol, target, label_mol)
+            for idx in range(before_n, mol.GetNumAtoms()):
+                mol.GetAtomWithIdx(idx).SetProp("label_tag", raw)
             expected_counts = _add_counts(expected_counts, delta)
             expected_mono += _counts_mono(pt, delta)
             delta_parts.append(f"+{render_formula(delta)}（{raw}）")
+        for binding in plan.metals:
+            mol, deprot = _chelate(Chem, mol, binding)
+            delta = {binding["element"]: 1, "H": -deprot}
+            expected_counts = _add_counts(expected_counts, delta)
+            expected_mono += _counts_mono(pt, delta)
+            expected_charge += int(binding["charge"]) - deprot
+            delta_parts.append(f"+{_signed_formula(delta)}（金属螯合 {binding['raw']}）")
+        for salt in plan.salts:
+            acid = Chem.MolFromSmiles(salt["smiles"])
+            if acid is None:
+                raise DepictionError(f"内部错误：盐形式模板 {salt['key']} 的 SMILES 无法解析")
+            acid_counts = _formula_counts(rdMolDescriptors.CalcMolFormula(acid))
+            declared = _formula_counts(salt["formula"])
+            if acid_counts != declared:
+                raise DepictionError(f"内部错误：盐形式 {salt['key']} 的模板分子式与声明不一致")
+            count = int(salt["count"])
+            scaled = {k: v * count for k, v in acid_counts.items()}
+            for _ in range(count):
+                mol = Chem.CombineMols(mol, acid)
+            try:
+                Chem.SanitizeMol(mol)
+            except Exception as exc:  # noqa: BLE001
+                raise DepictionError(f"盐形式 {salt['raw']} 拼接后的结构无法通过化学价校验，拒绝渲染：{exc}") from exc
+            expected_counts = _add_counts(expected_counts, scaled)
+            expected_mono += _counts_mono(pt, scaled)
+            delta_parts.append(f"+{render_formula(scaled)}（{count}×{salt['name']}，盐形式）")
 
     expected_formula = render_formula(expected_counts)
-    formula_got = rdMolDescriptors.CalcMolFormula(mol)
+    formula_got_raw = rdMolDescriptors.CalcMolFormula(mol)
+    formula_got = re.sub(r"[+-]\d*$", "", formula_got_raw)
     mono_got = float(Descriptors.ExactMolWt(mol))
-    if formula_got != expected_formula or abs(mono_got - expected_mono) > MASS_TOLERANCE:
+    charge_got = int(Chem.GetFormalCharge(mol))
+    if (
+        formula_got != expected_formula
+        or abs(mono_got - expected_mono) > MASS_TOLERANCE
+        or charge_got != expected_charge
+    ):
         raise DepictionError(
             "结构模板拼接结果与内置解析不一致，拒绝渲染："
-            f"模板给出 {formula_got}（{mono_got:.4f} Da），"
-            f"期望 {expected_formula}（{expected_mono:.4f} Da）"
+            f"模板给出 {formula_got_raw}（{mono_got:.4f} Da，形式电荷 {charge_got:+d}），"
+            f"期望 {expected_formula}（{expected_mono:.4f} Da，形式电荷 {expected_charge:+d}）"
         )
 
     avg_mass = avg_ref if (not has_edits and plan.protected_form is None) else float(Descriptors.MolWt(mol))
     warnings = _stereo_warnings(Chem, plan)
     try:
-        rdCoordGen.AddCoords(mol)
+        from rdkit import rdBase
+
+        with rdBase.BlockLogs():
+            rdCoordGen.AddCoords(mol)
     except Exception:  # noqa: BLE001 - 布局引擎失败时回退 RDKit 默认布局（仅影响排版）
         rdDepictor.Compute2DCoords(mol)
 
@@ -1132,6 +2541,7 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         "formula_delta": "；".join(delta_parts),
         "mono_mass": expected_mono,
         "avg_mass": avg_mass,
+        "formal_charge": int(expected_charge),
         "smiles": Chem.MolToSmiles(mol),
         "template_version": depiction_template_version(),
         "source": DEPICTION_SOURCE,
@@ -1444,7 +2854,18 @@ def depict_peptide(
     opts = _normalize_options(options)
     n_ensemble = _normalize_ensemble(conformer_ensemble)
     use_3d = bool(conformer_3d) or n_ensemble > 1
-    opts_key = (opts.cyclization, opts.disulfides, opts.lactams, opts.labels, opts.protected)
+    opts_key = (
+        opts.cyclization,
+        opts.disulfides,
+        opts.lactams,
+        opts.labels,
+        opts.protected,
+        opts.staples,
+        opts.diaryl_ethers,
+        opts.protections,
+        opts.metals,
+        opts.salts,
+    )
     meta, svg = _depict_cached(sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble)
     out = dict(meta)
     out["warnings"] = list(meta["warnings"])
@@ -1492,6 +2913,7 @@ def describe_structure(
         hill_formula=res["formula"],
         mono_mass=res["mono_mass"],
         avg_mass=res["avg_mass"],
+        formal_charge=res.get("formal_charge", 0),
         smiles=res["smiles"],
         template_version=res["template_version"],
         source=res["source"],
@@ -1524,10 +2946,17 @@ def render_depiction_text(
         f"序列    ：{info['proforma']}",
         f"残基数  ：{info['length']}",
         formula_line,
-        f"单同位素：{info['mono_mass']:.4f} Da（平均 {info['avg_mass']:.4f} Da）",
-        f"SMILES  ：{info['smiles']}",
-        f"模板库  ：{info['source']}@{info['template_version']}（结构形式：{form}）",
     ]
+    charge = int(info.get("formal_charge", 0) or 0)
+    if charge:
+        lines.append(f"形式电荷：{charge:+d}")
+    lines.extend(
+        [
+            f"单同位素：{info['mono_mass']:.4f} Da（平均 {info['avg_mass']:.4f} Da）",
+            f"SMILES  ：{info['smiles']}",
+            f"模板库  ：{info['source']}@{info['template_version']}（结构形式：{form}）",
+        ]
+    )
     if width and height:
         lines.append(f"画布    ：{width}×{height} px")
     if svg_path:
@@ -1562,4 +2991,140 @@ def render_depiction_text(
     if info["warnings"]:
         lines.append("警告：")
         lines.extend(f"  - {w}" for w in info["warnings"])
+    return "\n".join(lines)
+
+
+def list_protect_options(sequence: str, *, protected: str = "none") -> dict[str, Any]:
+    """只读检查：列出序列各位点的基础保护基与可用 --protect 保护基。
+
+    不渲染结构、不落盘、不应用任何 --protect 覆盖；仅汇总模板库已有的映射。
+    """
+    parsed = parse_sequence(sequence)
+    if parsed.unsupported:
+        raise DepictionError(
+            "无法列出 --protect 覆盖位点：序列含未支持项（"
+            + "；".join(parsed.unsupported)
+            + "），不猜测位点"
+        )
+    tpl = _templates()
+    groups_lib = tpl.get("protecting_groups") or {}
+    natural_set = set(tpl["natural_units"])
+    alias_units = tpl.get("alias_units") or {}
+    protected_forms = tpl.get("protected_forms") or {}
+    protected_options = ["none", *protected_forms]
+    protected_key = (str(protected or "none")).strip() or "none"
+    pform: dict[str, Any] | None = None
+    if protected_key != "none":
+        pform = _effective_protected_form(tpl, protected_key)
+        if pform is None:
+            raise DepictionError(
+                f"未内置保护形式 {protected_key}（可选：{'、'.join(protected_options)}）"
+            )
+    p_natural_groups = (pform.get("natural_groups") or {}) if pform else {}
+    p_d_groups = (pform.get("d_groups") or {}) if pform else {}
+    p_alias_groups = (pform.get("alias_groups") or {}) if pform else {}
+    positions: list[dict[str, Any]] = []
+    for r in parsed.residues:
+        selector_key = _residue_protect_selector(r, natural_set)
+        available_groups = (
+            _protect_groups_for_selector(groups_lib, selector_key)
+            if selector_key is not None
+            else []
+        )
+        base_group = ""
+        if pform is not None and not r.mods:
+            if r.alias:
+                base = D_ALIAS_TO_AA.get(r.alias)
+                if base:
+                    base_group = str(p_d_groups.get(base) or "")
+                elif r.alias in alias_units:
+                    base_group = str(p_alias_groups.get(r.alias) or "")
+            else:
+                base_group = str(p_natural_groups.get(r.aa) or "")
+        if r.mods:
+            overridable = False
+            type_selector = ""
+            note = "--protect 不能覆盖带额外修饰的残基"
+        elif selector_key is None:
+            overridable = False
+            type_selector = ""
+            note = "该非天然残基未内置保护单元映射，--protect 不适用"
+        elif not available_groups:
+            overridable = False
+            type_selector = selector_key
+            note = "该残基没有可用的保护基映射"
+        else:
+            overridable = True
+            type_selector = _protect_type_selector(r)
+            note = ""
+        positions.append(
+            {
+                "pos": r.pos,
+                "residue": r.label,
+                "site": f"{r.label}{r.pos}",
+                "aa": r.aa,
+                "alias": r.alias or "",
+                "mods": list(r.mods),
+                "selector": selector_key or "",
+                "overridable": overridable,
+                "type_selector": type_selector,
+                "base_group": base_group,
+                "available_groups": available_groups,
+                "note": note,
+            }
+        )
+    return {
+        "ok": True,
+        "proforma": parsed.proforma,
+        "display": parsed.display,
+        "length": len(parsed.residues),
+        "protected": protected_key,
+        "protected_name": str(pform.get("name", "")) if pform else "",
+        "protected_description": str(pform.get("description", "")) if pform else "",
+        "protected_options": protected_options,
+        "positions": positions,
+        "note": (
+            "只读检查：不渲染、不落盘、不应用 --protect 覆盖；"
+            "实际绘制时需在 --protected 基础形式上显式写 --protect TARGET=GROUP，"
+            "覆盖组合的正交性/脱除条件未验证。"
+        ),
+    }
+
+
+def render_protect_list_text(data: dict[str, Any]) -> str:
+    lines = [f"序列    ：{data['proforma']}（长度 {data['length']}）"]
+    if data["protected"] == "none":
+        lines.append("保护形式：none（未指定基础保护形式）")
+        lines.append("只读检查：不渲染、不落盘、不应用 --protect 覆盖；基础保护基需配 --protected 查看")
+        lines.append(f"可选 --protected：{'、'.join(data['protected_options'])}")
+    else:
+        name = data.get("protected_name") or ""
+        desc = data.get("protected_description") or ""
+        lines.append(f"保护形式：{data['protected']}" + (f"（{name}）" if name else ""))
+        if desc:
+            lines.append(f"  说明：{desc}")
+        lines.append(
+            "只读检查：不渲染、不落盘、不应用 --protect 覆盖；"
+            "实际绘制请显式写 --protect TARGET=GROUP"
+        )
+    for p in data["positions"]:
+        base_txt = (
+            "未指定（用 --protected 选择）"
+            if data["protected"] == "none"
+            else (p["base_group"] or "未保护")
+        )
+        if p["overridable"]:
+            groups = "、".join(p["available_groups"])
+            first_grp = p["available_groups"][0]
+            lines.append(
+                f"位点 {p['pos']} {p['residue']}｜基础保护基：{base_txt}｜可用 --protect 保护基：{groups}"
+            )
+            lines.append(
+                f"  写法示例：--protect {p['type_selector']}=<GROUP>（按残基类型，作用于全部 {p['type_selector']} 位点）"
+                f" 或 --protect {p['site']}=<GROUP>（按位点，如 {p['site']}={first_grp}）"
+            )
+        else:
+            lines.append(f"位点 {p['pos']} {p['residue']}｜基础保护基：{base_txt}｜不可覆盖：{p['note']}")
+    if not data["positions"]:
+        lines.append("（序列为空）")
     return "\n".join(lines)
