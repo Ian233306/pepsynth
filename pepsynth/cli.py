@@ -90,6 +90,7 @@ def _build_context(args: argparse.Namespace) -> AnalysisContext:
         salts=list(args.salt or []),
         triazoles=list(args.triazole or []),
         thioethers=list(args.thioether or []),
+        overlay=getattr(args, "overlay", ""),
         target_mass_mg=args.target_mass_mg,
         resin_loading_mmol_g=args.resin_loading,
         excess_equiv=args.excess,
@@ -171,7 +172,11 @@ def _cmd_annotate(args: argparse.Namespace) -> int:
 def _cmd_analyze(args: argparse.Namespace) -> int:
     sequence = _read_sequence(args)
     if args.protect_list:
-        print(render_protect_list_text(list_protect_options(sequence, protected=args.protected)))
+        print(
+            render_protect_list_text(
+                list_protect_options(sequence, protected=args.protected, overlay=args.overlay)
+            )
+        )
         return 0
     ctx = _build_context(args)
     store = ReportStore(Path(args.out))
@@ -297,13 +302,14 @@ def _depict_options_from_args(args: argparse.Namespace) -> DepictOptions:
         salts=tuple(args.salt or ()),
         triazoles=tuple(args.triazole or ()),
         thioethers=tuple(args.thioether or ()),
+        overlay=args.overlay,
     )
 
 
 def _cmd_depict(args: argparse.Namespace) -> int:
     sequence = _read_sequence(args)
     if args.protect_list:
-        data = list_protect_options(sequence, protected=args.protected)
+        data = list_protect_options(sequence, protected=args.protected, overlay=args.overlay)
         if args.json:
             print(json.dumps(data, ensure_ascii=False, indent=2))
         else:
@@ -419,6 +425,8 @@ def build_parser() -> argparse.ArgumentParser:
                            help="额外生成三维构象 SDF（ETKDGv3 + MMFF94，单一低能构象，不代表构象系综）")
     p_analyze.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",
                            help="三维构象系综数量 1–20（默认 1=单一构象；>1 时自动隐含 --conformer-3d，按对齐 RMSD 去重，属有限采样）")
+    p_analyze.add_argument("--overlay", default="", metavar="FILE",
+                           help="用户自定义模板 overlay YAML（只增不改内置模板）：可用段 labels/salts/protecting_groups/protected_forms/chelators/chelation_metals，每项必须提供 source；报告标注「用户自定义模板，未经内置核验」，仍走分子式/单同位素质量/形式电荷闭环校验")
     p_analyze.add_argument("--target-mass-mg", type=float, default=None, help="目标产量 mg")
     p_analyze.add_argument("--resin-loading", type=float, default=None, help="树脂载量 mmol/g")
     p_analyze.add_argument("--excess", type=float, default=None, help="每步氨基酸过量倍数")
@@ -524,6 +532,8 @@ def build_parser() -> argparse.ArgumentParser:
                           help="同时生成三维构象元数据（配合 --sdf 写文件；单一低能构象，不代表构象系综）")
     p_depict.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",
                           help="三维构象系综数量 1–20（默认 1=单一构象；>1 时生成多构象并按对齐 RMSD 去重，SDF 逐条记录；属有限采样）")
+    p_depict.add_argument("--overlay", default="", metavar="FILE",
+                          help="用户自定义模板 overlay YAML（只增不改内置模板）：可用段 labels/salts/protecting_groups/protected_forms/chelators/chelation_metals，每项必须提供 source；输出标注「用户自定义模板，未经内置核验」，仍走分子式/单同位素质量/形式电荷闭环校验；--protect-list 时一并列出自定义保护基/保护形式")
     p_depict.add_argument("--width", type=int, default=0, help="画布宽度 px（默认按二维坐标自动）")
     p_depict.add_argument("--height", type=int, default=0, help="画布高度 px（默认按二维坐标自动）")
     p_depict.add_argument("--json", action="store_true", help="输出渲染元数据 JSON（不含 SVG / SDF 正文）")

@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 pytest.importorskip("rdkit")
 
@@ -36,6 +37,12 @@ from pepsynth.depict import (  # noqa: E402
     render_structure_svg,
 )
 from pepsynth.models import AnalysisContext, ManualEntry  # noqa: E402
+from pepsynth.overlay import (  # noqa: E402
+    OverlayError,
+    load_overlay,
+    merge_overlay,
+    overlay_signature,
+)
 from pepsynth.parsing import parse_sequence  # noqa: E402
 from pepsynth.pipeline import analyze  # noqa: E402
 from pepsynth.report import render_json, render_markdown  # noqa: E402
@@ -3227,3 +3234,668 @@ def test_direction3_context_report_and_cache_isolation() -> None:
     msg = str(exc.value)
     assert "未支持的环化方式 lasso" in msg
     assert "triazole" in msg and "thioether" in msg
+
+
+# --------------------------------------------------------------------------
+# 方向4：用户自定义模板 overlay（本地 YAML，只增不改，标注未经内置核验，仍走闭环校验）
+# --------------------------------------------------------------------------
+
+
+def _write_overlay(tmp_path: Path, data, name: str = "overlay.yaml") -> Path:
+    path = tmp_path / name
+    if isinstance(data, str):
+        path.write_text(data, encoding="utf-8")
+    else:
+        path.write_text(
+            yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+        )
+    return path
+
+
+def _overlay_error(tmp_path: Path, data, *, merge: bool = False) -> str:
+    path = _write_overlay(tmp_path, data, "bad.yaml")
+    with pytest.raises(OverlayError) as exc:
+        ov = load_overlay(str(path))
+        if merge:
+            merge_overlay(_tpl(), ov)
+    return str(exc.value)
+
+
+def _boc_units() -> dict:
+    return copy.deepcopy(_tpl()["protecting_groups"]["Boc"]["units"])
+
+
+def _full_overlay() -> dict:
+    tpl = _tpl()
+    return {
+        "version": "0.1",
+        "name": "测试 overlay",
+        "description": "测试用自定义模板",
+        "labels": {
+            "MyDye": {
+                "smiles": "CC(=O)O",
+                "source": "内部记录 T-1",
+                "note": "自述：乙酸酰化",
+            },
+            "MyDyeNCS": {
+                "smiles": "CN=C=S",
+                "source": "内部记录 T-2",
+                "reactive": "isothiocyanate",
+            },
+            "MyDOTA": {
+                "smiles": tpl["labels"]["DOTA"]["smiles"],
+                "source": "内部记录 C-1",
+            },
+        },
+        "salts": {
+            "lactate": {
+                "smiles": "CC(O)C(=O)O",
+                "formula": "C3H6O3",
+                "name": "乳酸（LacOH）",
+                "source": "内部记录 S-1",
+            }
+        },
+        "protecting_groups": {
+            "BocX": {
+                "name": "BocX（测试）",
+                "formula": tpl["protecting_groups"]["Boc"]["formula"],
+                "units": copy.deepcopy(tpl["protecting_groups"]["Boc"]["units"]),
+                "source": "内部记录 G-1",
+                "removal_conditions": "自述：酸解脱除",
+                "orthogonality": "自述：与 Fmoc 正交",
+                "note": "自述备注",
+            }
+        },
+        "protected_forms": {
+            "fmoc-tbu-bocx": {
+                "variant_of": "fmoc-tbu",
+                "overrides": {"K": "BocX"},
+                "source": "内部记录 F-1",
+            }
+        },
+        "chelators": {
+            "MyDOTA": {"n_donors": 4, "o_donors": 3, "source": "内部记录 C-1"},
+        },
+        "chelation_metals": {
+            "Zr": {
+                "charge": 4,
+                "source": "内部记录 M-1",
+                "removal_conditions": "自述：酸性条件脱除",
+                "orthogonality": "自述：与 Fmoc/tBu 不兼容需另行评估",
+            }
+        },
+    }
+
+
+def test_direction4_overlay_loader_and_merge_are_additive(tmp_path: Path) -> None:
+    path = _write_overlay(tmp_path, _full_overlay())
+    ov = load_overlay(str(path))
+    assert ov.name == "测试 overlay" and ov.version == "0.1"
+    assert ov.path == str(path)
+    assert set(ov.entries) == {
+        "labels", "salts", "protecting_groups", "protected_forms", "chelators", "chelation_metals"
+    }
+    label = ov.entries["labels"]["MyDye"]
+    assert label["custom"] is True
+    assert label["reactive"] == "carboxyl" and label["source"] == "内部记录 T-1"
+    group = ov.entries["protecting_groups"]["BocX"]
+    assert group["custom"] is True and group["verified"] is False
+    assert group["verified_by"] == "" and group["verified_on"] == ""
+    assert group["sources"] == [{"type": "other", "id": "内部记录 G-1"}]
+    metal = ov.entries["chelation_metals"]["Zr"]
+    assert metal["custom"] is True and metal["verified"] is False and metal["charge"] == 4
+    assert metal["sources"] == [{"type": "other", "id": "内部记录 M-1"}]
+    form = ov.entries["protected_forms"]["fmoc-tbu-bocx"]
+    assert form["custom"] is True and form["variant_of"] == "fmoc-tbu"
+    assert any("用户自定义模板，未经内置核验" in n for n in form["notes"])
+    assert ov.source_for("labels", "MyDye") == "内部记录 T-1"
+    assert ov.source_for("labels", "Nope") == ""
+
+    base = _tpl()
+    before = copy.deepcopy(base)
+    merged = merge_overlay(base, ov)
+    assert base == before  # 只增不改：内置模板不被修改
+    assert "MyDye" not in base["labels"] and "MyDye" not in base["label_notes"]
+    assert "MyDye" in merged["labels"] and "Biotin" in merged["labels"]
+    assert merged["labels"]["MyDye"]["custom"] is True
+    assert merged["labels"]["MyDye"]["reactive"] == "carboxyl"
+    assert merged["label_notes"]["MyDye"] == (
+        "用户自定义模板，未经内置核验；来源：内部记录 T-1；自述：乙酸酰化"
+    )
+    assert merged["salts"]["lactate"]["custom"] is True
+    assert merged["protecting_groups"]["BocX"]["custom"] is True
+    assert merged["protected_forms"]["fmoc-tbu-bocx"]["custom"] is True
+    assert merged["chelators"]["MyDOTA"]["custom"] is True
+    assert merged["chelation_metals"]["Zr"]["custom"] is True
+    assert "Zr" not in base["chelation_metals"]
+
+    # 名称缺省用文件名、版本缺省「未注明」；数字版本转字符串；typed source 识别
+    minimal = _write_overlay(
+        tmp_path, {"labels": {"Mini": {"smiles": "CC(=O)O", "source": "x"}}}, "mini_ov.yaml"
+    )
+    mini = load_overlay(str(minimal))
+    assert mini.name == "mini_ov" and mini.version == "未注明"
+    numeric = _write_overlay(
+        tmp_path,
+        {"version": 2, "labels": {"Mini": {"smiles": "CC(=O)O", "source": "x"}}},
+        "num_ov.yaml",
+    )
+    assert load_overlay(str(numeric)).version == "2"
+    doi = _write_overlay(
+        tmp_path,
+        {
+            "protecting_groups": {
+                "BocDOI": {
+                    "name": "BocDOI",
+                    "formula": "C5H8O2",
+                    "units": _boc_units(),
+                    "source": "doi:10.1000/example",
+                }
+            }
+        },
+        "doi_ov.yaml",
+    )
+    assert load_overlay(str(doi)).entries["protecting_groups"]["BocDOI"]["sources"] == [
+        {"type": "doi", "id": "10.1000/example"}
+    ]
+
+    # overlay 文件指纹：空路径 → ""，缺失 → "missing"，内容变更 → 指纹变化
+    assert overlay_signature("") == ""
+    assert overlay_signature(str(tmp_path / "missing.yaml")) == "missing"
+    sig1 = overlay_signature(str(path))
+    assert len(sig1) == 64
+    path.write_text(path.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
+    assert overlay_signature(str(path)) != sig1
+
+
+def test_direction4_overlay_schema_validation_rejects_bad_entries(tmp_path: Path) -> None:
+    def label(**kw):
+        entry = {"smiles": "CC(=O)O", "source": "内部记录 T-1"}
+        entry.update(kw)
+        return {"labels": {"MyDye": entry}}
+
+    def group(**kw):
+        entry = {"name": "G", "formula": "C2H2O", "units": _boc_units(), "source": "内部记录 G-1"}
+        entry.update(kw)
+        return {"protecting_groups": {"G": entry}}
+
+    def pform(**kw):
+        entry = {"variant_of": "fmoc-tbu", "overrides": {"K": "Boc"}, "source": "内部记录 F-1"}
+        entry.update(kw)
+        return {"protected_forms": {"x": entry}}
+
+    def metal(**kw):
+        entry = {"charge": 4, "source": "内部记录 M-1"}
+        entry.update(kw)
+        return {"chelation_metals": {"Zr": entry}}
+
+    def chel(**kw):
+        entry = {"n_donors": 1, "o_donors": 1, "source": "内部记录 C-1"}
+        entry.update(kw)
+        return {"chelators": {"MyChel": entry}}
+
+    cases = [
+        ("", "未定义任何自定义模板"),
+        ("- a\n- b\n", "顶层必须是映射"),
+        ("just a string\n", "顶层必须是映射"),
+        ("labels: [\n", "YAML 解析失败"),
+        ("labels:\n  A:\n    smiles: CC(=O)O\n    source: x\n  A:\n    smiles: CCC(=O)O\n    source: y\n",
+         "重复键 'A'"),
+        ({"version": "1", "foo": 1}, "不允许顶层字段 foo"),
+        ({"version": [1], **label()}, "version 必须是字符串或数字"),
+        ({"labels": []}, "labels 必须是以模板名为键的映射"),
+        ({"labels": {" A": {"smiles": "CC(=O)O", "source": "x"}}}, "模板名首尾不能有空白"),
+        ({"labels": {"A@B": {"smiles": "CC(=O)O", "source": "x"}}}, "名称无效"),
+        ({"labels": {"PEG3": {"smiles": "CC(=O)O", "source": "x"}}}, "PEGn/mPEGn"),
+        ({"labels": {"MyDye": {"smiles": "CC(=O)O"}}}, "缺少 source"),
+        ({"labels": {"MyDye": {"smiles": "CC(=O)O", "source": "   "}}}, "缺少 source"),
+        (label(source=123), "source 必须是字符串"),
+        (label(verified=True), "不允许字段 verified"),
+        (label(reactive_site="N"), "不允许字段 reactive_site"),
+        ({"labels": {"MyDye": "CC(=O)O"}}, "必须是映射"),
+        ({"labels": {"MyDye": {"source": "x"}}}, "缺少 smiles"),
+        (label(reactive="amine"), "只能是 carboxyl 或 isothiocyanate"),
+        (label(smiles="CC(=O)[O-]"), "必须是电中性分子"),
+        (label(smiles="CCO"), "不含游离羧基"),
+        (label(smiles="OC(=O)C(C)CC(=O)O"), "含多个非等价羧基"),
+        (label(smiles="CC(=O)O", reactive="isothiocyanate"), "不是单一异硫氰酸酯"),
+        ({"salts": {"Lactate": {"smiles": "CC(O)C(=O)O", "formula": "C3H6O3", "name": "乳酸", "source": "x"}}},
+         "键名须为小写字母开头"),
+        ({"salts": {"lactate": {"smiles": "CC(O)C(=O)O", "formula": "C3H6O4", "name": "乳酸", "source": "x"}}},
+         "与 smiles 的分子式不一致"),
+        ({"salts": {"lactate": {"smiles": "CC(O)C(=O)[O-]", "formula": "C3H5O3", "name": "乳酸", "source": "x"}}},
+         "必须是电中性分子"),
+        ({"salts": {"lactate": {"smiles": "CC(O)C(=O)O", "formula": "C3H6O3", "source": "x"}}}, "缺少 name"),
+        (group(units={"Z": "CC(=O)O"}), "残基选择器 'Z' 无效"),
+        (group(units={"K": "CC(=O)O"}), "缺少 D-K"),
+        (group(units={"D-K": "CC(=O)O"}), "缺少 K（D-K 必须与 L 型选择器成对）"),
+        (group(units={}), "必须是非空映射"),
+        (group(units={"K": "CC(=O)[O-]", "D-K": "CC(=O)[O-]"}), "必须是电中性分子"),
+        ({"protecting_groups": {"G": {"name": "G", "units": _boc_units(), "source": "x"}}}, "缺少 formula"),
+        (pform(notes="abc"), "notes 必须是字符串列表"),
+        (pform(variant_of="x"), "不能指向自身"),
+        ({"protected_forms": {"x": {"overrides": {"K": "Boc"}, "source": "s"}}}, "缺少 variant_of"),
+        (pform(overrides={}), "必须是非空映射"),
+        (pform(overrides={"D-K": "Boc"}), "残基选择器 'D-K' 无效"),
+        (chel(n_donors=-1), "必须是非负整数"),
+        (chel(n_donors=True), "必须是非负整数"),
+        (chel(n_donors="1"), "必须是非负整数"),
+        (chel(n_donors=0, o_donors=0), "不能同时为 0"),
+        ({"chelation_metals": {"zr": {"charge": 2, "source": "x"}}}, "元素符号须为规范写法"),
+        ({"chelation_metals": {"Xx": {"charge": 2, "source": "x"}}}, "不是有效元素符号"),
+        ({"chelation_metals": {"C": {"charge": 4, "source": "x"}}}, "不是金属元素"),
+        (metal(charge=0), "charge 必须是 1–8 的整数"),
+        (metal(charge=9), "charge 必须是 1–8 的整数"),
+        (metal(charge="3"), "charge 必须是 1–8 的整数"),
+        (metal(charge=True), "charge 必须是 1–8 的整数"),
+        ({"chelation_metals": {"Zr": {"charge": 4}}}, "缺少 source"),
+    ]
+    for data, fragment in cases:
+        msg = _overlay_error(tmp_path, data)
+        assert fragment in msg, (data, fragment, msg)
+    path = _write_overlay(tmp_path, "", "empty.yaml")
+    with pytest.raises(OverlayError) as exc:
+        load_overlay(str(path))
+    assert "未定义任何自定义模板" in str(exc.value)
+    with pytest.raises(OverlayError) as exc:
+        load_overlay("")
+    assert "路径不能为空" in str(exc.value)
+    with pytest.raises(OverlayError) as exc:
+        load_overlay(str(tmp_path / "nope.yaml"))
+    assert "文件不存在或不是文件" in str(exc.value)
+
+
+def test_direction4_overlay_merge_rejects_override_and_bad_references(tmp_path: Path) -> None:
+    collision_cases = [
+        ({"labels": {"Biotin": {"smiles": "CC(=O)O", "source": "x"}}},
+         "labels.Biotin 与内置模板同名"),
+        ({"salts": {"tfa": {"smiles": "CC(=O)O", "formula": "C2H4O2", "name": "x", "source": "y"}}},
+         "salts.tfa 与内置盐同名"),
+        ({"protecting_groups": {"Boc": {"name": "x", "formula": "C5H8O2", "units": _boc_units(), "source": "y"}}},
+         "protecting_groups.Boc 与内置保护基同名"),
+        ({"protected_forms": {"fmoc-tbu": {"variant_of": "boc-bzl", "overrides": {"K": "Boc"}, "source": "y"}}},
+         "protected_forms.fmoc-tbu 与内置保护形式同名"),
+        ({"chelators": {"DOTA": {"n_donors": 4, "o_donors": 3, "source": "y"}}},
+         "chelators.DOTA 与内置螯合剂同名"),
+        ({"chelation_metals": {"Ga": {"charge": 3, "source": "y"}}},
+         "chelation_metals.Ga 与内置金属同名"),
+    ]
+    for data, fragment in collision_cases:
+        msg = _overlay_error(tmp_path, data, merge=True)
+        assert fragment in msg, (data, fragment, msg)
+        assert "只增不改" in msg and "不得覆盖内置模板" in msg
+
+    ref_cases = [
+        ({"protected_forms": {"x": {"variant_of": "nope", "overrides": {"K": "Boc"}, "source": "s"}}},
+         "引用的基础形式 nope 不存在"),
+        ({"protected_forms": {
+            "a": {"variant_of": "b", "overrides": {"K": "Boc"}, "source": "s"},
+            "b": {"variant_of": "a", "overrides": {"K": "Boc"}, "source": "s"},
+        }}, "循环引用（a → b → a）"),
+        ({"protected_forms": {"x": {"variant_of": "fmoc-tbu", "overrides": {"K": "Nope"}, "source": "s"}}},
+         "引用的保护基 Nope 未定义"),
+        ({"protected_forms": {"x": {"variant_of": "fmoc-tbu", "overrides": {"K": "StBu"}, "source": "s"}}},
+         "保护基 StBu 缺少残基 K 的保护单元"),
+        ({"chelators": {"MyChel": {"n_donors": 1, "o_donors": 1, "source": "s"}}},
+         "需要同名标记模板"),
+    ]
+    for data, fragment in ref_cases:
+        msg = _overlay_error(tmp_path, data, merge=True)
+        assert fragment in msg, (data, fragment, msg)
+    msg = _overlay_error(
+        tmp_path,
+        {"protected_forms": {"x": {"variant_of": "fmoc-tbu", "overrides": {"K": "StBu"}, "source": "s"}}},
+        merge=True,
+    )
+    assert "适用残基：C" in msg and "protected_forms.x.overrides.K" in msg
+
+    # overlay 错误经 depict_peptide 包装为 DepictionError（带文件路径）；只增不改
+    p = _write_overlay(tmp_path, {"labels": {"Biotin": {"smiles": "CC(=O)O", "source": "x"}}}, "ov.yaml")
+    msg = _depict_error("K", DepictOptions(labels=("Biotin@N",), overlay=str(p)))
+    assert "模板 overlay" in msg and "labels.Biotin 与内置模板同名" in msg
+
+
+def test_direction4_overlay_custom_label_salt_and_protected_form(tmp_path: Path) -> None:
+    p = _write_overlay(tmp_path, _full_overlay())
+    ov_path = str(p)
+
+    res = depict_peptide("K", options=DepictOptions(labels=("MyDye@N",), overlay=ov_path))
+    assert res["ok"] is True
+    assert res["formula"] == "C8H16N2O3"
+    assert res["mono_mass"] == pytest.approx(188.1161, abs=2e-3)
+    assert res["formal_charge"] == 0
+    assert res["form"] == "线性前体 + 标记/偶联物"
+    assert res["overlay"] == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
+    assert res["custom_templates"] == [{"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}]
+    notes = "\n".join(res["notes"])
+    assert "标记/偶联物 MyDye：用户自定义模板，未经内置核验；来源：内部记录 T-1；自述：乙酸酰化" in notes
+    assert "本次使用 标记/偶联物 MyDye（来源：内部记录 T-1）" in notes
+    assert "仍经同一套分子式/单同位素质量/形式电荷闭环校验，不作为内置证据" in notes
+    text = depict.render_depiction_text(res)
+    assert f"模板overlay：{str(p)}（名称 测试 overlay，版本 0.1）" in text
+    assert "自定义模板（未经内置核验）：\n  - 标记/偶联物 MyDye（来源：内部记录 T-1）" in text
+
+    ncs = depict_peptide("K", options=DepictOptions(labels=("MyDyeNCS@K1",), overlay=ov_path))
+    assert ncs["formula"] == "C8H17N3O2S"
+    assert ncs["mono_mass"] == pytest.approx(219.1041, abs=2e-3)
+    assert ncs["formula_delta"] == "+C2H3NS（MyDyeNCS@K1）"
+    assert any("异硫氰酸酯" in n or "硫脲" in n for n in ncs["notes"])
+    assert ncs["custom_templates"] == [{"kind": "label", "key": "MyDyeNCS", "source": "内部记录 T-2"}]
+
+    salt = depict_peptide("K", options=DepictOptions(salts=("lactate:2",), overlay=ov_path))
+    assert salt["formula"] == "C12H26N2O8"
+    assert salt["mono_mass"] == pytest.approx(326.1689, abs=3e-3)
+    assert salt["formula_delta"] == "+C6H12O6（2×乳酸（LacOH），盐形式）"
+    assert salt["form"] == "线性前体 + 盐形式"
+    assert salt["custom_templates"] == [{"kind": "salt", "key": "lactate", "source": "内部记录 S-1"}]
+    assert "盐形式 lactate：用户自定义模板，未经内置核验（来源：内部记录 S-1）" in salt["notes"]
+
+    form = depict_peptide("KSK", options=DepictOptions(protected="fmoc-tbu-bocx", overlay=ov_path))
+    assert form["form"] == "fmoc-tbu-bocx 保护形式"
+    assert form["formula"] == "C44H65N5O11"
+    assert form["mono_mass"] == pytest.approx(839.4681, abs=3e-3)
+    assert form["formula_delta"] == "+C29H34O6（fmoc-tbu-bocx 保护形式）"
+    assert form["custom_templates"] == [
+        {"kind": "protecting_group", "key": "BocX", "source": "内部记录 G-1"},
+        {"kind": "protected_form", "key": "fmoc-tbu-bocx", "source": "内部记录 F-1"},
+    ]
+    form_notes = "\n".join(form["notes"])
+    assert "用户自定义模板，未经内置核验（来源：内部记录 F-1）" in form_notes
+    assert "本次使用 保护基 BocX（来源：内部记录 G-1）、保护形式 fmoc-tbu-bocx（来源：内部记录 F-1）" in form_notes
+    form_verify = "\n".join(form["to_verify"])
+    assert (
+        "保护基 BocX（测试）：脱除条件与正交性未核实—待验证（用户自定义模板，未经内置核验；"
+        "用户自述描述不作为结论——脱除条件：自述：酸解脱除；正交性：自述：与 Fmoc 正交；"
+        "自述说明：自述备注；来源：其它 内部记录 G-1）"
+    ) in form_verify
+    bocx = [m for m in form["metadata"] if m["key"] == "BocX"]
+    assert len(bocx) == 1
+    assert bocx[0]["kind"] == "protecting_group"
+    assert bocx[0]["custom"] is True
+    assert bocx[0]["verified"] is False and bocx[0]["verified_via"] == ""
+    assert bocx[0]["unverified_reason"] == "用户自定义模板，未经内置核验"
+    assert bocx[0]["note"] == "自述备注"
+    assert bocx[0]["sources"] == [{"type": "other", "label": "其它", "id": "内部记录 G-1", "note": ""}]
+    builtin_lines = [t for t in form["to_verify"] if "保护基 Fmoc" in t or "保护基 tBu" in t]
+    assert len(builtin_lines) == 2 and all("内置候选描述不作为结论" in t for t in builtin_lines)
+
+    override = depict_peptide(
+        "KSK", options=DepictOptions(protected="fmoc-tbu", protections=("K=BocX",), overlay=ov_path)
+    )
+    assert override["formula"] == form["formula"]
+    assert override["smiles"] == form["smiles"]
+    assert override["form"] == "Fmoc/tBu 保护形式（覆盖：K→BocX）"
+    assert override["custom_templates"] == [
+        {"kind": "protecting_group", "key": "BocX", "source": "内部记录 G-1"}
+    ]
+
+    unused = _write_overlay(
+        tmp_path,
+        {"labels": {"OtherDye": {"smiles": "CC(=O)O", "source": "内部记录 U-1"}}},
+        "unused.yaml",
+    )
+    plain = depict_peptide("K", options=DepictOptions(overlay=str(unused)))
+    assert plain["custom_templates"] == []
+    assert plain["overlay"] == {"file": str(unused), "name": "unused", "version": "未注明"}
+    assert any("已加载，本次结构未使用其中的自定义模板" in n for n in plain["notes"])
+
+    msg = _depict_error("K", DepictOptions(labels=("MyDye@N",)))
+    assert "未内置标记/偶联物 MyDye 的结构模板" in msg
+
+
+def test_direction4_overlay_custom_chelator_and_metal(tmp_path: Path) -> None:
+    p = _write_overlay(tmp_path, _full_overlay())
+    ov_path = str(p)
+
+    zr = depict_peptide(
+        "K", options=DepictOptions(labels=("MyDOTA@K1",), metals=("Zr@MyDOTA@K1",), overlay=ov_path)
+    )
+    assert zr["ok"] is True
+    assert zr["formula"] == "C22H37N6O9Zr"
+    assert zr["mono_mass"] == pytest.approx(619.1669, abs=3e-3)
+    assert zr["formal_charge"] == 1
+    assert zr["form"] == "线性前体 + 标记/偶联物 + 金属螯合"
+    assert zr["formula_delta"] == "+C16H26N4O7（MyDOTA@K1）；+Zr-H3（金属螯合 Zr@MyDOTA@K1）"
+    assert zr["custom_templates"] == [
+        {"kind": "label", "key": "MyDOTA", "source": "内部记录 C-1"},
+        {"kind": "chelator", "key": "MyDOTA", "source": "内部记录 C-1"},
+        {"kind": "chelation_metal", "key": "Zr", "source": "内部记录 M-1"},
+    ]
+    zr_notes = "\n".join(zr["notes"])
+    assert "配位按 MyDOTA 4 个 N 给体 + 3 个去质子化游离羧基 计，总形式电荷 +4 − 去质子化 = +1" in zr_notes
+    assert (
+        "螯合剂 MyDOTA：用户自定义模板，未经内置核验（给体数 N=4、O=3 为使用者自述，"
+        "来源：内部记录 C-1）；仍按给体数校验并与结构闭环核对。"
+    ) in zr_notes
+    assert (
+        "金属 Zr：用户自定义模板，未经内置核验（形式电荷 +4 为使用者自述，来源：内部记录 M-1）；"
+        "配位与质量仍按闭环校验。"
+    ) in zr_notes
+    zr_rec = [m for m in zr["metadata"] if m["key"] == "Zr"]
+    assert len(zr_rec) == 1
+    assert zr_rec[0]["custom"] is True and zr_rec[0]["verified"] is False
+    assert zr_rec[0]["unverified_reason"] == "用户自定义模板，未经内置核验"
+    zr_verify = "\n".join(zr["to_verify"])
+    assert (
+        "金属 Zr（电荷 +4）：脱除/脱金属条件与正交性未核实—待验证（用户自定义模板，未经内置核验；"
+        "用户自述描述不作为结论——脱除/脱金属条件：自述：酸性条件脱除；"
+        "正交性：自述：与 Fmoc/tBu 不兼容需另行评估；来源：其它 内部记录 M-1）"
+    ) in zr_verify
+
+    ga = depict_peptide(
+        "K", options=DepictOptions(labels=("MyDOTA@K1",), metals=("Ga@MyDOTA@K1",), overlay=ov_path)
+    )
+    assert ga["formula"] == "C22H37GaN6O9"
+    assert ga["mono_mass"] == pytest.approx(598.1878, abs=3e-3)
+    assert ga["formal_charge"] == 0
+    assert ga["custom_templates"] == [
+        {"kind": "label", "key": "MyDOTA", "source": "内部记录 C-1"},
+        {"kind": "chelator", "key": "MyDOTA", "source": "内部记录 C-1"},
+    ]
+    ga_metal = [m for m in ga["metadata"] if m["key"] == "Ga"][0]
+    assert ga_metal["custom"] is False
+    ga_verify = "\n".join(ga["to_verify"])
+    assert "金属 Ga（电荷 +3）" in ga_verify and "内置候选描述不作为结论" in ga_verify
+    assert "金属 Ga：用户自定义模板" not in "\n".join(ga["notes"])
+
+
+def test_direction4_overlay_closed_loop_and_self_report_refusals(tmp_path: Path) -> None:
+    data = _full_overlay()
+    data["protecting_groups"]["BadG"] = {
+        "name": "BadG",
+        "formula": "C5H9NO2",
+        "units": {"K": "CC(C)(C)OC(=O)", "D-K": "CC(C)(C)OC(=O)"},
+        "source": "内部记录 B-1",
+    }
+    data["protected_forms"]["fmoc-tbu-badg"] = {
+        "variant_of": "fmoc-tbu",
+        "overrides": {"K": "BadG"},
+        "source": "内部记录 B-1",
+    }
+    bad_form = _write_overlay(tmp_path, data, "bad_form.yaml")
+    msg = _depict_error("KSK", DepictOptions(protected="fmoc-tbu-badg", overlay=str(bad_form)))
+    assert "结构模板拼接结果与内置解析不一致，拒绝渲染" in msg
+    assert "本次使用用户自定义模板（未经内置核验）：保护基 BadG、保护形式 fmoc-tbu-badg" in msg
+
+    data2 = _full_overlay()
+    data2["chelators"]["MyDOTA"]["n_donors"] = 3
+    bad_chelate = _write_overlay(tmp_path, data2, "bad_chelate.yaml")
+    msg = _depict_error(
+        "K",
+        DepictOptions(labels=("MyDOTA@K1",), metals=("Zr@MyDOTA@K1",), overlay=str(bad_chelate)),
+    )
+    assert (
+        "用户自定义螯合剂 MyDOTA（未经内置核验）的配位给体数与声明不符"
+        "（实际 N 4/声明 3，实际游离羧基 3/声明 3），拒绝渲染"
+    ) in msg
+    assert "请核对 overlay chelators.MyDOTA 的 n_donors/o_donors" in msg
+
+    msg = _depict_error("K", DepictOptions(overlay=str(tmp_path / "nope.yaml")))
+    assert "文件不存在或不是文件" in msg
+
+
+def test_direction4_overlay_protect_list_and_context(tmp_path: Path) -> None:
+    p = _write_overlay(tmp_path, _full_overlay())
+    ctx = AnalysisContext(overlay=str(p))
+    assert ctx.overlay == str(p)
+    assert options_from_context(ctx).overlay == str(p)
+
+    data = depict.list_protect_options("KSK", protected="fmoc-tbu-bocx", overlay=str(p))
+    assert data["overlay"] == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
+    assert data["custom_groups"] == ["BocX"]
+    assert data["custom_protected_forms"] == ["fmoc-tbu-bocx"]
+    assert "fmoc-tbu-bocx" in data["protected_options"]
+    assert data["protected_name"] == "fmoc-tbu-bocx 保护形式"
+    assert data["positions"][0]["base_group"] == "BocX"
+    assert "BocX" in data["positions"][0]["available_groups"]
+    assert "overlay 自定义保护基/保护形式为未经内置核验模板" in data["note"]
+    text = depict.render_protect_list_text(data)
+    assert f"模板overlay：{str(p)}（名称 测试 overlay，版本 0.1）" in text
+    assert "自定义保护基（未经内置核验）：BocX" in text
+    assert "自定义保护形式（未经内置核验）：fmoc-tbu-bocx" in text
+    assert "位点 1 K｜基础保护基：BocX｜" in text
+
+    base = depict.list_protect_options("KSK", protected="fmoc-tbu")
+    assert base["overlay"] is None
+    assert base["custom_groups"] == [] and base["custom_protected_forms"] == []
+    assert "fmoc-tbu-bocx" not in base["protected_options"]
+    with pytest.raises(DepictionError):
+        depict.list_protect_options("KSK", protected="fmoc-tbu-bocx")
+    bad = _write_overlay(tmp_path, {"labels": {"X": {"smiles": "CC(=O)O"}}}, "bad.yaml")
+    with pytest.raises(DepictionError) as exc:
+        depict.list_protect_options("KSK", overlay=str(bad))
+    assert "缺少 source" in str(exc.value)
+
+
+def test_direction4_overlay_report_json_markdown_and_cli(tmp_path: Path, capsys) -> None:
+    p = _write_overlay(tmp_path, _full_overlay())
+    rep = analyze("K", AnalysisContext(labels=["MyDye@N"], overlay=str(p)))
+    st = rep.structure
+    assert st.status == "已渲染" and st.svg
+    assert st.form == "线性前体 + 标记/偶联物"
+    assert st.hill_formula == "C8H16N2O3"
+    assert st.overlay == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
+    assert st.custom_templates == [{"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}]
+
+    md = render_markdown(rep, {"structure": "assets/structure.svg"})
+    assert "含 overlay 自定义模板（未经内置核验）" in md
+    assert f"- 模板 overlay：`{p}`（名称 测试 overlay，版本 0.1）" in md
+    assert "- 用户自定义模板（未经内置核验）：" in md
+    assert "  - 标记/偶联物 `MyDye`（来源：内部记录 T-1）" in md
+    assert "仍经同一套分子式/单同位素质量/形式电荷闭环校验，不作为内置证据" in md
+
+    data = render_json(rep)
+    assert data["structure"]["overlay"] == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
+    assert data["structure"]["custom_templates"] == [
+        {"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}
+    ]
+
+    assert main(["analyze", "K", "--label", "MyDye@N", "--overlay", str(p), "--stdout"]) == 0
+    out_md = capsys.readouterr().out
+    assert "- 用户自定义模板（未经内置核验）：" in out_md
+    assert "标记/偶联物 `MyDye`（来源：内部记录 T-1）" in out_md
+
+    assert main(["depict", "K", "--label", "MyDye@N", "--overlay", str(p), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["formula"] == "C8H16N2O3" and payload["form"] == "线性前体 + 标记/偶联物"
+    assert payload["overlay"] == {"file": str(p), "name": "测试 overlay", "version": "0.1"}
+    assert payload["custom_templates"] == [{"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}]
+
+    assert main(
+        ["depict", "K", "--label", "MyDye@N", "--overlay", str(p), "--svg", str(tmp_path / "k.svg")]
+    ) == 0
+    txt = capsys.readouterr().out
+    assert "模板overlay：" in txt and "自定义模板（未经内置核验）：" in txt
+    assert "标记/偶联物 MyDye（来源：内部记录 T-1）" in txt
+
+    assert main(["depict", "KSK", "--protected", "fmoc-tbu-bocx", "--protect-list", "--overlay", str(p)]) == 0
+    plist = capsys.readouterr().out
+    assert "自定义保护基（未经内置核验）：BocX" in plist
+    assert "自定义保护形式（未经内置核验）：fmoc-tbu-bocx" in plist
+    assert main(
+        ["depict", "KSK", "--protected", "fmoc-tbu-bocx", "--protect-list", "--overlay", str(p), "--json"]
+    ) == 0
+    plist_json = json.loads(capsys.readouterr().out)
+    assert plist_json["overlay"]["name"] == "测试 overlay"
+    assert plist_json["custom_groups"] == ["BocX"]
+    assert plist_json["custom_protected_forms"] == ["fmoc-tbu-bocx"]
+    assert main(["analyze", "KSK", "--protected", "fmoc-tbu", "--protect-list", "--overlay", str(p)]) == 0
+    assert "自定义保护基（未经内置核验）：BocX" in capsys.readouterr().out
+    assert main(
+        ["depict", "KSK", "--protected", "fmoc-tbu", "--protect", "K=BocX", "--overlay", str(p), "--json"]
+    ) == 0
+    override = json.loads(capsys.readouterr().out)
+    assert override["formula"] == "C44H65N5O11"
+    assert override["custom_templates"] == [
+        {"kind": "protecting_group", "key": "BocX", "source": "内部记录 G-1"}
+    ]
+
+    out_dir = tmp_path / "out"
+    assert main(["analyze", "K", "--label", "MyDye@N", "--overlay", str(p), "--out", str(out_dir)]) == 0
+    capsys.readouterr()
+    saved = json.loads(next(out_dir.rglob("v1.json")).read_text(encoding="utf-8"))
+    assert saved["structure"]["overlay"]["name"] == "测试 overlay"
+    assert saved["structure"]["custom_templates"] == [
+        {"kind": "label", "key": "MyDye", "source": "内部记录 T-1"}
+    ]
+    saved_md = next(out_dir.rglob("v1.md")).read_text(encoding="utf-8")
+    assert "- 用户自定义模板（未经内置核验）：" in saved_md
+
+    bad = _write_overlay(tmp_path, {"labels": {"MyDye": {"smiles": "CC(=O)O"}}}, "bad.yaml")
+    assert main(["depict", "K", "--label", "MyDye@N", "--overlay", str(bad), "--json"]) == 2
+    err = capsys.readouterr().err
+    assert "错误：" in err and "缺少 source" in err
+    assert main(["depict", "KSK", "--protected", "fmoc-tbu", "--protect-list", "--overlay", str(bad)]) == 2
+    assert "缺少 source" in capsys.readouterr().err
+    out_bad = tmp_path / "out_bad"
+    assert main(["analyze", "K", "--label", "MyDye@N", "--overlay", str(bad), "--out", str(out_bad)]) == 0
+    capsys.readouterr()
+    bad_md = next(out_bad.rglob("v1.md")).read_text(encoding="utf-8")
+    assert "二维结构式：未渲染。模板 overlay" in bad_md and "缺少 source" in bad_md
+    bad_rep = analyze("K", AnalysisContext(labels=["MyDye@N"], overlay=str(bad)))
+    assert bad_rep.structure.status == "未渲染"
+    assert "缺少 source" in bad_rep.structure.reason
+
+
+def test_direction4_overlay_cache_isolation(tmp_path: Path) -> None:
+    p1 = _write_overlay(
+        tmp_path,
+        {"labels": {"MyDye": {"smiles": "CC(=O)O", "source": "内部记录 T-1"}}},
+        "ov1.yaml",
+    )
+    r1 = depict_peptide("K", options=DepictOptions(labels=("MyDye@N",), overlay=str(p1)))
+    assert r1["formula"] == "C8H16N2O3"
+    info0 = depict._depict_cached.cache_info()
+    r1b = depict_peptide("K", options=DepictOptions(labels=("MyDye@N",), overlay=str(p1)))
+    info1 = depict._depict_cached.cache_info()
+    assert r1b["smiles"] == r1["smiles"]
+    assert info1.hits == info0.hits + 1 and info1.currsize == info0.currsize
+
+    # 同一路径文件内容变更 → 指纹变化 → 不得命中旧缓存
+    p1.write_text(
+        yaml.safe_dump(
+            {"labels": {"MyDye": {"smiles": "CCC(=O)O", "source": "内部记录 T-2"}}},
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
+    r2 = depict_peptide("K", options=DepictOptions(labels=("MyDye@N",), overlay=str(p1)))
+    assert r2["formula"] == "C9H18N2O3"
+    assert r2["smiles"] != r1["smiles"]
+    assert r2["custom_templates"][0]["source"] == "内部记录 T-2"
+
+    # 两个不同路径的 overlay 定义同名但不同 SMILES → 互不污染
+    p2 = _write_overlay(
+        tmp_path,
+        {"labels": {"MyDye": {"smiles": "CCCC(=O)O", "source": "内部记录 T-3"}}},
+        "ov2.yaml",
+    )
+    r3 = depict_peptide("K", options=DepictOptions(labels=("MyDye@N",), overlay=str(p2)))
+    assert r3["formula"] == "C10H20N2O3"
+    assert r3["custom_templates"][0]["source"] == "内部记录 T-3"
+
+    # 不带 overlay 的调用仍拒绝自定义标记，且不受带 overlay 的缓存影响
+    for _ in range(2):
+        with pytest.raises(DepictionError):
+            depict_peptide("K", options=DepictOptions(labels=("MyDye@N",)))
+

@@ -36,6 +36,14 @@ from typing import Any
 
 from .evidence import Evidence
 from .models import AnalysisContext, Residue, StructureDepiction
+from .overlay import (
+    OverlayError,
+    TemplateOverlay,
+    custom_kind_label,
+    load_overlay,
+    merge_overlay,
+    overlay_signature,
+)
 from .parsing import ParsedSequence, composition_masses, parse_sequence, render_formula
 from .residues import NON_NATURAL, THREE_LETTER
 from .rules.loader import load
@@ -102,6 +110,19 @@ def _rdkit():
 
 def _templates() -> dict[str, Any]:
     return load(DEPICTION_TEMPLATES)
+
+
+def _resolve_templates(overlay: str = "") -> tuple[dict[str, Any], TemplateOverlay | None]:
+    """内置模板（未指定 overlay 时保持零参 `_templates()` 路径）；指定 overlay 时返回合并副本。"""
+    base = _templates()
+    path = str(overlay or "").strip()
+    if not path:
+        return base, None
+    try:
+        ov = load_overlay(path)
+        return merge_overlay(base, ov), ov
+    except OverlayError as exc:
+        raise DepictionError(str(exc)) from exc
 
 
 def _label_spec(entry: Any, name: str) -> dict[str, str]:
@@ -627,11 +648,15 @@ def _meta_unverified_line(record: dict[str, Any]) -> str:
     if record.get("orthogonality"):
         parts.append(f"正交性：{record['orthogonality']}")
     candidate = "；".join(parts) or "未收录"
+    note_txt = str(record.get("note") or "").strip()
+    if record.get("custom") and note_txt:
+        candidate = f"{candidate}；自述说明：{note_txt}" if candidate != "未收录" else f"自述说明：{note_txt}"
     src_txt = _meta_sources_txt(record.get("sources") or []) or "未提供"
     reason = record.get("unverified_reason") or "未经人工文献核实"
+    tail = "用户自述描述不作为结论" if record.get("custom") else "内置候选描述不作为结论"
     return (
         f"{record['title']}：{_meta_aspect(record['kind'])}与正交性未核实—待验证"
-        f"（{reason}；内置候选描述不作为结论——{candidate}；来源：{src_txt}）"
+        f"（{reason}；{tail}——{candidate}；来源：{src_txt}）"
     )
 
 
@@ -644,6 +669,7 @@ def _meta_record(
         "title": title,
         "removal_conditions": str(entry.get("removal_conditions") or "").strip(),
         "orthogonality": str(entry.get("orthogonality") or "").strip(),
+        "note": str(entry.get("note") or "").strip(),
         "sources": _normalize_sources(entry.get("sources")),
         "verified": bool(entry.get("verified", False)),
         "verified_by": str(entry.get("verified_by") or "").strip(),
@@ -652,8 +678,11 @@ def _meta_record(
         "unverified_reason": "",
         "conclusion": "",
         "evidence": [],
+        "custom": bool(entry.get("custom", False)),
     }
     ok, reason = _meta_verified_state(record)
+    if record["custom"]:
+        ok, reason = False, "用户自定义模板，未经内置核验"
     if ok:
         record["verified_via"] = "内置模板（depiction.yaml）"
         record["conclusion"] = _meta_conclusion(record)
@@ -793,6 +822,7 @@ class DepictOptions:
     salts: tuple[str, ...] = ()  # 盐形式："NAME:COUNT"（显式化学计量，如 tfa:2）
     triazoles: tuple[str, ...] = ()  # 三唑环化配对 "SITE1-SITE2"（一侧 Azide 标记、一侧 Alkyne 标记）
     thioethers: tuple[str, ...] = ()  # 硫醚环化配对 "SITE1-SITE2"（一侧 Maleimide 标记、一侧未修饰 Cys）
+    overlay: str = ""  # 用户自定义模板 overlay YAML 路径（只增不改；报告中标注未经内置核验，仍走闭环校验）
 
 
 def options_from_context(ctx: AnalysisContext) -> DepictOptions:
@@ -811,6 +841,7 @@ def options_from_context(ctx: AnalysisContext) -> DepictOptions:
             salts=tuple(getattr(ctx, "salts", ()) or ()),
             triazoles=tuple(getattr(ctx, "triazoles", ()) or ()),
             thioethers=tuple(getattr(ctx, "thioethers", ()) or ()),
+            overlay=str(getattr(ctx, "overlay", "") or ""),
         )
     )
 
@@ -835,6 +866,7 @@ def _normalize_options(options: DepictOptions | None) -> DepictOptions:
         salts=_clean(options.salts),
         triazoles=_clean(options.triazoles),
         thioethers=_clean(options.thioethers),
+        overlay=(str(options.overlay or "")).strip(),
     )
 
 
@@ -860,6 +892,8 @@ class _Plan:
     salts: list[dict[str, Any]] = field(default_factory=list)  # 盐形式记录
     protected_form: dict[str, Any] | None = None
     protected_groups: list[str] = field(default_factory=list)  # 与 units 对应的侧链保护基名
+    overlay: dict[str, str] | None = None  # 模板 overlay 信息 {file, name, version}
+    custom_templates: list[dict[str, str]] = field(default_factory=list)  # 实际用到的自定义模板
 
 
 def _unresolved(pos: int | None, label: str, reason: str) -> dict:
@@ -901,9 +935,65 @@ def _is_carboxyl_acceptor(r: Residue) -> bool:
     return r.aa in ("D", "E")
 
 
+_CUSTOM_SECTION = {
+    "label": "labels",
+    "salt": "salts",
+    "protecting_group": "protecting_groups",
+    "protected_form": "protected_forms",
+    "chelator": "chelators",
+    "chelation_metal": "chelation_metals",
+}
+
+
+def _used_custom_templates(plan: _Plan, ov: TemplateOverlay) -> list[dict[str, str]]:
+    """列出本次结构中实际用到的 overlay 自定义模板（kind/key/source）。"""
+    out: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    entries = ov.entries
+
+    def add(kind: str, key: str) -> None:
+        if (kind, key) in seen:
+            return
+        seen.add((kind, key))
+        entry = (entries.get(_CUSTOM_SECTION[kind]) or {}).get(key) or {}
+        out.append({"kind": kind, "key": key, "source": str(entry.get("source") or "")})
+
+    custom_labels = set(entries.get("labels") or {})
+    for name, _site_kind, _pos, _raw in plan.site_labels:
+        if name in custom_labels:
+            add("label", name)
+    custom_salts = set(entries.get("salts") or {})
+    for salt in plan.salts:
+        if salt.get("key") in custom_salts:
+            add("salt", str(salt["key"]))
+    custom_groups = set(entries.get("protecting_groups") or {})
+    if plan.protected_form is not None:
+        pform = plan.protected_form
+        used_groups = [str(g) for g in plan.protected_groups]
+        nterm_group = str(pform.get("nterm_group") or "")
+        if nterm_group and plan.prefix == str(pform.get("nterm_prefix", "")):
+            used_groups.append(nterm_group)
+        for grp in used_groups:
+            if grp in custom_groups:
+                add("protecting_group", grp)
+    custom_forms = set(entries.get("protected_forms") or {})
+    if plan.options.protected in custom_forms:
+        add("protected_form", plan.options.protected)
+    custom_chelators = set(entries.get("chelators") or {})
+    custom_metals = set(entries.get("chelation_metals") or {})
+    for binding in plan.metals:
+        label_name = str(binding.get("label_name") or "")
+        if label_name in custom_chelators:
+            add("chelator", label_name)
+        element = str(binding.get("element") or "")
+        if element in custom_metals:
+            add("chelation_metal", element)
+    return out
+
+
 def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _Plan:
     opts = _normalize_options(options)
-    tpl = _templates()
+    tpl, overlay = _resolve_templates(opts.overlay)
     natural = tpl["natural_units"]
     d_units = tpl["d_units"]
     aliases = tpl["alias_units"]
@@ -2181,6 +2271,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     "label_index": chosen["index"],
                     "n_donors": int(chel["n_donors"]),
                     "o_donors": int(chel["o_donors"]),
+                    "chel_custom": bool(chel.get("custom")),
                 }
                 plan.metals.append(binding)
                 donors_txt = str(chel.get("donors_text") or chosen["name"])
@@ -2191,6 +2282,23 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     "图中只表示配位连接（N/O 给体 → 金属），不指定配位几何、轴向水、第二配位层、抗衡离子或同位素；"
                     "精确质量按最常见同位素组成；实际螯合物种/配位结构未验证。"
                 )
+                if chel.get("custom"):
+                    extra_note = str(chel.get("note") or "").strip()
+                    plan.notes.append(
+                        f"螯合剂 {chosen['name']}：用户自定义模板，未经内置核验（给体数 N={binding['n_donors']}、"
+                        f"O={binding['o_donors']} 为使用者自述，来源：{chel.get('source', '')}）"
+                        + (f"；{extra_note}" if extra_note else "")
+                        + "；仍按给体数校验并与结构闭环核对。"
+                    )
+                metal_entry = metals_lib.get(element)
+                if isinstance(metal_entry, dict) and metal_entry.get("custom"):
+                    extra_note = str(metal_entry.get("note") or "").strip()
+                    plan.notes.append(
+                        f"金属 {element}：用户自定义模板，未经内置核验（形式电荷 {int(charge):+d} 为使用者自述，"
+                        f"来源：{metal_entry.get('source', '')}）"
+                        + (f"；{extra_note}" if extra_note else "")
+                        + "；配位与质量仍按闭环校验。"
+                    )
     elif opts.salts:
         salts_lib = tpl.get("salts") or {}
         if pform is not None:
@@ -2270,6 +2378,12 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     "在图中与肽并列绘制，不指定质子转移/质子化位点或离子对；"
                     "实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。"
                 )
+                if salt.get("custom"):
+                    extra_note = str(salt.get("note") or "").strip()
+                    plan.notes.append(
+                        f"盐形式 {key}：用户自定义模板，未经内置核验（来源：{salt.get('source', '')}）"
+                        + (f"；{extra_note}" if extra_note else "")
+                    )
 
     # ---- 未给出配对/位点时的说明（不猜测成环） ----
     if opts.cyclization == "sidechain" and not plan.lactam_pairs:
@@ -2296,6 +2410,24 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
         plan.notes.append(
             "环化提示 --cyclization thioether 未给出硫醚环化配对（用 --thioether PAIR 指定 Maleimide 标记位点与未修饰 Cys 位置，如 2-5 或 N-6），二维结构式未体现该成环。"
         )
+    if overlay is not None:
+        plan.overlay = {"file": overlay.path, "name": overlay.name, "version": overlay.version}
+        plan.custom_templates = _used_custom_templates(plan, overlay)
+        if plan.custom_templates:
+            items_txt = "、".join(
+                f"{custom_kind_label(c['kind'])} {c['key']}（来源：{c['source']}）"
+                for c in plan.custom_templates
+            )
+            plan.notes.append(
+                f"用户自定义模板（未经内置核验）：本次使用 {items_txt}；来自模板 overlay {overlay.name}"
+                f"（{overlay.path}，版本 {overlay.version}）。自定义模板由用户提供 SMILES/名称/来源，"
+                "未按内置模板标准逐条核对；仍经同一套分子式/单同位素质量/形式电荷闭环校验，不作为内置证据。"
+            )
+        else:
+            plan.notes.append(
+                f"模板 overlay {overlay.name}（{overlay.path}，版本 {overlay.version}）已加载，"
+                "本次结构未使用其中的自定义模板。"
+            )
     return plan
 
 
@@ -2785,6 +2917,12 @@ def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
     exp_n = int(binding["n_donors"])
     exp_o = int(binding["o_donors"])
     if len(n_hits) != exp_n or len(oh_hits) != exp_o:
+        if binding.get("chel_custom"):
+            raise DepictionError(
+                f"用户自定义螯合剂 {name}（未经内置核验）的配位给体数与声明不符"
+                f"（实际 N {len(n_hits)}/声明 {exp_n}，实际游离羧基 {len(oh_hits)}/声明 {exp_o}），拒绝渲染；"
+                f"请核对 overlay chelators.{name} 的 n_donors/o_donors 与标记 SMILES 的 N 给体/游离羧基数"
+            )
         raise DepictionError(
             f"内部错误：{name} 标记的配位给体数与模板不符（N {len(n_hits)}/{exp_n}，"
             f"游离羧基 {len(oh_hits)}/{exp_o}），拒绝渲染"
@@ -2990,7 +3128,7 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         raise DepictionError(_unresolved_message(plan.unresolved), unresolved=plan.unresolved)
 
     Chem, rdDepictor, rdCoordGen, rdMolDescriptors, Descriptors, _ = _rdkit()
-    tpl = _templates()
+    tpl, _ov = _resolve_templates(opts.overlay)
     labels_tpl = tpl.get("labels") or {}
     mono_ref, avg_ref, formula_ref = composition_masses(parsed.annotation)
     expected_counts = _formula_counts(formula_ref)
@@ -3121,10 +3259,17 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         or abs(mono_got - expected_mono) > MASS_TOLERANCE
         or charge_got != expected_charge
     ):
+        custom_txt = ""
+        if plan.custom_templates:
+            names = "、".join(
+                f"{custom_kind_label(c['kind'])} {c['key']}" for c in plan.custom_templates
+            )
+            custom_txt = f"；本次使用用户自定义模板（未经内置核验）：{names}"
         raise DepictionError(
             "结构模板拼接结果与内置解析不一致，拒绝渲染："
             f"模板给出 {formula_got_raw}（{mono_got:.4f} Da，形式电荷 {charge_got:+d}），"
             f"期望 {expected_formula}（{expected_mono:.4f} Da，形式电荷 {expected_charge:+d}）"
+            + custom_txt
         )
 
     avg_mass = avg_ref if (not has_edits and plan.protected_form is None) else float(Descriptors.MolWt(mol))
@@ -3158,6 +3303,8 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         "notes": list(plan.notes),
         "metadata": metadata,
         "to_verify": to_verify,
+        "overlay": dict(plan.overlay) if plan.overlay else None,
+        "custom_templates": [dict(c) for c in plan.custom_templates],
     }
     return info, mol
 
@@ -3457,6 +3604,7 @@ def _depict_cached(
     height: int,
     conformer_3d: bool,
     conformer_ensemble: int,
+    overlay_sig: str = "",
 ) -> tuple[dict, str]:
     options = DepictOptions(*opts_key)
     info, mol = build_peptide(sequence, options=options)
@@ -3497,8 +3645,11 @@ def depict_peptide(
         opts.salts,
         opts.triazoles,
         opts.thioethers,
+        opts.overlay,
     )
-    meta, svg = _depict_cached(sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble)
+    meta, svg = _depict_cached(
+        sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble, overlay_signature(opts.overlay)
+    )
     out = dict(meta)
     out["warnings"] = list(meta["warnings"])
     out["notes"] = list(meta["notes"])
@@ -3511,6 +3662,8 @@ def depict_peptide(
         for m in meta.get("metadata") or []
     ]
     out["to_verify"] = list(meta.get("to_verify") or [])
+    out["overlay"] = dict(meta["overlay"]) if meta.get("overlay") else None
+    out["custom_templates"] = [dict(c) for c in meta.get("custom_templates") or []]
     if meta.get("conformer"):
         out["conformer"] = dict(meta["conformer"])
     out["svg"] = svg
@@ -3567,6 +3720,8 @@ def describe_structure(
         sdf=res.get("sdf", ""),
         metadata=res.get("metadata", []),
         to_verify=list(res.get("to_verify", [])),
+        overlay=dict(res["overlay"]) if res.get("overlay") else None,
+        custom_templates=[dict(c) for c in res.get("custom_templates") or []],
     )
 
 
@@ -3600,6 +3755,20 @@ def render_depiction_text(
             f"模板库  ：{info['source']}@{info['template_version']}（结构形式：{form}）",
         ]
     )
+    overlay_info = info.get("overlay")
+    if overlay_info:
+        lines.append(
+            f"模板overlay：{overlay_info.get('file', '')}（名称 {overlay_info.get('name', '')}，"
+            f"版本 {overlay_info.get('version', '?')}）"
+        )
+    custom = info.get("custom_templates") or []
+    if custom:
+        lines.append("自定义模板（未经内置核验）：")
+        for item in custom:
+            lines.append(
+                f"  - {custom_kind_label(item.get('kind', ''))} {item.get('key', '')}"
+                f"（来源：{item.get('source', '')}）"
+            )
     if width and height:
         lines.append(f"画布    ：{width}×{height} px")
     if svg_path:
@@ -3648,7 +3817,9 @@ def render_depiction_text(
     return "\n".join(lines)
 
 
-def list_protect_options(sequence: str, *, protected: str = "none") -> dict[str, Any]:
+def list_protect_options(
+    sequence: str, *, protected: str = "none", overlay: str = ""
+) -> dict[str, Any]:
     """只读检查：列出序列各位点的基础保护基与可用 --protect 保护基。
 
     不渲染结构、不落盘、不应用任何 --protect 覆盖；仅汇总模板库已有的映射。
@@ -3660,7 +3831,7 @@ def list_protect_options(sequence: str, *, protected: str = "none") -> dict[str,
             + "；".join(parsed.unsupported)
             + "），不猜测位点"
         )
-    tpl = _templates()
+    tpl, ov = _resolve_templates(overlay)
     groups_lib = tpl.get("protecting_groups") or {}
     natural_set = set(tpl["natural_units"])
     alias_units = tpl.get("alias_units") or {}
@@ -3736,17 +3907,35 @@ def list_protect_options(sequence: str, *, protected: str = "none") -> dict[str,
         "protected_name": str(pform.get("name", "")) if pform else "",
         "protected_description": str(pform.get("description", "")) if pform else "",
         "protected_options": protected_options,
+        "overlay": (
+            {"file": ov.path, "name": ov.name, "version": ov.version} if ov is not None else None
+        ),
+        "custom_groups": list((ov.entries.get("protecting_groups") or {})) if ov else [],
+        "custom_protected_forms": list((ov.entries.get("protected_forms") or {})) if ov else [],
         "positions": positions,
         "note": (
             "只读检查：不渲染、不落盘、不应用 --protect 覆盖；"
             "实际绘制时需在 --protected 基础形式上显式写 --protect TARGET=GROUP，"
-            "覆盖组合的正交性/脱除条件未验证。"
+            "覆盖组合的正交性/脱除条件未验证"
+            + ("；overlay 自定义保护基/保护形式为未经内置核验模板" if ov is not None else "")
+            + "。"
         ),
     }
 
 
 def render_protect_list_text(data: dict[str, Any]) -> str:
     lines = [f"序列    ：{data['proforma']}（长度 {data['length']}）"]
+    ovl = data.get("overlay")
+    if ovl:
+        lines.append(
+            f"模板overlay：{ovl.get('file', '')}（名称 {ovl.get('name', '')}，版本 {ovl.get('version', '?')}）"
+        )
+        custom_groups = data.get("custom_groups") or []
+        custom_forms = data.get("custom_protected_forms") or []
+        if custom_groups:
+            lines.append(f"自定义保护基（未经内置核验）：{'、'.join(custom_groups)}")
+        if custom_forms:
+            lines.append(f"自定义保护形式（未经内置核验）：{'、'.join(custom_forms)}")
     if data["protected"] == "none":
         lines.append("保护形式：none（未指定基础保护形式）")
         lines.append("只读检查：不渲染、不落盘、不应用 --protect 覆盖；基础保护基需配 --protected 查看")

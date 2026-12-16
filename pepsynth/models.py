@@ -252,6 +252,7 @@ class AnalysisContext:
     salts: list[str] = field(default_factory=list)  # 盐形式 "NAME:COUNT"（酸加成盐，中性计量加合物）
     triazoles: list[str] = field(default_factory=list)  # 三唑环化配对 "SITE1-SITE2"（Azide 标记 + Alkyne 标记）
     thioethers: list[str] = field(default_factory=list)  # 硫醚环化配对 "SITE1-SITE2"（Maleimide 标记 + 未修饰 Cys）
+    overlay: str = ""  # 用户自定义模板 overlay YAML 路径（只增不改；条目标注未经内置核验）
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None
@@ -316,6 +317,8 @@ class StructureDepiction:
     sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/structure_3d.sdf，不进 JSON 正文
     metadata: list[dict] = field(default_factory=list)  # 实际用到的保护基/金属的证据元数据（已核实→conclusion；未核实→待验证）
     to_verify: list[str] = field(default_factory=list)  # 未核实元数据生成的待验证项（已人工签署的移出）
+    overlay: dict | None = None  # 模板 overlay 信息 {file, name, version}（未使用为 None）
+    custom_templates: list[dict] = field(default_factory=list)  # 实际用到的自定义模板 [{kind, key, source}]
 
 
 # --------------------------------------------------------------------------

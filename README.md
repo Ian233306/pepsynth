@@ -100,7 +100,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 
 ## 输出内容
 
-1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。另附 **1.1 二维结构式（线性前体 / 结构变化 / 保护形式）**：SVG 图、模板来源、一致性校验、规范 SMILES，保护基/金属的证据元数据（已人工核实并签署的脱除条件/正交性写成「已核实结论」，未核实的列「待验证」），以及可选的三维构象元数据与 SDF 链接（见下文「整肽二维结构式渲染」）。
+1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。另附 **1.1 二维结构式（线性前体 / 结构变化 / 保护形式）**：SVG 图、模板来源、一致性校验、规范 SMILES，保护基/金属的证据元数据（已人工核实并签署的脱除条件/正交性写成「已核实结论」，未核实的列「待验证」）；使用 `--overlay` 时标注模板 overlay 与「用户自定义模板（未经内置核验）」及其来源；以及可选的三维构象元数据与 SDF 链接（见下文「整肽二维结构式渲染」）。
 2. **序列风险清单**（25 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、Ser/Thr O-酰化与酰基迁移、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
 3. **合成策略候选**（2–5 条）：Fmoc/Boc-SPPS、树脂与 linker、保护基策略、片段化与偶联计划；长度 ≥40 残基时强制包含片段缩合或 NCL 方案。
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
@@ -143,13 +143,14 @@ pepsynth/
   property_models.py  PeptiVerse 适配器（独立环境子进程调用，可选）
   blocks.py       非天然氨基酸砌块规划（RDKit 识别 + 保护基策略 + 评分 + AiZynthFinder 适配）
   depict.py       整肽二维结构式渲染（模板拼接 / 结构变化装配 + RDKit 布局/绘制 + 公式与质量自校验 + 拒绝策略 + 三维构象 SDF）
+  overlay.py      用户自定义模板 overlay（本地 YAML 读取/预校验/合并；只增不改，一律标注未经内置核验）
   ketcher.py      交互结构绘图：结构 ↔ ProForma [Formula:...] 换算、序列校验
   ketcher_server.py  Ketcher 本地 HTTP 服务（/api/convert、/api/check、/api/meta、静态白名单）
   cli.py          命令行
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG，已人工复核 2026-12-13）
-tests/            439 个用例（参数化展开后；250 个测试函数）
+tests/            448 个用例（参数化展开后；259 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
@@ -275,7 +276,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 
 ## 整肽二维结构式渲染
 
-把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺与侧链-主链内酰胺、烃基订书肽、二芳基醚、标记/偶联物（含离散聚合度 PEG）、保护形式与保护基覆盖、金属螯合物与盐形式，并按需生成三维构象（SDF，单一构象或 `--conformer-ensemble` 构象系综）；自动并入 `analyze` 报告。
+把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺与侧链-主链内酰胺、烃基订书肽、二芳基醚、标记/偶联物（含离散聚合度 PEG）、保护形式与保护基覆盖、金属螯合物与盐形式，并按需生成三维构象（SDF，单一构象或 `--conformer-ensemble` 构象系综）；也可用本地 YAML overlay（`--overlay FILE`）追加自定义模板（只增不改，报告标注「用户自定义模板，未经内置核验」）；自动并入 `analyze` 报告。
 
 ```bash
 pip install -e ".[draw]"          # 需要 RDKit（与 draw / block 命令共用）
@@ -315,6 +316,9 @@ python -m pepsynth depict "K" --salt citrate:1 --label 5-TAMRA@K1 --json       #
 python -m pepsynth depict "GA" --sdf out/ga.sdf --svg out/ga.svg             # 另外生成三维构象 SDF（单一构象）
 python -m pepsynth depict "GA" --conformer-ensemble 8 --sdf out/ga_ens.sdf  # 构象系综（多构象 SDF，RMSD 去重）
 python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N --conformer-3d
+python -m pepsynth depict "K" --label MyDye@N --overlay my_templates.yaml --json           # 自定义模板 overlay（只增不改；标注未经内置核验）
+python -m pepsynth depict "KSK" --protected fmoc-tbu --protect-list --overlay my_templates.yaml  # overlay 定义的可用保护基/形式
+python -m pepsynth analyze "K" --label MyDye@N --overlay my_templates.yaml --out out       # 报告 1.1 节标注 overlay、自定义模板与来源
 ```
 
 ### 结构来源：内置模板拼接
@@ -334,7 +338,51 @@ python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N 
 - 渲染前自校验：无结构变化时，拼接得到的分子经 RDKit 计算，分子式必须与序列解析的化学式**逐字符一致**、单同位素质量差 ≤ 0.005 Da；有结构变化/保护形式时，绘制结构的分子式、单同位素质量与形式电荷必须等于「线性前体档案 + 变化量 / 保护基净增量」的期望值（例如头尾成环 −H2O、每个二硫键 −H2、每个侧链内酰胺或侧链-主链内酰胺 −H2O、每个订书肽 RCM 关环 −C2H4、每个二芳基醚 −HI、每个羧基型标记 +（游离酸 − H2O）、异硫氰酸酯型标记 +（模板分子式，加成不脱去小分子）、保护形式 + 保护基净增量（`--protect` 覆盖时按替换后的基团净增量）、金属螯合 +金属元素 − 去质子化 H（DOTA/TETA/EDTA −3、NOTA/NTA −2，形式电荷 = 金属价态 − 去质子化数）、三唑环化 / 硫醚环化 ±0（原子守恒）、每个盐 + COUNT × 酸分子式），不一致则拒绝渲染（「结构模板拼接结果与内置解析不一致」）。
 - 模板本身有测试锁定：20 个天然残基模板与 RDKit `MolFromSequence` 规范 SMILES 一致；L/D α-碳 CIP 及 Ile/Thr 侧链手性中心逐一核对；21 个别名模板与 `rules/blocks.yaml` 及残基表（式 + 质量）逐条一致，S5/R8/3-I-Tyr 的 α-碳 CIP 分别断言为 S/R/S；Biotin 前缀手性为 (3aS,4S,6aR)、十四酰/十六酰碳数逐项断言；5-FAM/6-FAM/FITC 的规范 SMILES 分子式、单同位素质量（C21H12O7 376.0583；C21H11NO5S 389.0358）与单一反应基团（羧基 / 异硫氰酸酯）逐条断言；Cy5/DOTA/NOTA 的规范 SMILES 分子式、单同位素质量（C33H40N2O8S2 656.2226；C16H28N4O8 404.1907；C12H21N3O6 303.1430）、Cy5 内盐电荷（N⁺/O⁻ 各 1、净电荷 0）与 DOTA/NOTA 多羧基对称等价性逐条断言，非等价多羧基/无羧基模板拒绝；新增 Cy3/Cy7/Azide/Alkyne/Maleimide/DBCO 的分子式、单同位素质量、PubChem CID 说明与内盐/电荷分离形式逐条断言；PEGn/mPEGn 的 n=1–4 通式游离酸分子式、来源 CID 与 `n=1–24` 范围及拒绝路径逐条断言；17 种保护形式（4 基础 + 13 `variant_of` 展开）共 1020 个保护单元（17 × 60）逐条校验「保护单元 = 游离单元 + 保护基净增量」并核对 L/D 手性，`variant_of` 变体只替换对应侧链保护基、其余单元与基团映射与基础形式一致；26 个保护基的净增量分子式与保护单元差式逐条核对（含硝基胍 `H-1NO2`）；13 个螯合金属价态、12 个盐的 SMILES 分子式与声明分子式一致；方向3 新增模板同样逐条锁定：AMCA/Mca/Abz/5-TAMRA/6-TAMRA/EDTA/NTA/TETA 的规范 SMILES 分子式、单同位素质量、PubChem CID 说明与单羧基/对称等价羧基断言，5 个螯合剂给体表（N/O 给体数与去质子化数），StBu/Mmt 保护基净增量与 `fmoc-tbu-stbu`/`fmoc-tbu-mmt` 变体（含 D-Cys）闭环校验，8 个新盐的中性加合物式/质量，以及三唑/硫醚环化正例（含双三唑、N 端马来酰亚胺、位点/标记顺序无关、D-Cys）与 20 余条拒绝路径、缓存隔离、analyze 报告与 CLI 输出；若干已知保护氨基酸分子式（与 PubChem 参考条目核对：Fmoc-Gly-OH C17H15NO4、Fmoc-Lys(Boc)-OH C26H32N2O6、Fmoc-Arg(Pbf)-OH C34H40N4O7S、Fmoc-His(Trt)-OH C40H33N3O4、Fmoc-Arg(Pmc)-OH C35H42N4O7S、Fmoc-Cys(Acm)-OH C21H22N2O5S、Boc-Gly-OH C7H13NO4、Boc-Lys(2-ClZ)-OH C19H27ClN2O6、Boc-Arg(Tos)-OH C18H28N4O6S、Boc-His(DNP)-OH C17H19N5O8、Boc-Cys(Acm)-OH C11H20N2O5S、Boc-Tyr(2-BrZ)-OH C22H24BrNO7、Boc-Asp(OBzl)-OH C16H21NO6、Boc-Ser(Bzl)-OH C15H21NO5、Boc-Trp(For)-OH C17H20N2O5）与链级分子式/质量断言。
 - 画布尺寸默认按二维坐标自动（每 Å 32 px、四周留白 48 px，下限 560×280，上限 8000×8000）；只给 `--width` 或 `--height` 时按坐标长宽比推算另一边；非正数或超限报「像素」错误。
-- 渲染结果缓存（按序列 + 结构选项 + 画布尺寸 + 是否三维 + 构象系综数量，最多 32 条），调用方拿到的是副本，改返回值不会污染缓存。
+- 渲染结果缓存（按序列 + 结构选项 + 画布尺寸 + 是否三维 + 构象系综数量 + overlay 路径与文件内容 SHA-256 指纹，最多 32 条），调用方拿到的是副本，改返回值不会污染缓存；overlay 文件内容变更或换用不同 overlay 时不会复用旧结果。
+
+### 用户自定义模板 overlay（`--overlay FILE`，只增不改）
+
+内置模板未收录的染料/盐/保护基/保护形式/螯合剂/金属，可用一份本地 YAML 追加（`depict` 与 `analyze` 均支持 `--overlay FILE`，`--protect-list` 同样适用），无需改代码。overlay **只增不改**：与任一内置模板同名即报错拒绝，不会覆盖内置条目；所有自定义模板一律标注「用户自定义模板，未经内置核验」，SMILES / 名称 / 来源由用户提供并自行承担核实责任。
+
+```yaml
+version: "0.1"             # 可省（缺省报告显示「未注明」）
+name: 内部染料与保护基       # 可省（缺省取文件名）
+description: 可选说明
+labels:                    # 标记/偶联物：NAME -> {smiles, reactive?, name?, note?, source}
+  MyDye:
+    smiles: CC(=O)O
+    reactive: carboxyl     # carboxyl（默认：单一或对称等价游离羧基）或 isothiocyanate（单一 R-N=C=S）
+    source: 内部记录 T-1    # 必填：PubChem CID / DOI / PMID / CSD / 厂商目录 / 内部记录等
+salts:                     # 盐形式：键名小写字母开头；{smiles, formula, name, source, note?}
+  lactate:
+    smiles: CC(O)C(=O)O
+    formula: C3H6O3
+    name: 乳酸（LacOH）
+    source: 内部记录 S-1
+protecting_groups:         # 保护基（净增量）：{name, formula, units, source, note?, removal_conditions?, orthogonality?}
+  BocX:
+    name: BocX（测试）
+    formula: C5H8O2
+    units: {K: "CC(C)(C)OC(=O)", D-K: "CC(C)(C)OC(=O)"}   # 选择器 → 中性保护单元 SMILES；天然氨基酸须 L/D 成对
+    source: 内部记录 G-1
+protected_forms:           # 保护形式：仅 variant_of + overrides（在已有基础形式上替换侧链保护基）
+  fmoc-tbu-bocx:
+    variant_of: fmoc-tbu
+    overrides: {K: BocX}
+    source: 内部记录 F-1
+chelators:                 # 螯合剂给体表（须有同名 labels 标记）：{n_donors, o_donors, donors_text?, source, note?}
+  MyDOTA: {n_donors: 4, o_donors: 3, source: 内部记录 C-1}
+chelation_metals:          # 金属价态：元素符号 -> {charge, source, note?, removal_conditions?, orthogonality?}
+  Zr: {charge: 4, source: 内部记录 M-1}
+```
+
+- 加载即预校验（不通过报 `DepictionError`，CLI 退出码 2，不写文件）：顶层/条目未知字段、YAML 解析失败或重复键、缺 `source` 或来源为空、`verified`/`verified_by`/`verified_on`/`sources` 字段（overlay 一律未核实，不允许自行声明已核实）、SMILES 无法解析或形式电荷非零、羧基型标记无游离羧基或含多个非等价羧基、异硫氰酸酯型标记不是单一 R-N=C=S、盐 `formula` 与 SMILES 分子式不一致、保护基选择器非法或天然氨基酸 L/D 不成对、`protected_forms.variant_of` 缺失/指向自身/循环/基础形式不存在、`overrides` 引用的保护基未定义或不适用于该残基、螯合剂无同名 `labels`、元素符号非法或属非金属元素（H、He、B、C、N、O、F、Ne、Si、P、S、Cl、Ar、As、Se、Br、Kr、Te、I、Xe、At、Rn 一律拒绝）、金属电荷不在 1–8，以及与任一内置模板同名（「overlay 不得覆盖内置模板（只增不改，请换用新名称）」）。`source` 以 `doi:`/`pmid:`/`csd:` 开头时记为对应类型，否则记为 `other`。
+- 支持范围：`labels` 仅羧基型/异硫氰酸酯型；`protecting_groups` 的 `units` 选择器只接受天然氨基酸单字母（须 L/D 成对）、`D-X` 或 `Orn`/`Dab`/`Dap`；`protected_forms` 只支持「基础形式 + 侧链保护基覆盖」，不能新建 N 端/C 端保护或改变主链；`chelators` 的 N/O 给体数与去质子化羧基数、`chelation_metals` 的形式电荷均为使用者自述，仅做结构与算术校验。
+- 仍走闭环校验：自定义模板的拼接结果必须与「线性前体档案 + 结构变化 / 保护基净增量」的期望分子式、单同位素质量（容差 0.005 Da）与形式电荷一致，不一致即拒绝并列出本次使用的自定义模板（如保护基公式填错时拒绝渲染，提示「本次使用用户自定义模板（未经内置核验）：…」）；自定义螯合剂按声明的 N/O 给体数校验标记 SMILES 中的实际叔胺 N 与游离羧基 O，数量不符即拒绝（提示核对 `overlay chelators.<名>` 的 `n_donors`/`o_donors`）。
+- 证据口径：自定义保护基/保护形式/金属的 `verified` 恒为 false、`unverified_reason` 为「用户自定义模板，未经内置核验」，保护形式说明自动追加「覆盖组合的正交性与脱除条件为使用者自述，需按文献/实验另行验证」；「待验证」行标注「用户自述描述不作为结论」，不进入「已核实元数据（作为结论）」；内置模板的候选描述仍标「内置候选描述不作为结论」。
+- 报告与输出标注：`depict --json` 与报告 JSON 的 `structure` 块新增 `overlay`（`{file, name, version}`；未传 `--overlay` 时为 null）与 `custom_templates`（实际用到的 `[{kind, key, source}]`）；Markdown 1.1 节「渲染方式」追加「含 overlay 自定义模板（未经内置核验）」，并列出「模板 overlay：`file`（名称 name，版本 version）」与「用户自定义模板（未经内置核验）」逐条来源（标记/偶联物、盐形式、保护基、保护形式、螯合剂、金属）；仅加载未使用时写明「本次未使用 overlay 中的自定义模板；结构式仅由内置模板绘制」。`depict` 文本摘要显示模板 overlay 与自定义模板清单；`--protect-list` 接受 `--overlay`，并在 JSON 中增加 `overlay / custom_groups / custom_protected_forms`、文本列出自定义保护基与保护形式。
+- 缓存隔离：渲染缓存键含 overlay 路径与文件内容 SHA-256 指纹；同一路径文件内容修改、或不同 overlay 定义同名模板时不会复用旧结果；带 overlay 的结果不会命中不带 overlay 的缓存，反之亦然。
+- 边界：overlay 模板由用户提供 SMILES/名称/来源，未按内置模板标准逐条核对文献（结构正确性、来源真实性、脱除条件/正交性、金属配位化学均由使用者负责）；overlay 只能追加上述 6 类模板，不能新增残基/别名/侧链修饰/端基修饰/环化反应模板，也不能改写内置模板或 `depiction.yaml`；overlay 文件本身不复制进报告快照（报告与 JSON 只记录文件路径、名称、版本与实际用到的自定义模板及来源）；用无效 overlay 运行 `analyze` 时报告仍生成，但 1.1 节记为「二维结构式：未渲染」并写明 overlay 错误。
 
 ### 结构变化与选项（显式给出才绘制，不猜测）
 
@@ -355,12 +403,13 @@ python -m pepsynth analyze "KECC" --lactam 1-2 --disulfide 3-4 --label Biotin@N 
 | `--diaryl-ether i-j` | 1-based 位置对，可重复，可写任意顺序 | 一侧未修饰 `3-I-Tyr`（序列写作 `X[3-I-Tyr]`，邻碘酚）、另一侧未修饰 `Tyr`（`Y`，含 D-Y），脱去 HI 形成 C–O 键（Ullmann 型偶联）；其他残基/修饰残基/重复参与/保护形式均拒绝；不推断区域异构、副反应或反应条件 |
 | `--triazole SITE1-SITE2` | 可重复；`SITE` 为 `N` 或残基位置，可写任意顺序（如 `N-2`、`3-5`、`5-N`） | 叠氮-炔烃点击环加成（`reactions.triazole`）：一侧须 `--label Azide@SITE`、另一侧须 `--label Alkyne@SITE`，Azide 末端 N–Alkyne 端基 C、Azide 根部 N–Alkyne 内侧 C 各成单键，炔烃三键→双键（原子守恒 ±0，不脱去小分子）；两位点相同、越界、位点无标记、标记非 Azide/Alkyne、同类标记、每个 Azide/Alkyne 标记只反应一次、保护形式冲突均拒绝；不表示 1,5-异构体、催化条件或立体化学；不带 `--cyclization triazole` 也可由本选项直接成环 |
 | `--thioether SITE1-SITE2` | 可重复；`SITE` 为 `N` 或残基位置，可写任意顺序（如 `2-5`、`N-6`、`6-N`） | Cys 巯基-马来酰亚胺 Michael 加成（`reactions.thioether`）：一侧须 `--label Maleimide@SITE`，另一侧须未修饰 Cys（含 D-Cys），Cys 侧链 S 与马来酰亚胺一个烯碳成 C–S 单键、C=C→C–C、H 转移至另一烯碳（原子守恒 ±0，不脱去小分子）；两位点相同、越界、N 端无 Maleimide、位点非 Cys 且无 Maleimide、标记非 Maleimide、两位点均为 Cys 或均为 Maleimide、Cys 已用于二硫键、每个 Cys 残基或 Maleimide 标记只成键一次、保护形式冲突均拒绝；不表示水解/开环、手性碳构型或反应条件；不带 `--cyclization thioether` 也可由本选项直接成环 |
-| `--label NAME@SITE` | 可重复；`SITE` 为 `N` 或残基位置（可带前缀，如 `K5` / `5` / `D-K1`） | 内置 21 个静态标记：羧基型（`Biotin`、`5-FAM`、`6-FAM`、`Cy5`、`Cy3`、`Cy7`、`DOTA`、`NOTA`、`EDTA`、`NTA`、`TETA`、`AMCA`、`Mca`、`Abz`、`5-TAMRA`、`6-TAMRA`）游离酸模板经羧基与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺缩合成酰胺（+（游离酸 − H2O））；DOTA/NOTA/EDTA/NTA/TETA 的多个羧基须对称等价（酰基片段规范 SMILES 一致）才允许任选其一连接，非等价多羧基模板拒绝；异硫氰酸酯型（`FITC`）经 R-N=C=S 与伯胺加成成硫脲（+ 模板分子式，不脱去小分子）；点击化学/偶联型（`Azide`、`Alkyne`、`Maleimide`、`DBCO`）经羧基缩合成酰胺（同羧基型）；离散 PEG 家族 `PEGn` / `mPEGn`（n=1–24）按 `label_families` 通式展开为离散结构（`PEG`/`mPEG` 未写聚合度、n 超范围或未知标记一律拒绝，不猜测聚合度/连接臂）。N 端/侧链位点冲突、前缀不符、修饰残基均拒绝；已用于内酰胺或保护形式占据的位点不能标记；`--label NAME`（未写 `@SITE`）只记「未指定连接位点，未体现」 |
-| `--protected KEY` | `none`（默认）；17 种形式：`fmoc-tbu`、`fmoc-tbu-pmc`、`fmoc-tbu-acm`、`fmoc-tbu-mtt`、`fmoc-tbu-alloc`、`fmoc-tbu-ivdde`、`fmoc-tbu-dde`、`fmoc-tbu-mob`、`fmoc-tbu-stbu`、`fmoc-tbu-mmt`、`fmoc-tbu-bom`、`fmoc-tbu-mts`、`fmoc-tbu-mtr`、`boc-bzl`、`boc-bzl-nitro`、`boc-bzl-z`、`boc-bzl-mob` | 绘制 SPPS 保护前体（N 端保护 + 侧链保护）；N 端修饰、头尾成环、二硫键、订书肽、二芳基醚、侧链内酰胺、位点标记、金属螯合、盐形式、侧链修饰残基、三唑环化、硫醚环化均与保护形式冲突并拒绝；允许 C 端修饰；未知保护形式拒绝 |
-| `--protect TARGET=GROUP` | 可重复；`TARGET` 为残基类型（`K`/`C`/`H`/`R`/`Orn`/`D-K`/`D-Lys` 等）或位点（`K3`/`3`），`GROUP` 为已内置 26 个保护基之一 | 在 `--protected` 基础形式上逐位点覆盖保护基（如 `--protect K=Mtt`、`--protect K3=Alloc`）；无 `--protected` 基础形式、保护形式未内置、格式/目标/组未知、位点越界、前缀不符、残基带额外修饰、保护基不适用于该位点/残基类型、位点重复均拒绝；未指定的残基维持基础形式；正交性与脱除条件未验证（报告注明） |
-| `--protect-list` | 只读开关（可配 `--protected`；`depict --protect-list --json` 输出 JSON；`analyze` 侧无 `--json`，只打印文本） | 只列出序列各位点的基础保护基与可用 `--protect` 保护基及写法示例（按残基类型 / 按位点），不渲染、不落盘、不应用任何覆盖；`--protected` 未内置时同样拒绝（退出码 2）；`analyze --protect-list` 不创建输出目录 |
-| `--metal ELEMENT[@TARGET]` | 可重复；`ELEMENT` 为内置 13 种金属之一（Ga、In、Lu、Y、Gd、Sm、Eu、Tb、Ho、Yb、Ac、Sc、Cu），`TARGET` 可为 `DOTA@K1` / `EDTA@K1` / `K1` / `1` / `DOTA` / `NOTA@N` 等 | 仅绑定到已通过 `--label DOTA/NOTA/TETA/EDTA/NTA` 连接的标记；按 3 价（Cu 为 2 价）金属与配体给体形成配位键（叔胺 `N→M` 与去质子化羧基 `O→M`），并脱去 `chelators` 表规定的游离羧基质子（DOTA 4N+3O、NOTA 3N+2O、TETA 4N+3O、EDTA 2N+3O、NTA 1N+2O），形式电荷 = 金属价态 − 去质子化羧基数（如 Ga-DOTA 为 0、Cu-DOTA 为 −1、Ga-NOTA 为 +1、Ga-EDTA 为 0、Ga-NTA 为 +1、Cu-EDTA 为 −1）；无螯合剂标记、未知金属、无匹配标记、多候选未指定目标、标记已结合其他金属、与 `--salt` 组合、保护形式均拒绝；不指定配位几何、轴向水、第二配位层、抗衡离子或同位素；金属脱除条件/正交性元数据默认未核实（列入「待验证」）；**金属螯合物不生成三维构象**（`--conformer-3d`/`--sdf` 返回未生成并说明原因） |
-| `--salt NAME:COUNT` | 可重复；`NAME` 为 `tfa`、`acetate`、`formate`、`hcl`、`mesylate`、`tosylate`、`phosphate`、`sulfate`、`citrate`、`succinate`、`maleate`、`oxalate`，`COUNT` 为 1–20 的整数 | 按中性化学计量加合物（肽·COUNT 酸）绘制，SMILES 多组分并列；未写计量、计量超范围/非正整数、未内置盐/反离子（含碱金属/碱土金属盐 Na/K/Ca/Mg）、保护形式、与 `--metal` 组合均拒绝；不指定质子转移/质子化位点或离子对（多元酸质子化程度未指定），实际盐组成依赖 pH、纯化与冻干条件 |
+| `--label NAME@SITE` | 可重复；`SITE` 为 `N` 或残基位置（可带前缀，如 `K5` / `5` / `D-K1`） | 内置 21 个静态标记：羧基型（`Biotin`、`5-FAM`、`6-FAM`、`Cy5`、`Cy3`、`Cy7`、`DOTA`、`NOTA`、`EDTA`、`NTA`、`TETA`、`AMCA`、`Mca`、`Abz`、`5-TAMRA`、`6-TAMRA`）游离酸模板经羧基与 N 端 α-氨基或 Lys/Orn/Dab/Dap 侧链伯胺缩合成酰胺（+（游离酸 − H2O））；DOTA/NOTA/EDTA/NTA/TETA 的多个羧基须对称等价（酰基片段规范 SMILES 一致）才允许任选其一连接，非等价多羧基模板拒绝；异硫氰酸酯型（`FITC`）经 R-N=C=S 与伯胺加成成硫脲（+ 模板分子式，不脱去小分子）；点击化学/偶联型（`Azide`、`Alkyne`、`Maleimide`、`DBCO`）经羧基缩合成酰胺（同羧基型）；离散 PEG 家族 `PEGn` / `mPEGn`（n=1–24）按 `label_families` 通式展开为离散结构（`PEG`/`mPEG` 未写聚合度、n 超范围或未知标记一律拒绝，不猜测聚合度/连接臂）。N 端/侧链位点冲突、前缀不符、修饰残基均拒绝；已用于内酰胺或保护形式占据的位点不能标记；`--label NAME`（未写 `@SITE`）只记「未指定连接位点，未体现」；可用 `--overlay` 追加未内置标记（只增不改、标注未经内置核验，见「用户自定义模板 overlay」） |
+| `--protected KEY` | `none`（默认）；17 种形式：`fmoc-tbu`、`fmoc-tbu-pmc`、`fmoc-tbu-acm`、`fmoc-tbu-mtt`、`fmoc-tbu-alloc`、`fmoc-tbu-ivdde`、`fmoc-tbu-dde`、`fmoc-tbu-mob`、`fmoc-tbu-stbu`、`fmoc-tbu-mmt`、`fmoc-tbu-bom`、`fmoc-tbu-mts`、`fmoc-tbu-mtr`、`boc-bzl`、`boc-bzl-nitro`、`boc-bzl-z`、`boc-bzl-mob` | 绘制 SPPS 保护前体（N 端保护 + 侧链保护）；N 端修饰、头尾成环、二硫键、订书肽、二芳基醚、侧链内酰胺、位点标记、金属螯合、盐形式、侧链修饰残基、三唑环化、硫醚环化均与保护形式冲突并拒绝；允许 C 端修饰；未知保护形式拒绝；可用 `--overlay` 追加自定义保护形式（`variant_of` + `overrides`，见「用户自定义模板 overlay」） |
+| `--protect TARGET=GROUP` | 可重复；`TARGET` 为残基类型（`K`/`C`/`H`/`R`/`Orn`/`D-K`/`D-Lys` 等）或位点（`K3`/`3`），`GROUP` 为已内置 26 个保护基之一（或 `--overlay` 定义的 `protecting_groups` 自定义保护基） | 在 `--protected` 基础形式上逐位点覆盖保护基（如 `--protect K=Mtt`、`--protect K3=Alloc`）；无 `--protected` 基础形式、保护形式未内置、格式/目标/组未知、位点越界、前缀不符、残基带额外修饰、保护基不适用于该位点/残基类型、位点重复均拒绝；未指定的残基维持基础形式；正交性与脱除条件未验证（报告注明） |
+| `--protect-list` | 只读开关（可配 `--protected`；`depict --protect-list --json` 输出 JSON；`analyze` 侧无 `--json`，只打印文本） | 只列出序列各位点的基础保护基与可用 `--protect` 保护基及写法示例（按残基类型 / 按位点），不渲染、不落盘、不应用任何覆盖；`--protected` 未内置时同样拒绝（退出码 2）；`analyze --protect-list` 不创建输出目录；可配 `--overlay` 一并列出 overlay 定义的自定义保护基/保护形式 |
+| `--metal ELEMENT[@TARGET]` | 可重复；`ELEMENT` 为内置 13 种金属之一（Ga、In、Lu、Y、Gd、Sm、Eu、Tb、Ho、Yb、Ac、Sc、Cu），或 `--overlay` 定义的 `chelation_metals` 自定义金属（`charge` 为自述） |，`TARGET` 可为 `DOTA@K1` / `EDTA@K1` / `K1` / `1` / `DOTA` / `NOTA@N` 等 | 仅绑定到已通过 `--label DOTA/NOTA/TETA/EDTA/NTA` 连接的标记；按 3 价（Cu 为 2 价）金属与配体给体形成配位键（叔胺 `N→M` 与去质子化羧基 `O→M`），并脱去 `chelators` 表规定的游离羧基质子（DOTA 4N+3O、NOTA 3N+2O、TETA 4N+3O、EDTA 2N+3O、NTA 1N+2O），形式电荷 = 金属价态 − 去质子化羧基数（如 Ga-DOTA 为 0、Cu-DOTA 为 −1、Ga-NOTA 为 +1、Ga-EDTA 为 0、Ga-NTA 为 +1、Cu-EDTA 为 −1）；无螯合剂标记、未知金属、无匹配标记、多候选未指定目标、标记已结合其他金属、与 `--salt` 组合、保护形式均拒绝；不指定配位几何、轴向水、第二配位层、抗衡离子或同位素；金属脱除条件/正交性元数据默认未核实（列入「待验证」）；**金属螯合物不生成三维构象**（`--conformer-3d`/`--sdf` 返回未生成并说明原因） |
+| `--salt NAME:COUNT` | 可重复；`NAME` 为 `tfa`、`acetate`、`formate`、`hcl`、`mesylate`、`tosylate`、`phosphate`、`sulfate`、`citrate`、`succinate`、`maleate`、`oxalate`，`COUNT` 为 1–20 的整数（`NAME` 亦可为 `--overlay` 定义的 `salts`） | 按中性化学计量加合物（肽·COUNT 酸）绘制，SMILES 多组分并列；未写计量、计量超范围/非正整数、未内置盐/反离子（含碱金属/碱土金属盐 Na/K/Ca/Mg）、保护形式、与 `--metal` 组合均拒绝；不指定质子转移/质子化位点或离子对（多元酸质子化程度未指定），实际盐组成依赖 pH、纯化与冻干条件 |
+| `--overlay FILE` | 本地 YAML 路径（`depict` / `analyze` / `--protect-list`） | 只增不改地追加 `labels` / `salts` / `protecting_groups` / `protected_forms` / `chelators` / `chelation_metals` 自定义模板；每条必填 `source`，一律标注「用户自定义模板，未经内置核验」并仍走分子式/质量/形式电荷闭环校验；与内置同名、缺来源、非法 SMILES/电荷/字段、坏引用/循环、无同名标记的 chelator、非金属等一律拒绝（退出码 2）；详见「用户自定义模板 overlay」 |
 | `--conformer-3d` / `depict --sdf FILE` | — | 生成单一三维构象（SDF）；`analyze --conformer-3d` 把元数据写进 JSON/Markdown 并落盘 SDF；见下「三维构象」 |
 | `--conformer-ensemble N` | 1–20 整数（默认 1） | 三维构象系综：N>1 时自动隐含 `--conformer-3d`；ETKDGv3 嵌入 N 个构象 → MMFF94（回退 UFF）逐个优化 → 按重原子对齐 RMSD（不含对称等价原子重排）≥ 0.5 Å 贪心去重；SDF 每条保留构象一条记录（标题含序号与能量）。超范围拒绝（退出码 2）；属有限采样，见下「三维构象」 |
 
@@ -417,9 +466,9 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
 
 ### 报告与落盘
 
-- `analyze` 自动生成二维结构式：Markdown 第 1 节末尾为 `### 1.1 二维结构式（<结构形式>）`（线性前体 / 头尾成环 / 线性前体 + 二硫键 + 侧链内酰胺 + 侧链-主链内酰胺 + 订书肽 + 二芳基醚 + 三唑环化 + 硫醚环化 + 标记/偶联物 + 金属螯合 / Fmoc/tBu、Fmoc/tBu-Pmc、Fmoc/tBu-Cys(Acm)、Boc/Bzl 等 17 种保护形式（变体与 `--protect` 覆盖写入形式名）/ 盐形式 等；图、渲染方式、一致性校验、规范 SMILES、非零时增加 `- 形式电荷：{+d/-d}`、说明、警告、已核实元数据（人工文献核实并签署，作为结论）/ 待验证（保护基/金属元数据的脱除条件与正交性未经人工核实，附核实签署方式提示）；有结构变化时一致性校验注明「第 1 节线性前体档案 + 结构变化（…）」，并声明第 1 节序列档案为输入线性序列的组成）；无法渲染时写「二维结构式：未渲染」+ 位置/原因清单，不生成图。`--conformer-3d` 时追加「三维构象：已生成（方法、原子数、能量、种子）」、SDF 链接与「单一低能构象」注；`--conformer-ensemble N`（N>1）时方法注明「构象系综」、能量记为「最低能量」，并在注中写明请求/嵌入/保留数、能量区间与「有限采样，未做穷举搜索或 Boltzmann 加权」。
-- 落盘时写 `reports/<slug>/assets/structure.svg`（及可选 `assets/structure_3d.sdf`），Markdown 用相对路径引用；JSON 顶层 `structure` 块字段：`status / proforma / length / hill_formula / mono_mass / avg_mass / smiles / formal_charge / template_version / source / reason / unresolved / warnings / notes / form / formula_delta / conformer / file / sdf_file / metadata / to_verify`，不含 SVG 与 SDF 正文。`--stdout` 模式不写文件，Markdown 注明「已生成但未落盘」。
-- `depict --json` 输出同样的元数据（`form / formula_delta / formal_charge / conformer / metadata / to_verify / width / height / svg_file / png_file / sdf_file`，不含 SVG/SDF 正文）；`depict --sdf` 未同时给 `--svg/--png/--json` 时打印文本摘要（含 SDF 路径与三维构象状态）；文本摘要同样输出「已核实元数据（作为结论）」与「待验证」两段。
+- `analyze` 自动生成二维结构式：Markdown 第 1 节末尾为 `### 1.1 二维结构式（<结构形式>）`（线性前体 / 头尾成环 / 线性前体 + 二硫键 + 侧链内酰胺 + 侧链-主链内酰胺 + 订书肽 + 二芳基醚 + 三唑环化 + 硫醚环化 + 标记/偶联物 + 金属螯合 / Fmoc/tBu、Fmoc/tBu-Pmc、Fmoc/tBu-Cys(Acm)、Boc/Bzl 等 17 种保护形式（变体与 `--protect` 覆盖写入形式名）/ 盐形式 等；图、渲染方式、一致性校验、规范 SMILES、非零时增加 `- 形式电荷：{+d/-d}`、说明、警告、已核实元数据（人工文献核实并签署，作为结论）/ 待验证（保护基/金属元数据的脱除条件与正交性未经人工核实，附核实签署方式提示）；有结构变化时一致性校验注明「第 1 节线性前体档案 + 结构变化（…）」，并声明第 1 节序列档案为输入线性序列的组成）；使用 `--overlay` 时「渲染方式」追加「含 overlay 自定义模板（未经内置核验）」，并单列「模板 overlay：`file`（名称 name，版本 version）」与「用户自定义模板（未经内置核验）」及来源（未用到其中模板时写明「本次未使用 overlay 中的自定义模板；结构式仅由内置模板绘制」）；无法渲染时写「二维结构式：未渲染」+ 位置/原因清单，不生成图。`--conformer-3d` 时追加「三维构象：已生成（方法、原子数、能量、种子）」、SDF 链接与「单一低能构象」注；`--conformer-ensemble N`（N>1）时方法注明「构象系综」、能量记为「最低能量」，并在注中写明请求/嵌入/保留数、能量区间与「有限采样，未做穷举搜索或 Boltzmann 加权」。
+- 落盘时写 `reports/<slug>/assets/structure.svg`（及可选 `assets/structure_3d.sdf`），Markdown 用相对路径引用；JSON 顶层 `structure` 块字段：`status / proforma / length / hill_formula / mono_mass / avg_mass / smiles / formal_charge / template_version / source / reason / unresolved / warnings / notes / form / formula_delta / conformer / file / sdf_file / metadata / to_verify / overlay / custom_templates`，其中 `overlay` 为 `{file, name, version}` 或 null、`custom_templates` 为实际用到的 `[{kind, key, source}]`，不含 SVG 与 SDF 正文。`--stdout` 模式不写文件，Markdown 注明「已生成但未落盘」。
+- `depict --json` 输出同样的元数据（`form / formula_delta / formal_charge / conformer / metadata / to_verify / overlay / custom_templates / width / height / svg_file / png_file / sdf_file`，不含 SVG/SDF 正文）；`depict --sdf` 未同时给 `--svg/--png/--json` 时打印文本摘要（含 SDF 路径与三维构象状态）；文本摘要同样输出「已核实元数据（作为结论）」与「待验证」两段，并在使用 overlay 时显示「模板overlay：…」与「自定义模板（未经内置核验）：…」；`--protect-list --json` 增加 `overlay / custom_groups / custom_protected_forms`，文本列出 overlay 及自定义保护基/保护形式。
 - 模板核对顺带修复了 `rules/blocks.yaml` 中 Cha 的 SMILES（原写法实为环己基甘氨酸，比 Cha 少一个 CH₂，与残基表 C9H15NO 不符），blocks 规则版本升至 `2026-12-15.1`，并新增回归测试锁定别名游离酸质量与残基表一致。
 
 ### 边界
@@ -430,9 +479,10 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
   - 保护形式：17 种（4 种基础策略 + 13 种变体：`fmoc-tbu-mtt/alloc/ivdde/dde/mob/stbu/mmt/bom/mts/mtr`、`boc-bzl-nitro/z/mob`），26 个保护基单元；支持 `--protect TARGET=GROUP` 在基础形式上按残基类型/位点覆盖（未指定基础形式、保护基不适用或未内置、位点越界等拒绝）。
   - 金属与盐：`--metal` 仅绑定已连接的 DOTA/NOTA/TETA/EDTA/NTA 标记（13 种内置金属，Ga/In/Lu/Y/Gd/Sm/Eu/Tb/Ho/Yb/Ac/Sc 为 3 价、Cu 为 2 价），按 `chelators` 表的给体数（DOTA 4N+3O、NOTA 3N+2O、TETA 4N+3O、EDTA 2N+3O、NTA 1N+2O）脱去游离羧基质子形成配位键并给出形式电荷（脱除条件/正交性/来源未核实，仅列「待验证」；不生成三维构象）；`--salt` 支持 12 种酸加成盐（`tfa`、`acetate`、`formate`、`hcl`、`mesylate`、`tosylate`、`phosphate`、`sulfate`、`citrate`、`succinate`、`maleate`、`oxalate`）且必须显式化学计量 1–20，按中性计量加合物与肽并列绘制。
   - 仍**不绘制/不猜测**：`depiction.yaml` 未收录的修饰、染料、螯合剂（如 DTPA、DFO 等未收录）、保护基或偶联物；支化/多臂/其他连接臂或端基/未写聚合度的 PEG；未收录或同一肽中混合的保护策略、未指定目标/位点的保护基；其它环化方式（如光点击 1,5-三唑、Staudinger 结扎、Diels-Alder/反电子需求环加成、其他烯烃成环、其他侧链-主链内酰胺组合以外的成环）；金属螯合物不指定配位几何、轴向水、第二配位层、抗衡离子或同位素（且不与盐组合）；盐形式不指定质子转移/质子化位点、离子对或实际组成（碱金属/碱土金属盐未内置）；树脂结合态。这些情况一律拒绝或只记说明，不猜测结构。
+- 自定义模板 overlay（`--overlay FILE`）：只增不改地追加 `labels` / `salts` / `protecting_groups` / `protected_forms` / `chelators` / `chelation_metals` 六类模板，每条必填 `source`，一律标注「用户自定义模板，未经内置核验」且 `verified` 恒为 false，不进入「已核实元数据」；仍执行与内置模板相同的分子式/单同位素质量/形式电荷闭环校验（不一致即拒绝并列出所用自定义模板）。overlay 不支持新增残基/别名/侧链修饰/端基修饰/环化反应模板，不支持新建基础保护形式，不能覆盖内置模板或写入 `depiction.yaml`；自定义模板的 SMILES/名称/来源真实性、保护基脱除条件与正交性、金属配位化学均由使用者负责；自定义螯合剂的 N/O 给体数与金属电荷为自述值，仅做结构与算术校验。
 - 三维构象仅作展示：默认单一 ETKDGv3 + MMFF94/UFF 低能构象；`--conformer-ensemble N` 为有限采样的多构象并按重原子对齐 RMSD（0.5 Å，不含对称等价原子重排）去重，未做穷举搜索、构象聚类、Boltzmann 加权或自由能计算，不代表真实溶液构象分布；保护形式的三维构象同样按规则生成但力场参数不保证对非标准保护基最优（能量字段仅记录所选力场计算值）；**金属螯合物不生成三维构象**（RDKit dative 键嵌入不代表真实配位几何，需三维结构请参考实验晶体结构或专门计算）。
 - 保护基/金属的脱除条件与正交性属证据元数据：内置模板默认全部未核实，报告只把 `verified: true` 且签署人/日期/来源齐全的条目写成结论，其余列「待验证」；本工具不代为核实，也不把「内置候选描述」当结论；人工需完成一轮文献核实后通过 `annotate --target protecting_group|chelation_metal --field verified ...` 签署（或修订 `depiction.yaml` 并填写 sources/verified_by/verified_on）。
-- `[Formula:...]` 序列仍不能整肽绘制（元素组成不足以还原结构）；`depiction.yaml` 未收录的修饰一律拒绝而非近似绘制。结构与新选项不参与分子量/电荷等第 1–4 节计算。
+- `[Formula:...]` 序列仍不能整肽绘制（元素组成不足以还原结构）；`depiction.yaml` 未收录的修饰（含 overlay 也不支持的残基/侧链修饰/端基修饰/环化反应）一律拒绝而非近似绘制。结构与新选项不参与分子量/电荷等第 1–4 节计算。
 - 布局为 RDKit CoordGen 自动结果，长肽（45 残基级）与多环结构可读但不会自动折成蛇形/多行排布，也未提供手工调整。
 
 ## 性质预测接入（P1）
@@ -531,9 +581,9 @@ python -m pytest -q
 - 机理库只覆盖 7 类。电子流示意图为**静态预置 SVG**（见上文第 5 项）：绘制依据是 pathway 文本与所列文献，运行时不生成箭头、不提供箭头编辑器；未复核图报告显示「草稿—待人工复核」，复核后在 `mechanisms.yaml` 翻转标记并记录复核人与日期（当前 7 张已于 2026-12-13 复核；改图须重置标记重新复核。逐张复核项、文献核对表与签署表见 `pepsynth/rules/diagrams/review_checklist.md`）；未配置示意图的机理显示「未提供—待人工提供」。这是对需求中「电子流箭头 + 文本解释 + 来源文献」与「不得自动生成看似合理的箭头」两处冲突要求的折中执行。文献已逐条核对 DOI，但标注「PMID 未核实」的条目其 PubMed 记录未确认。
 - 砌块规划的保护基映射与评分为启发式；逆合成路线需外部 AiZynthFinder 环境（Python <3.13 + Zenodo 权重），未接入时显式标注；商业可及性始终留给人工。
 - 交互结构绘图（Ketcher）只会输出元素组成级 `[Formula:...]`：不保留立体化学与同分异构体信息（有歧义时只警告、列候选），不接受净电荷非零/多组分/同位素/自由基/通配原子结构；`[+质量]` 写法不受 ProForma 解析器支持。绘图前端产物约 30 MB 随仓库分发，页面交互的视觉细节未经截图复核。
-- 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 21 别名（含 `S5`、`R8`、`3-I-Tyr`）/ 11 侧链修饰 / 9 N 端 / 3 C 端 / 21 标记 Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、DOTA、NOTA、Azide、Alkyne、Maleimide、DBCO、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、EDTA、NTA、TETA + 离散家族 `PEGn`/`mPEGn`（n=1–24）/ 17 保护形式（4 基础 + 13 变体，26 个保护基单元，各含 20 L / 19 D / 21 别名保护单元）/ 5 个螯合剂（DOTA、NOTA、TETA、EDTA、NTA）/ 13 种螯合金属 / 2 个环化反应模板（`triazole`、`thioether`）/ 12 种盐），未收录的修饰、标记、保护基或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链-侧链/侧链-主链内酰胺、`S5`/`R8` 订书肽、`3-I-Tyr`+`Tyr` 二芳基醚、三唑环化、硫醚环化、标记/偶联物与 PEGn/mPEGn、保护形式与 `--protect` 覆盖、金属螯合、盐形式）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化方式、未收录标记/保护基/盐、支化或多臂 PEG、树脂结合态，金属不指定配位几何/轴向水/第二配位层/抗衡离子或同位素，盐不指定质子化位点/离子对；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象，或 `--conformer-ensemble N`（≤20）的有限采样多构象按对齐 RMSD 0.5 Å 去重（仅作展示，非穷举搜索、未做 Boltzmann 加权，不代表真实溶液构象分布）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。
+- 整肽二维结构式（`depict`）依赖 `rules/depiction.yaml` 的固定模板集合（20 L / 19 D / 21 别名（含 `S5`、`R8`、`3-I-Tyr`）/ 11 侧链修饰 / 9 N 端 / 3 C 端 / 21 标记 Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、DOTA、NOTA、Azide、Alkyne、Maleimide、DBCO、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、EDTA、NTA、TETA + 离散家族 `PEGn`/`mPEGn`（n=1–24）/ 17 保护形式（4 基础 + 13 变体，26 个保护基单元，各含 20 L / 19 D / 21 别名保护单元）/ 5 个螯合剂（DOTA、NOTA、TETA、EDTA、NTA）/ 13 种螯合金属 / 2 个环化反应模板（`triazole`、`thioether`）/ 12 种盐），未收录的修饰、标记、保护基或多修饰组合直接拒绝（`[Formula:...]` 残基同样不可绘制），不做近似绘制（`--overlay FILE` 可只增不改地追加 6 类自定义模板，必填来源、一律标注「用户自定义模板，未经内置核验」、仍走闭环校验，SMILES/来源真实性由用户负责）；未指定手性中心只告警不补全。结构变化（头尾成环、二硫键、侧链-侧链/侧链-主链内酰胺、`S5`/`R8` 订书肽、`3-I-Tyr`+`Tyr` 二芳基醚、三唑环化、硫醚环化、标记/偶联物与 PEGn/mPEGn、保护形式与 `--protect` 覆盖、金属螯合、盐形式）只在显式给出且模板支持时绘制，否则只记说明；不绘制其它环化方式、未收录标记/保护基/盐、支化或多臂 PEG、树脂结合态，金属不指定配位几何/轴向水/第二配位层/抗衡离子或同位素，盐不指定质子化位点/离子对；三维构象为单一 ETKDGv3 + MMFF94/UFF 低能构象，或 `--conformer-ensemble N`（≤20）的有限采样多构象按对齐 RMSD 0.5 Å 去重（仅作展示，非穷举搜索、未做 Boltzmann 加权，不代表真实溶液构象分布）；自动布局对长肽不做蛇形换行。结构与选项不影响第 1–4 节任何计算值。
 - 性质预测中，毒性/膜通透性等模型依赖项在未接入外部模型时一律「未知—待验证」；本地启发式阈值自定，相关性未验证。DBAASP 溶血/细胞毒性记录为实验条目转录（单源、未归一化、不推算 HC50、不判定溶血高低），未命中或表缺失同样标「未知—待验证」。
 - 净电荷用标准 pKa，未计非天然残基侧链与词表外的修饰——这些都会进 `净电荷未计入项`。
-- 环化/二硫键/内酰胺（含侧链-主链）/订书肽/二芳基醚/三唑环化/硫醚环化/标记（含 PEGn/mPEGn）/保护形式与 `--protect` 覆盖/金属螯合/盐形式选项不参与任何计算（第 1 节线性前体档案、第 2–4 节仍按输入线性序列计算），只在二维结构式（及可选 SDF）中按显式选项绘制变化并做组成/质量/形式电荷闭环校验；成环或螯合后的分子量、电荷与二硫键配对一律留给人。
+- 环化/二硫键/内酰胺（含侧链-主链）/订书肽/二芳基醚/三唑环化/硫醚环化/标记（含 PEGn/mPEGn）/保护形式与 `--protect` 覆盖/金属螯合/盐形式/overlay 自定义模板选项不参与任何计算（第 1 节线性前体档案、第 2–4 节仍按输入线性序列计算），只在二维结构式（及可选 SDF）中按显式选项绘制变化并做组成/质量/形式电荷闭环校验；成环或螯合后的分子量、电荷与二硫键配对一律留给人。
 - 投料量估算只在同时提供目标产量、树脂载量、过量倍数时才计算，否则拒绝估算。
 - 难度分级的权重来自厂商公开页面，分档阈值是本工具自定的，报告中如实标注。

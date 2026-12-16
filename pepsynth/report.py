@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from .models import Level, Report, StructureDepiction
+from .overlay import custom_kind_label
 
 
 def _yaml_str(value: str) -> str:
@@ -86,11 +87,27 @@ def _structure_lines(
         how = (
             f"内置残基/修饰结构模板 `{st.source}@{st.template_version}` 拼接 + RDKit 布局绘制"
         )
+        if st.custom_templates:
+            how += "；含 overlay 自定义模板（未经内置核验）"
         if st.form and st.form != "线性前体":
             how += f"；结构形式：{form}"
         else:
             how += "；仅线性前体结构"
         out.append(f"- 渲染方式：{how}")
+        if st.overlay:
+            ov = st.overlay
+            out.append(
+                f"- 模板 overlay：`{ov.get('file', '')}`（名称 {ov.get('name', '')}，版本 {ov.get('version', '?')}）"
+            )
+        if st.custom_templates:
+            out.append("- 用户自定义模板（未经内置核验）：")
+            for item in st.custom_templates:
+                out.append(
+                    f"  - {custom_kind_label(item.get('kind', ''))} `{item.get('key', '')}`"
+                    f"（来源：{item.get('source', '')}）"
+                )
+        elif st.overlay:
+            out.append("- 本次未使用 overlay 中的自定义模板；结构式仅由内置模板绘制")
         if st.formula_delta:
             out.append(
                 f"- 一致性校验：SMILES 分子式 {st.hill_formula}、单同位素质量 {st.mono_mass:.4f} Da，"
