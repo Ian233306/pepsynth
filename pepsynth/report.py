@@ -111,6 +111,22 @@ def _structure_lines(
         if st.warnings:
             out.append("- 警告：")
             out.extend(_bullets(st.warnings, "  "))
+        verified_meta = [m for m in (st.metadata or []) if m.get("verified")]
+        if verified_meta:
+            out.append("- 已核实元数据（人工文献核实并签署，作为结论）：")
+            for m in verified_meta:
+                out.append(f"  - {m.get('conclusion', '')}")
+                for ev in m.get("evidence") or []:
+                    out.append(f"    - {ev}")
+        if st.to_verify:
+            out.append("- 待验证：")
+            out.extend(_bullets(st.to_verify, "  "))
+            out.append(
+                "  - 核实签署方式：`python -m pepsynth annotate --target protecting_group|chelation_metal "
+                "--key <保护基名或金属元素> --field verified --value <核实结论> --author <签署人> "
+                "--note <依据/来源 DOI/PMID/CSD/厂商>`，或在 `pepsynth/rules/depiction.yaml` 补齐 "
+                "sources/verified_by/verified_on；未核实内容不写成结论"
+            )
         if st.conformer:
             if st.conformer.get("status") == "已生成":
                 energy = st.conformer.get("energy_kcal_mol")

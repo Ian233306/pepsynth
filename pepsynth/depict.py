@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from .evidence import Evidence
 from .models import AnalysisContext, Residue, StructureDepiction
 from .parsing import ParsedSequence, composition_masses, parse_sequence, render_formula
 from .residues import NON_NATURAL, THREE_LETTER
@@ -504,8 +505,268 @@ def _label_sites_txt(
     return "；可用连接位点：" + "、".join(parts)
 
 
+def _metal_charge(entry: Any) -> int:
+    if isinstance(entry, dict):
+        return int(entry.get("charge", 0))
+    return int(entry)
+
+
 def _metal_lib_txt(metals_lib: dict[str, Any]) -> str:
-    return "、".join(f"{k}（{int(v):+d}）" for k, v in metals_lib.items()) or "（无）"
+    return "、".join(f"{k}（{_metal_charge(v):+d}）" for k, v in metals_lib.items()) or "（无）"
+
+
+# 金属螯合物的三维构象禁用：RDKit ETKDG/力场对 dative 键的嵌入不代表真实配位几何。
+_CONFORMER_ALLOWED_ELEMENTS = frozenset(
+    {"H", "B", "C", "N", "O", "F", "Si", "P", "S", "Cl", "Se", "Br", "I"}
+)
+
+_META_SOURCE_LABELS = {
+    "doi": "DOI",
+    "pmid": "PMID",
+    "csd": "CSD",
+    "vendor": "厂商",
+    "other": "其它",
+}
+_META_ASPECT = {"protecting_group": "脱除条件", "chelation_metal": "脱除/脱金属条件"}
+
+
+def _meta_aspect(kind: str) -> str:
+    return _META_ASPECT.get(kind, "脱除条件")
+
+
+def _normalize_sources(raw: Any) -> list[dict[str, str]]:
+    """规范化 sources：每项 {type: doi|pmid|csd|vendor|other, id, note} → 带中文标签 label；空来源跳过。"""
+    out: list[dict[str, str]] = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if isinstance(item, dict):
+            typ = str(item.get("type", "") or "").strip().lower()
+            ref = str(item.get("id", "") or item.get("ref", "") or "").strip()
+            note = str(item.get("note", "") or "").strip()
+        else:
+            typ, ref, note = "other", str(item or "").strip(), ""
+        if not ref:
+            continue
+        if typ not in _META_SOURCE_LABELS:
+            typ = "other"
+        out.append({"type": typ, "label": _META_SOURCE_LABELS[typ], "id": ref, "note": note})
+    return out
+
+
+def _meta_sources_txt(sources: list[dict[str, str]]) -> str:
+    return "；".join(
+        f"{s['label']} {s['id']}" + (f"（{s['note']}）" if s.get("note") else "")
+        for s in sources
+    )
+
+
+def _meta_verified_state(record: dict[str, Any]) -> tuple[bool, str]:
+    """只有 verified: true 且签署人/日期/来源齐全、脱除条件或正交性至少一项非空才算已核实。"""
+    if not record.get("verified"):
+        return False, "内置模板 verified: false（尚未人工文献核实并签署）"
+    missing: list[str] = []
+    if not record.get("verified_by"):
+        missing.append("签署人 verified_by")
+    if not record.get("verified_on"):
+        missing.append("日期 verified_on")
+    if not record.get("sources"):
+        missing.append("来源 sources（DOI/PMID/CSD/厂商）")
+    if not (record.get("removal_conditions") or record.get("orthogonality")):
+        missing.append("脱除条件/正交性内容")
+    if missing:
+        return False, "模板标记 verified: true，但缺少" + "、".join(missing)
+    return True, ""
+
+
+def _meta_evidence(record: dict[str, Any]) -> list[Evidence]:
+    evidence: list[Evidence] = []
+    aspect = _meta_aspect(record["kind"])
+    for src in record.get("sources") or []:
+        typ, ref, note = src["type"], src["id"], src.get("note", "")
+        if typ in ("doi", "pmid"):
+            evidence.append(
+                Evidence.literature(f"{src['label']} {ref}", boundary=f"{aspect}/正交性文献来源", note=note)
+            )
+        elif typ == "csd":
+            evidence.append(
+                Evidence.database(f"CSD {ref}", boundary="晶体结构数据库条目（不代表溶液构象）", note=note)
+            )
+        elif typ == "vendor":
+            evidence.append(
+                Evidence.database(f"厂商 {ref}", boundary="厂商说明书/目录信息（非独立文献）", note=note)
+            )
+        else:
+            evidence.append(Evidence.literature(ref, boundary="未分类来源", note=note))
+    evidence.append(
+        Evidence.manual(
+            f"{record['verified_by']} · {record['verified_on']}",
+            "depiction.yaml 元数据人工核实签署",
+        )
+    )
+    return evidence
+
+
+def _meta_conclusion(record: dict[str, Any]) -> str:
+    src_txt = _meta_sources_txt(record.get("sources") or [])
+    return (
+        f"{record['title']}：{_meta_aspect(record['kind'])}——{record.get('removal_conditions') or '未注明'}；"
+        f"正交性——{record.get('orthogonality') or '未注明'}；"
+        f"来源：{src_txt}；签署：{record['verified_by']}，{record['verified_on']}。"
+    )
+
+
+def _meta_unverified_line(record: dict[str, Any]) -> str:
+    parts: list[str] = []
+    if record.get("removal_conditions"):
+        parts.append(f"{_meta_aspect(record['kind'])}：{record['removal_conditions']}")
+    if record.get("orthogonality"):
+        parts.append(f"正交性：{record['orthogonality']}")
+    candidate = "；".join(parts) or "未收录"
+    src_txt = _meta_sources_txt(record.get("sources") or []) or "未提供"
+    reason = record.get("unverified_reason") or "未经人工文献核实"
+    return (
+        f"{record['title']}：{_meta_aspect(record['kind'])}与正交性未核实—待验证"
+        f"（{reason}；内置候选描述不作为结论——{candidate}；来源：{src_txt}）"
+    )
+
+
+def _meta_record(
+    kind: str, key: str, title: str, entry: dict[str, Any], *, missing_reason: str = ""
+) -> dict[str, Any]:
+    record: dict[str, Any] = {
+        "kind": kind,
+        "key": key,
+        "title": title,
+        "removal_conditions": str(entry.get("removal_conditions") or "").strip(),
+        "orthogonality": str(entry.get("orthogonality") or "").strip(),
+        "sources": _normalize_sources(entry.get("sources")),
+        "verified": bool(entry.get("verified", False)),
+        "verified_by": str(entry.get("verified_by") or "").strip(),
+        "verified_on": str(entry.get("verified_on") or "").strip(),
+        "verified_via": "",
+        "unverified_reason": "",
+        "conclusion": "",
+        "evidence": [],
+    }
+    ok, reason = _meta_verified_state(record)
+    if ok:
+        record["verified_via"] = "内置模板（depiction.yaml）"
+        record["conclusion"] = _meta_conclusion(record)
+        record["evidence"] = [ev.render() for ev in _meta_evidence(record)]
+    else:
+        record["verified"] = False
+        record["unverified_reason"] = missing_reason or reason
+    return record
+
+
+def _group_title(key: str, entry: dict[str, Any]) -> str:
+    name = str(entry.get("name") or key)
+    return f"保护基 {name}" if name.startswith(key) else f"保护基 {key}（{name}）"
+
+
+def _structure_metadata(plan: _Plan, tpl: dict[str, Any]) -> list[dict[str, Any]]:
+    """列出结构实际用到的保护基/金属的元数据记录（已核实 → conclusion；未核实 → 待验证）。"""
+    groups_lib = tpl.get("protecting_groups") or {}
+    metals_lib = tpl.get("chelation_metals") or {}
+    out: list[dict[str, Any]] = []
+    pform = plan.protected_form
+    if pform is not None:
+        nterm_group = str(pform.get("nterm_group") or "")
+        used: list[str] = []
+        if nterm_group and plan.prefix == str(pform.get("nterm_prefix", "")):
+            used.append(nterm_group)
+        for grp in plan.protected_groups:
+            if str(grp) not in used:
+                used.append(str(grp))
+        for grp in used:
+            entry = groups_lib.get(grp)
+            if isinstance(entry, dict):
+                out.append(_meta_record("protecting_group", grp, _group_title(grp, entry), entry))
+            else:
+                out.append(
+                    _meta_record(
+                        "protecting_group",
+                        grp,
+                        f"保护基 {grp}",
+                        {},
+                        missing_reason="不在 protecting_groups 元数据表内，未收录脱除条件/正交性/来源",
+                    )
+                )
+    seen_metals: set[str] = set()
+    for binding in plan.metals:
+        element = str(binding.get("element") or "")
+        if not element or element in seen_metals:
+            continue
+        seen_metals.add(element)
+        entry = metals_lib.get(element)
+        charge = _metal_charge(entry) if entry is not None else int(binding.get("charge", 0))
+        title = f"金属 {element}（电荷 {charge:+d}）"
+        if isinstance(entry, dict):
+            out.append(_meta_record("chelation_metal", element, title, entry))
+        else:
+            out.append(
+                _meta_record(
+                    "chelation_metal",
+                    element,
+                    title,
+                    {"charge": charge},
+                    missing_reason="不在 chelation_metals 元数据表内，未收录脱除条件/正交性/来源",
+                )
+            )
+    return out
+
+
+def _refresh_metadata_to_verify(structure: StructureDepiction) -> None:
+    structure.to_verify = [
+        _meta_unverified_line(m) for m in (structure.metadata or []) if not m.get("verified")
+    ]
+
+
+def sign_structure_metadata(structure: StructureDepiction, entry: Any) -> bool:
+    """人工核实签署（复用 annotate / ManualEntry）：target=protecting_group|chelation_metal，
+    field=verified；value（核实结论）、author（签署人）、date、note（依据/来源）均须非空。
+    匹配到结构实际用到的元数据记录才生效并返回 True。"""
+    if structure.status != "已渲染":
+        return False
+    kind = str(getattr(entry, "target", "") or "")
+    if kind not in ("protecting_group", "chelation_metal"):
+        return False
+    if str(getattr(entry, "field", "") or "").strip() != "verified":
+        return False
+    value = str(getattr(entry, "value", "") or "").strip()
+    author = str(getattr(entry, "author", "") or "").strip()
+    date_txt = str(getattr(entry, "date", "") or "").strip()
+    note = str(getattr(entry, "note", "") or "").strip()
+    if not (value and author and date_txt and note):
+        return False
+    key = str(getattr(entry, "key", "") or "").strip()
+    record: dict[str, Any] | None = None
+    for item in structure.metadata or []:
+        if item.get("kind") != kind:
+            continue
+        item_key = str(item.get("key", "")).strip()
+        same = item_key.lower() == key.lower() if kind == "chelation_metal" else item_key == key
+        if same:
+            record = item
+            break
+    if record is None:
+        return False
+    record["verified"] = True
+    record["verified_by"] = author
+    record["verified_on"] = date_txt
+    record["verified_via"] = "人工签署（annotate）"
+    record["unverified_reason"] = ""
+    record["conclusion"] = (
+        f"{record['title']}（人工核实签署：{author}，{date_txt}）：{value}；依据/来源：{note}。"
+    )
+    ev_method = getattr(entry, "evidence", None)
+    if callable(ev_method):
+        record["evidence"] = [ev_method().render()]
+    else:
+        record["evidence"] = [Evidence.manual(f"{author} · {date_txt}", note).render()]
+    _refresh_metadata_to_verify(structure)
+    return True
 
 
 def _metal_candidate_example(element: str, cand: dict[str, Any]) -> str:
@@ -1602,7 +1863,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 )
             )
         else:
-            canon_metal = {str(k).lower(): (str(k), int(v)) for k, v in metals_lib.items()}
+            canon_metal = {str(k).lower(): (str(k), _metal_charge(v)) for k, v in metals_lib.items()}
             bound_indices: set[int] = set()
             cands_txt = "、".join(c["raw"] for c in cands)
             cands_example = _metal_candidate_example(first_metal, cands[0])
@@ -2531,6 +2792,8 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         rdDepictor.Compute2DCoords(mol)
 
     form = _compute_form(plan)
+    metadata = _structure_metadata(plan, tpl)
+    to_verify = [_meta_unverified_line(m) for m in metadata if not m.get("verified")]
     info = {
         "ok": True,
         "proforma": parsed.proforma,
@@ -2547,6 +2810,8 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         "source": DEPICTION_SOURCE,
         "warnings": warnings,
         "notes": list(plan.notes),
+        "metadata": metadata,
+        "to_verify": to_verify,
     }
     return info, mol
 
@@ -2736,6 +3001,7 @@ def build_conformer(
     ensemble>1 为构象系综（多构象嵌入、力场优化、按重原子对齐 RMSD 去重）。返回 (元数据, SDF 文本)。
 
     不修改传入的二维分子；生成失败时如实返回「未生成」与原因，不抛异常、不编造结构。
+    含金属元素的分子（如金属螯合物）禁用三维构象：RDKit ETKDG/力场对 dative 键的嵌入不代表真实配位几何。
     ensemble 超出 1–MAX_CONFORMER_ENSEMBLE 时抛 DepictionError。
     """
     n_ensemble = _normalize_ensemble(ensemble)
@@ -2746,6 +3012,7 @@ def build_conformer(
         "energy_kcal_mol": None,
         "atoms": 0,
         "note": "",
+        "blocked": False,
     }
     if n_ensemble > 1:
         meta["ensemble"] = {
@@ -2759,6 +3026,23 @@ def build_conformer(
     try:
         Chem, _rdDepictor, _rdCoordGen, _rdMolDescriptors, _Descriptors, _ = _rdkit()
         from rdkit.Chem import AllChem
+
+        metals = sorted(
+            {
+                atom.GetSymbol()
+                for atom in mol.GetAtoms()
+                if atom.GetSymbol() not in _CONFORMER_ALLOWED_ELEMENTS
+            }
+        )
+        if metals:
+            meta["blocked"] = True
+            meta["note"] = (
+                f"金属螯合物不生成三维构象（检测到金属元素：{'、'.join(metals)}）："
+                "RDKit ETKDG/MMFF94/UFF 对金属配位键（dative）的嵌入与优化不代表真实配位几何"
+                "（配位数、键长、轴向水/第二配位层均未建模）；"
+                "如需金属配合物三维结构，请参考实验晶体结构（如 CSD）或专门的量子化学/配位力场计算。"
+            )
+            return meta, ""
 
         mh = Chem.AddHs(Chem.Mol(mol))
         if name:
@@ -2870,6 +3154,15 @@ def depict_peptide(
     out = dict(meta)
     out["warnings"] = list(meta["warnings"])
     out["notes"] = list(meta["notes"])
+    out["metadata"] = [
+        {
+            **m,
+            "sources": [dict(s) for s in m.get("sources") or []],
+            "evidence": list(m.get("evidence") or []),
+        }
+        for m in meta.get("metadata") or []
+    ]
+    out["to_verify"] = list(meta.get("to_verify") or [])
     if meta.get("conformer"):
         out["conformer"] = dict(meta["conformer"])
     out["svg"] = svg
@@ -2924,6 +3217,8 @@ def describe_structure(
         formula_delta=res.get("formula_delta", ""),
         conformer=res.get("conformer"),
         sdf=res.get("sdf", ""),
+        metadata=res.get("metadata", []),
+        to_verify=list(res.get("to_verify", [])),
     )
 
 
@@ -2991,6 +3286,17 @@ def render_depiction_text(
     if info["warnings"]:
         lines.append("警告：")
         lines.extend(f"  - {w}" for w in info["warnings"])
+    metadata = info.get("metadata") or []
+    verified_meta = [m for m in metadata if m.get("verified")]
+    if verified_meta:
+        lines.append("已核实元数据（人工文献核实并签署，作为结论）：")
+        for m in verified_meta:
+            lines.append(f"  - {m.get('conclusion', '')}")
+            for ev in m.get("evidence") or []:
+                lines.append(f"    - {ev}")
+    if info.get("to_verify"):
+        lines.append("待验证（保护基/金属元数据的脱除条件与正交性未经人工核实，不写成结论）：")
+        lines.extend(f"  - {item}" for item in info["to_verify"])
     return "\n".join(lines)
 
 

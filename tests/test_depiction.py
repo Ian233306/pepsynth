@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sys
@@ -34,13 +35,13 @@ from pepsynth.depict import (  # noqa: E402
     render_structure_png,
     render_structure_svg,
 )
-from pepsynth.models import AnalysisContext  # noqa: E402
+from pepsynth.models import AnalysisContext, ManualEntry  # noqa: E402
 from pepsynth.parsing import parse_sequence  # noqa: E402
 from pepsynth.pipeline import analyze  # noqa: E402
 from pepsynth.report import render_json, render_markdown  # noqa: E402
 from pepsynth.residues import H2O_MONO, NON_NATURAL  # noqa: E402
 from pepsynth.rules.loader import load  # noqa: E402
-from pepsynth.store import ReportStore, slugify  # noqa: E402
+from pepsynth.store import ReportStore, load_manual, slugify  # noqa: E402
 
 LONG = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQ"
 ALPHA_SMARTS = Chem.MolFromSmarts("[NX3][CX4][CX3](=O)[OX2H1]")
@@ -1574,8 +1575,8 @@ def test_extended_template_groups_families_and_signed_formula() -> None:
     metals = tpl["chelation_metals"]
     assert len(metals) == 13
     for element in ("Ga", "In", "Lu", "Y", "Gd", "Sm", "Eu", "Tb", "Ho", "Yb", "Ac", "Sc"):
-        assert metals[element] == 3
-    assert metals["Cu"] == 2
+        assert metals[element]["charge"] == 3
+    assert metals["Cu"]["charge"] == 2
     assert "不体现金属离子配位" in tpl["label_notes"]["DOTA"]
     assert "不体现金属离子配位" in tpl["label_notes"]["NOTA"]
 
@@ -2353,4 +2354,353 @@ def test_protect_list_readonly_check(tmp_path: Path, capsys) -> None:
     ) == 0
     assert "位点 1 K" in capsys.readouterr().out
     assert not out_dir.exists()
+
+
+# --------------------------------------------------------------------------
+# 方向2：证据元数据与人工核实（保护基/金属的脱除条件、正交性、来源、verified 签署）
+#         与金属螯合物三维构象禁用
+# --------------------------------------------------------------------------
+
+_META_FIELDS = (
+    "removal_conditions",
+    "orthogonality",
+    "sources",
+    "verified",
+    "verified_by",
+    "verified_on",
+)
+
+
+def test_metadata_schema_defaults_unverified() -> None:
+    tpl = _tpl()
+    groups = tpl["protecting_groups"]
+    assert len(groups) == 24
+    for key, entry in groups.items():
+        for field in _META_FIELDS:
+            assert field in entry, (key, field)
+        assert entry["verified"] is False, key
+        assert entry["verified_by"] == "" and entry["verified_on"] == "", key
+        assert entry["sources"] == [], key
+        assert isinstance(entry["removal_conditions"], str), key
+        assert isinstance(entry["orthogonality"], str), key
+    assert "TFA" in groups["Boc"]["removal_conditions"]
+    assert "正交保护" in groups["Mtt"]["orthogonality"]
+    assert groups["Pbf"]["removal_conditions"] == ""
+
+    metals = tpl["chelation_metals"]
+    for key, entry in metals.items():
+        assert isinstance(entry, dict), key
+        assert entry["charge"] in (2, 3), key
+        for field in _META_FIELDS:
+            assert field in entry, (key, field)
+        assert entry["verified"] is False and entry["sources"] == [], key
+        assert entry["removal_conditions"] == "" and entry["orthogonality"] == "", key
+
+    assert depict._metal_charge(3) == 3 and depict._metal_charge({"charge": 2}) == 2
+    assert depict._metal_lib_txt({"Ga": 3, "Cu": {"charge": 2}}) == "Ga（+3）、Cu（+2）"
+    assert depict._metal_lib_txt(metals).startswith("Ga（+3）")
+    assert tpl["version"] == depiction_template_version()
+
+
+def test_protected_form_metadata_unverified_goes_to_to_verify() -> None:
+    res = depict_peptide("KSK", options=DepictOptions(protected="fmoc-tbu"))
+    meta = res["metadata"]
+    assert [(m["kind"], m["key"]) for m in meta] == [
+        ("protecting_group", "Fmoc"),
+        ("protecting_group", "Boc"),
+        ("protecting_group", "tBu"),
+    ]
+    for m in meta:
+        assert m["verified"] is False and m["conclusion"] == "" and m["evidence"] == []
+        assert m["unverified_reason"]
+    assert "不在 protecting_groups 元数据表内" in meta[0]["unverified_reason"]
+    boc = meta[1]
+    assert boc["title"] == "保护基 Boc（叔丁氧羰基）"
+    assert boc["removal_conditions"] == "TFA 酸解脱除"
+    assert len(res["to_verify"]) == 3
+    assert all("未核实—待验证" in t for t in res["to_verify"])
+    assert any("保护基 Boc" in t and "TFA 酸解脱除" in t and "来源：未提供" in t for t in res["to_verify"])
+    text = depict.render_depiction_text(res)
+    assert "待验证（保护基/金属元数据" in text
+    assert "已核实元数据" not in text
+    assert "保护基 Fmoc" in text
+    json.dumps(res, ensure_ascii=False)
+
+    res2 = depict_peptide(
+        "KSK", options=DepictOptions(protected="fmoc-tbu", protections=("K1=Mtt",))
+    )
+    keys = [m["key"] for m in res2["metadata"]]
+    assert "Mtt" in keys and keys.count("Mtt") == 1
+    mtt = [m for m in res2["metadata"] if m["key"] == "Mtt"][0]
+    assert "正交保护" in mtt["orthogonality"]
+    assert any("保护基 Mtt" in t for t in res2["to_verify"])
+
+    plain = depict_peptide("KSK")
+    assert plain["metadata"] == [] and plain["to_verify"] == []
+
+
+def test_metal_metadata_unverified_goes_to_to_verify() -> None:
+    res = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1",)))
+    assert len(res["metadata"]) == 1
+    rec = res["metadata"][0]
+    assert rec["kind"] == "chelation_metal" and rec["key"] == "Ga"
+    assert rec["title"] == "金属 Ga（电荷 +3）"
+    assert rec["verified"] is False and rec["conclusion"] == ""
+    assert rec["removal_conditions"] == "" and rec["orthogonality"] == ""
+    assert len(res["to_verify"]) == 1
+    assert "金属 Ga（电荷 +3）" in res["to_verify"][0]
+    assert "脱除/脱金属条件与正交性未核实—待验证" in res["to_verify"][0]
+    text = depict.render_depiction_text(res)
+    assert "待验证（保护基/金属元数据" in text
+    assert "金属 Ga（电荷 +3）" in text
+    json.dumps(res, ensure_ascii=False)
+
+    cu = depict_peptide("K", options=DepictOptions(labels=("DOTA@K1",), metals=("Cu@K1",)))
+    assert cu["metadata"][0]["title"] == "金属 Cu（电荷 +2）"
+
+
+def test_verified_template_metadata_only_written_as_conclusion(monkeypatch) -> None:
+    tpl = copy.deepcopy(_tpl())
+    tpl["protecting_groups"]["Boc"].update(
+        {
+            "verified": True,
+            "verified_by": "Ian",
+            "verified_on": "2026-12-16",
+            "sources": [
+                {"type": "doi", "id": "10.0000/test", "note": "测试来源"},
+                {"type": "vendor", "id": "CAT-1"},
+            ],
+            "orthogonality": "与 Fmoc 正交（测试）",
+        }
+    )
+    # 标记 verified: true 但缺签署人/日期/来源 → 仍不得写成结论
+    tpl["protecting_groups"]["tBu"].update({"verified": True})
+    monkeypatch.setattr(depict, "_templates", lambda: tpl)
+    depict._depict_cached.cache_clear()
+
+    res = depict_peptide("KSK", options=DepictOptions(protected="fmoc-tbu"))
+    by_key = {m["key"]: m for m in res["metadata"]}
+    boc = by_key["Boc"]
+    assert boc["verified"] is True
+    assert boc["verified_via"] == "内置模板（depiction.yaml）"
+    assert "脱除条件——TFA 酸解脱除" in boc["conclusion"]
+    assert "正交性——与 Fmoc 正交（测试）" in boc["conclusion"]
+    assert "DOI 10.0000/test（测试来源）" in boc["conclusion"]
+    assert "签署：Ian，2026-12-16" in boc["conclusion"]
+    ev = "\n".join(boc["evidence"])
+    assert "文献：DOI 10.0000/test" in ev
+    assert "数据库：厂商 CAT-1" in ev
+    assert "厂商说明书/目录信息（非独立文献）" in ev
+    assert "人工填写：Ian · 2026-12-16" in ev
+
+    tbu = by_key["tBu"]
+    assert tbu["verified"] is False and tbu["conclusion"] == ""
+    assert "模板标记 verified: true，但缺少" in tbu["unverified_reason"]
+    assert "签署人 verified_by" in tbu["unverified_reason"]
+    assert "来源 sources" in tbu["unverified_reason"]
+
+    assert not any("保护基 Boc" in t for t in res["to_verify"])
+    assert any("保护基 tBu" in t and "缺少" in t for t in res["to_verify"])
+    assert any("保护基 Fmoc" in t for t in res["to_verify"])
+
+    text = depict.render_depiction_text(res)
+    assert "已核实元数据（人工文献核实并签署，作为结论）：" in text
+    assert "保护基 Boc（叔丁氧羰基）：脱除条件——TFA 酸解脱除；正交性——与 Fmoc 正交（测试）" in text
+
+    rep = analyze("KSK", AnalysisContext(protected="fmoc-tbu"))
+    md = render_markdown(rep)
+    assert "- 已核实元数据（人工文献核实并签署，作为结论）：" in md
+    assert "保护基 Boc（叔丁氧羰基）：脱除条件——TFA 酸解脱除" in md
+    assert "- 待验证：" in md
+    assert rep.structure.to_verify and rep.to_verify_count() >= len(rep.structure.to_verify)
+    data = render_json(rep)
+    assert data["structure"]["metadata"][1]["verified"] is True
+    assert data["structure"]["to_verify"]
+    json.dumps(data, ensure_ascii=False)
+
+
+def test_annotate_sign_protecting_group_and_metal(tmp_path: Path, capsys) -> None:
+    out_dir = tmp_path / "out"
+    rc = main(
+        [
+            "annotate", "--target", "protecting_group", "--key", "Mtt", "--field", "verified",
+            "--value", "1% TFA/DCM 可选择性脱除（测试结论）", "--author", "Ian",
+            "--date", "2026-12-16", "--note", "DOI 10.0000/test", "--out", str(out_dir),
+        ]
+    )
+    assert rc == 0
+    printed = capsys.readouterr().out
+    assert "target=protecting_group" in printed
+    assert "保护基/金属元数据：已核实内容写成结论，未核实仍列入「待验证」。" in printed
+
+    # 缺 author / note / 非 verified 字段均拒绝（退出码 1，不追加）
+    assert main(
+        ["annotate", "--target", "protecting_group", "--key", "Mtt", "--field", "verified",
+         "--value", "x", "--note", "DOI 10.0/x", "--out", str(out_dir)]
+    ) == 1
+    assert "--author（签署人）" in capsys.readouterr().err
+    assert main(
+        ["annotate", "--target", "protecting_group", "--key", "Mtt", "--field", "verified",
+         "--value", "x", "--author", "Ian", "--out", str(out_dir)]
+    ) == 1
+    assert "--note（依据/来源" in capsys.readouterr().err
+    assert main(
+        ["annotate", "--target", "chelation_metal", "--key", "Ga", "--field", "not_verified",
+         "--value", "x", "--author", "Ian", "--note", "y", "--out", str(out_dir)]
+    ) == 1
+    assert "--field 固定填 verified" in capsys.readouterr().err
+
+    manual_path = out_dir / "manual.yaml"
+    entries = load_manual(manual_path, ["KSK"])
+    assert len(entries) == 1
+    assert entries[0].target == "protecting_group" and entries[0].key == "Mtt"
+
+    ctx = AnalysisContext(protected="fmoc-tbu", protections=("K1=Mtt",))
+    rep = analyze("KSK", ctx, manual=entries)
+    st = rep.structure
+    mtt = [m for m in st.metadata if m["key"] == "Mtt"][0]
+    assert mtt["verified"] is True
+    assert mtt["verified_via"] == "人工签署（annotate）"
+    assert mtt["verified_by"] == "Ian" and mtt["verified_on"] == "2026-12-16"
+    assert "人工核实签署：Ian，2026-12-16" in mtt["conclusion"]
+    assert "1% TFA/DCM 可选择性脱除（测试结论）" in mtt["conclusion"]
+    assert "依据/来源：DOI 10.0000/test" in mtt["conclusion"]
+    assert any("人工填写：Ian · 2026-12-16" in e for e in mtt["evidence"])
+    assert not any("保护基 Mtt" in t for t in st.to_verify)
+    assert any("保护基 Boc" in t for t in st.to_verify)
+    assert [(e.target, e.key, e.field) for e in rep.manual_entries] == [
+        ("protecting_group", "Mtt", "verified")
+    ]
+    md = render_markdown(rep)
+    assert "- 已核实元数据（人工文献核实并签署，作为结论）：" in md
+    assert "人工核实签署：Ian，2026-12-16" in md
+    assert "| protecting_group | Mtt | verified |" in md
+    assert "1% TFA/DCM 可选择性脱除（测试结论）" in md
+    assert rep.to_verify_count() == (
+        len(rep.profile.unknowns)
+        + sum(len(r.to_verify) for r in rep.risks)
+        + sum(len(d.to_verify) for d in rep.dimensions)
+        + sum(len(s.to_verify) for s in rep.strategies)
+        + len(rep.properties.gaps)
+        + len(st.to_verify)
+    )
+
+    # 金属签署：key 大小写不敏感（ga → Ga）
+    sign = main(
+        [
+            "annotate", "--target", "chelation_metal", "--key", "ga", "--field", "verified",
+            "--value", "50% TFA 可脱金属（测试结论）", "--author", "Ian",
+            "--date", "2026-12-16", "--note", "CSD TEST01", "--out", str(out_dir),
+        ]
+    )
+    assert sign == 0
+    capsys.readouterr()
+    entries = load_manual(manual_path, ["KSK"])
+    ctx_metal = AnalysisContext(labels=("DOTA@K1",), metals=("Ga@K1",))
+    rep_metal = analyze("KSK", ctx_metal, manual=entries)
+    ga = rep_metal.structure.metadata[0]
+    assert ga["kind"] == "chelation_metal" and ga["key"] == "Ga"
+    assert ga["verified"] is True
+    assert "人工核实签署：Ian，2026-12-16" in ga["conclusion"]
+    assert rep_metal.structure.to_verify == []
+    assert len(rep_metal.manual_entries) == 1
+
+
+def test_manual_signature_requires_complete_fields_and_matching_key() -> None:
+    ctx = AnalysisContext(protected="fmoc-tbu", protections=("K1=Mtt",))
+    incomplete = [
+        ManualEntry(target="protecting_group", key="Mtt", field="verified", value="结论",
+                    author="", date="2026-12-16", note="DOI 10.0000/test"),
+        ManualEntry(target="protecting_group", key="Mtt", field="verified", value="结论",
+                    author="Ian", date="2026-12-16", note=""),
+        ManualEntry(target="protecting_group", key="Pbf", field="verified", value="结论",
+                    author="Ian", date="2026-12-16", note="DOI 10.0000/test"),
+    ]
+    rep = analyze("KSK", ctx, manual=incomplete)
+    assert all(not m["verified"] for m in rep.structure.metadata)
+    assert rep.manual_entries == []
+    assert any("保护基 Mtt" in t for t in rep.structure.to_verify)
+    assert "- 已核实元数据" not in render_markdown(rep)
+
+
+def test_metal_conformer_is_blocked(tmp_path: Path, capsys) -> None:
+    opts = DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1",))
+    _info, mol = build_peptide("K", options=opts)
+    cmeta, sdf = build_conformer(mol, name="Ga-DOTA-K", ensemble=3)
+    assert cmeta["status"] == "未生成"
+    assert cmeta["blocked"] is True
+    assert sdf == ""
+    assert cmeta["atoms"] == 0 and cmeta["energy_kcal_mol"] is None
+    assert "金属螯合物不生成三维构象（检测到金属元素：Ga）" in cmeta["note"]
+    assert "dative" in cmeta["note"]
+    assert "不代表真实配位几何" in cmeta["note"]
+    assert cmeta["ensemble"]["kept"] == 0
+
+    res = depict_peptide("K", options=opts, conformer_3d=True)
+    assert res["svg"] and res["conformer"]["status"] == "未生成"
+    assert res["conformer"]["blocked"] is True
+    assert res["sdf"] == ""
+    res_ens = depict_peptide("K", options=opts, conformer_ensemble=3)
+    assert res_ens["conformer"]["status"] == "未生成"
+
+    rep = analyze(
+        "K",
+        AnalysisContext(labels=("DOTA@K1",), metals=("Ga@K1",)),
+        conformer_3d=True,
+        slug="metal-3d-test",
+    )
+    st = rep.structure
+    assert st.status == "已渲染" and st.svg
+    assert st.conformer["status"] == "未生成" and st.conformer["blocked"] is True
+    assert st.sdf == ""
+    data = render_json(rep)
+    assert data["structure"]["sdf_file"] is None
+    assert "金属螯合物不生成三维构象" in st.conformer["note"]
+    assert any("金属 Ga（电荷 +3）" in t for t in st.to_verify)
+    md = render_markdown(rep, {"structure": "assets/structure.svg"})
+    assert "三维构象：未生成。金属螯合物不生成三维构象" in md
+    assert "金属 Ga（电荷 +3）" in md
+    json.dumps(data, ensure_ascii=False)
+
+    store = ReportStore(tmp_path / "out")
+    store.save(rep)
+    report_dir = tmp_path / "out" / "reports" / "metal-3d-test"
+    assert (report_dir / "assets" / "structure.svg").exists()
+    assert not (report_dir / "assets" / "structure_3d.sdf").exists()
+
+    sdf_path = tmp_path / "ga.sdf"
+    assert main(
+        ["depict", "K", "--label", "DOTA@K1", "--metal", "Ga@K1", "--sdf", str(sdf_path)]
+    ) == 2
+    err = capsys.readouterr().err
+    assert "三维构象未生成，无法写入 SDF：金属螯合物不生成三维构象" in err
+    assert not sdf_path.exists()
+    assert main(
+        ["depict", "K", "--label", "DOTA@K1", "--metal", "Ga@K1", "--conformer-3d", "--json"]
+    ) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["conformer"]["status"] == "未生成" and payload["conformer"]["blocked"] is True
+    assert payload["metadata"][0]["key"] == "Ga" and payload["to_verify"]
+    assert not payload["sdf_file"]
+
+    _i, ga_mol = build_peptide("GA")
+    ok_meta, ok_sdf = build_conformer(ga_mol, name="GA")
+    assert ok_meta["status"] == "已生成" and ok_meta["blocked"] is False and ok_sdf
+
+
+def test_cli_depict_json_includes_metadata_but_not_sdf_body(tmp_path: Path, capsys) -> None:
+    assert main(["depict", "KSK", "--protected", "fmoc-tbu", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [m["key"] for m in payload["metadata"]] == ["Fmoc", "Boc", "tBu"]
+    assert len(payload["to_verify"]) == 3
+    assert all(m["verified"] is False for m in payload["metadata"])
+    assert "svg" not in payload and "sdf" not in payload
+    # manual-init 模板注释包含新 target 说明
+    out_dir = tmp_path / "manual-out"
+    assert main(["manual-init", "--out", str(out_dir)]) == 0
+    capsys.readouterr()
+    text = (out_dir / "manual.yaml").read_text(encoding="utf-8")
+    assert "protecting_group | chelation_metal" in text
+    assert "field 固定填 verified" in text
+    assert "value 写核实结论" in text
 

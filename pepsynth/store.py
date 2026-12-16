@@ -26,11 +26,16 @@ MANUAL_TEMPLATE = """# 人工填写层：实测数据、文献先例、内部工
 version: 1
 
 entries:
-  # target: dimension | risk | mechanism | profile
+  # target: dimension | risk | mechanism | profile | protecting_group | chelation_metal
   #   dimension → key 填维度 key（见 rules/dimensions.yaml）
   #   risk      → key 填风险编号（如 RSK-SID-01）
   #   mechanism → key 填机理 key（见 rules/mechanisms.yaml）
   #   profile   → key 填字段名（如 net_charge）
+  #   protecting_group / chelation_metal → 保护基/金属元数据人工核实签署：
+  #       key 填保护基名（如 Mtt）或金属元素（如 Ga、Cu），field 固定填 verified，
+  #       value 写核实结论（脱除条件/正交性），note 写依据/来源（DOI/PMID/CSD/厂商），
+  #       author/date 为签署人与日期，全部非空才生效；analyze 时已核实内容写成结论，
+  #       未核实仍列入「待验证」（不写成结论）。签署只作用于该次报告，不改写 depiction.yaml。
   # sequence 填裸序列或 ProForma 字符串；填 "*" 表示对所有序列生效。
   # 也可用 `python -m pepsynth annotate ...` 追加条目（自动留痕）。
   - sequence: "*"

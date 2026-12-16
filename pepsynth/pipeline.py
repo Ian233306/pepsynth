@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from . import __version__
-from .depict import describe_structure, options_from_context
+from .depict import describe_structure, options_from_context, sign_structure_metadata
 from .dimensions import build_dimensions
 from .models import AnalysisContext, ManualEntry, MechanismRef, Report
 from .parsing import parse_sequence
@@ -66,7 +66,9 @@ def resolve_mechanisms(risks) -> list[MechanismRef]:
     return refs
 
 
-def apply_manual(risks, dims, mech_refs, profile, entries: list[ManualEntry]) -> list[ManualEntry]:
+def apply_manual(
+    risks, dims, mech_refs, profile, entries: list[ManualEntry], structure=None
+) -> list[ManualEntry]:
     """合入人工填写内容并留痕；不覆盖既有条目。"""
     applied: list[ManualEntry] = []
     for entry in entries:
@@ -91,6 +93,9 @@ def apply_manual(risks, dims, mech_refs, profile, entries: list[ManualEntry]) ->
         elif entry.target == "profile":
             profile.notes.append(f"人工填写 {entry.key}.{entry.field}：{entry.value}")
             applied.append(entry)
+        elif entry.target in ("protecting_group", "chelation_metal"):
+            if structure is not None and sign_structure_metadata(structure, entry):
+                applied.append(entry)
     return applied
 
 
@@ -121,7 +126,7 @@ def analyze(
         conformer_3d=conformer_3d,
         conformer_ensemble=conformer_ensemble,
     )
-    applied = apply_manual(risks, dims, mech_refs, profile, manual or [])
+    applied = apply_manual(risks, dims, mech_refs, profile, manual or [], structure=structure)
 
     return Report(
         tool_version=__version__,

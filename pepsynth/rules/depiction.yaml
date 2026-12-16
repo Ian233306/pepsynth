@@ -1,4 +1,4 @@
-version: "2026-12-16.1"
+version: "2026-12-16.2"
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -25,6 +25,10 @@ version: "2026-12-16.1"
 #   --protect 可按残基类型/位置覆盖单个保护基（必须配合 --protected 基础形式）；
 #   金属螯合只支持 chelation_metals 中明确内置的元素与价态，并绑定到已连接的 DOTA/NOTA（给体数/去质子化数由模板确定）；
 #   盐形式只支持 salts 中内置的酸加成盐，且化学计量必须显式给出（NAME:COUNT，不按碱性位点猜测）。
+#   protecting_groups / chelation_metals 带证据元数据字段（removal_conditions / orthogonality / sources /
+#   verified / verified_by / verified_on）：只有 verified: true 且签署信息、来源齐全的条目才会在报告里
+#   写成「已核实」结论，其余一律列入「待验证」；也可用 annotate --target protecting_group|chelation_metal
+#   人工签署（不改写本文件）。金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何）。
 # 未收录的残基/修饰/保护基、定义不唯一的标记/偶联物（如未写聚合度的 PEG）、位点不明确或
 # 未内置的成环/金属/盐形式一律拒绝绘制或只记为说明，不猜测结构。
 
@@ -811,12 +815,25 @@ protected_forms:
 
 # 保护基库（protecting_groups）：key=保护基缩写；formula=净增量分子式（相对未保护残基，signed 可含负计数如 H-1NO2）。
 # 选择器：天然 L 单字母（如 K）、D-型写作 D-K、别名（Orn/Dab/Dap）。--protect 与 variant_of 展开均以本库为唯一来源。
+# 证据元数据字段（保护基与 chelation_metals 通用）：
+#   removal_conditions / orthogonality：脱除条件与正交性描述；预填内容只是从 note 摘出的候选，不是核实结论。
+#   sources：来源列表，每项 {type: doi|pmid|csd|vendor|other, id: "DOI/PMID/CSD 编号或厂商目录号", note: 可选说明}。
+#   verified / verified_by / verified_on：仅当 verified: true 且 verified_by、verified_on、sources 均非空，
+#     且 removal_conditions / orthogonality 至少一项非空时，报告才把该条写成「已核实」结论；否则列入「待验证」。
+#     也可用 annotate --target protecting_group|chelation_metal --key <名> --field verified --value <结论>
+#     --author <签署人> --note <依据/来源> 人工签署（只作用于该次报告，不改写本文件）。
 protecting_groups:
   Acm:
     formula: C3H5NO
     name: Acm（乙酰氨甲基）
     source: 内置 fmoc-tbu-acm 保护形式
     note: 乙酰氨甲基（Acm），用于 Cys 侧链；对 TFA/HF 稳定，常用碘氧化或银盐/汞盐等条件脱除（需按文献/实测验证）。
+    removal_conditions: "对 TFA/HF 稳定，常用碘氧化或银盐/汞盐等条件脱除（需按文献/实测验证）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       C: N[C@@H](CSCNC(C)=O)C(=O)
       D-C: N[C@H](CSCNC(C)=O)C(=O)
@@ -825,6 +842,12 @@ protecting_groups:
     name: Alloc（烯丙氧羰基）
     source: PubChem CID 11123257（Fmoc-Lys(Alloc)-OH）
     note: 烯丙氧羰基（Alloc），用于 Lys/Orn/Dab/Dap 侧链氨基正交保护；常用 Pd(0) 条件脱除，需注意烯丙基转移副反应（条件需验证）。
+    removal_conditions: "常用 Pd(0) 条件脱除，需注意烯丙基转移副反应（条件需验证）"
+    orthogonality: "模板 note 标注为侧链氨基正交保护；具体与哪些保护基正交、选择性条件待核实"
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCNC(=O)OCC=C)C(=O)
       D-K: N[C@H](CCCCNC(=O)OCC=C)C(=O)
@@ -836,6 +859,12 @@ protecting_groups:
     name: Boc（叔丁氧羰基）
     source: 内置 fmoc-tbu / boc-bzl 保护形式
     note: 叔丁氧羰基（Boc），用于 Lys/Orn/Dab/Dap/Trp 侧链；TFA 酸解脱除。
+    removal_conditions: "TFA 酸解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCNC(=O)OC(C)(C)C)C(=O)
       D-K: N[C@H](CCCCNC(=O)OC(C)(C)C)C(=O)
@@ -849,6 +878,12 @@ protecting_groups:
     name: Bom（苄氧甲基）
     source: PubChem CID 56777366（Fmoc-His(Bom)-OH）
     note: 苄氧甲基（Bom），画法位于 His 咪唑 Nτ（与 PubChem 建筑块一致）；未体现 Nπ 区域异构体；酸解脱除条件需验证。
+    removal_conditions: "酸解脱除（条件需验证）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       H: N[C@@H](Cc1cncn1COCc1ccccc1)C(=O)
       D-H: N[C@H](Cc1cncn1COCc1ccccc1)C(=O)
@@ -857,6 +892,12 @@ protecting_groups:
     name: Bzl（苄基）
     source: 内置 boc-bzl 保护形式
     note: 苄基（Bzl），用于 Ser/Thr 侧链羟基；HF 或等效强酸裂解脱除。
+    removal_conditions: "HF 或等效强酸裂解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       S: N[C@@H](COCc1ccccc1)C(=O)
       D-S: N[C@H](COCc1ccccc1)C(=O)
@@ -867,6 +908,12 @@ protecting_groups:
     name: 2-BrZ（2-溴苄氧羰基）
     source: 内置 boc-bzl 保护形式
     note: 2-溴苄氧羰基（2-BrZ），用于 Tyr 酚羟基。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       Y: N[C@@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)
       D-Y: N[C@H](Cc1ccc(OC(=O)OCc2ccccc2Br)cc1)C(=O)
@@ -875,6 +922,12 @@ protecting_groups:
     name: 2-ClZ（2-氯苄氧羰基）
     source: 内置 boc-bzl 保护形式
     note: 2-氯苄氧羰基（2-ClZ），用于 Lys/Orn/Dab/Dap 侧链氨基。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)
       D-K: N[C@H](CCCCNC(=O)OCc1ccccc1Cl)C(=O)
@@ -886,6 +939,12 @@ protecting_groups:
     name: Dde（1-(4,4-二甲基-2,6-二氧代环己亚基)乙基）
     source: PubChem CID 135404832（Fmoc-Lys(Dde)-OH）
     note: Dde 用于 Lys/Orn/Dab/Dap 侧链氨基正交保护（经 PubChem 建筑块核验）；常用肼类脱除，具体条件需验证。
+    removal_conditions: "常用肼类脱除（具体条件需验证）"
+    orthogonality: "模板 note 标注为侧链氨基正交保护；具体与哪些保护基正交、选择性条件待核实"
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
       D-K: N[C@H](CCCCN=C(C)C1=C(O)CC(C)(C)CC1=O)C(=O)
@@ -897,6 +956,12 @@ protecting_groups:
     name: DNP（2,4-二硝基苯基）
     source: 内置 boc-bzl 保护形式
     note: His Nτ-DNP（2,4-二硝基苯基）；未体现 Nπ 区域异构体；需硫醇等条件脱除。
+    removal_conditions: "需硫醇等条件脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       H: N[C@@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)
       D-H: N[C@H](Cc1cn(c2ccc([N+](=O)[O-])cc2[N+](=O)[O-])cn1)C(=O)
@@ -905,6 +970,12 @@ protecting_groups:
     name: For（甲酰基）
     source: 内置 boc-bzl 保护形式
     note: Trp 吲哚氮甲酰基（For）。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       W: N[C@@H](Cc1cn(C=O)c2ccccc12)C(=O)
       D-W: N[C@H](Cc1cn(C=O)c2ccccc12)C(=O)
@@ -913,6 +984,12 @@ protecting_groups:
     name: ivDde（1-(4,4-二甲基-2,6-二氧代环己亚基)-3-甲基丁基）
     source: PubChem CID 135443653（Fmoc-Lys(ivDde)-OH）
     note: ivDde 用于 Lys/Orn/Dab/Dap 侧链氨基正交保护（经 PubChem 建筑块核验；按 PubChem 亚胺式绘制）；常用肼类脱除，具体条件需验证。
+    removal_conditions: "常用肼类脱除（具体条件需验证）"
+    orthogonality: "模板 note 标注为侧链氨基正交保护；具体与哪些保护基正交、选择性条件待核实"
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
       D-K: N[C@H](CCCCN=C(CC(C)C)C1=C(O)CC(C)(C)CC1=O)C(=O)
@@ -924,6 +1001,12 @@ protecting_groups:
     name: Mob（4-甲氧基苄基）
     source: PubChem CID 11236605（Fmoc-Cys(Mob)-OH）
     note: 4-甲氧基苄基（Mob），用于 Cys 侧链；酸敏脱除条件需按文献/实测验证。
+    removal_conditions: "酸敏脱除（条件需按文献/实测验证）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       C: N[C@@H](CSCc1ccc(OC)cc1)C(=O)
       D-C: N[C@H](CSCc1ccc(OC)cc1)C(=O)
@@ -932,6 +1015,12 @@ protecting_groups:
     name: Mtr（4-甲氧基-2,3,6-三甲基苯磺酰基）
     source: PubChem CID 3010428（Fmoc-Arg(Mtr)-OH）
     note: Mtr 用于 Arg 胍基保护；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(OC)c(C)c1C)C(=O)
       D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(OC)c(C)c1C)C(=O)
@@ -940,6 +1029,12 @@ protecting_groups:
     name: Mts（均三甲苯磺酰基）
     source: PubChem CID 3010427（Fmoc-Arg(Mts)-OH）
     note: Mts 用于 Arg 胍基保护；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(C)cc1C)C(=O)
       D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)cc(C)cc1C)C(=O)
@@ -948,6 +1043,12 @@ protecting_groups:
     name: Mtt（4-甲基三苯甲基）
     source: PubChem CID 10963195（Fmoc-Lys(Mtt)-OH）
     note: 4-甲基三苯甲基（Mtt），用于 Lys/Orn/Dab/Dap 侧链氨基正交保护；弱酸脱除条件需验证。
+    removal_conditions: "弱酸脱除（条件需验证）"
+    orthogonality: "模板 note 标注为侧链氨基正交保护；具体与哪些保护基正交、选择性条件待核实"
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
       D-K: N[C@H](CCCCNC(c1ccc(C)cc1)(c1ccccc1)c1ccccc1)C(=O)
@@ -959,6 +1060,12 @@ protecting_groups:
     name: NO2（硝基）
     source: PubChem CID 12096824（Fmoc-Arg(NO2)-OH）
     note: 硝基保护 Arg 胍基；净增量为 NO2−H（H-1NO2），按 N⁺/O⁻ 电荷分离形式绘制；胍基互变异构按现有 Pbf 画法约定；脱除条件需验证。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)N[N+](=O)[O-])C(=O)
       D-R: N[C@H](CCCNC(=N)N[N+](=O)[O-])C(=O)
@@ -967,6 +1074,12 @@ protecting_groups:
     name: OBzl（苄酯）
     source: 内置 boc-bzl 保护形式
     note: Asp/Glu 侧链苄酯（OBzl）；HF 或等效强酸裂解脱除。
+    removal_conditions: "HF 或等效强酸裂解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       D: N[C@@H](CC(=O)OCc1ccccc1)C(=O)
       D-D: N[C@H](CC(=O)OCc1ccccc1)C(=O)
@@ -977,6 +1090,12 @@ protecting_groups:
     name: OtBu（叔丁酯）
     source: 内置 fmoc-tbu 保护形式
     note: Asp/Glu 侧链叔丁酯（OtBu）；TFA 酸解脱除。
+    removal_conditions: "TFA 酸解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       D: N[C@@H](CC(=O)OC(C)(C)C)C(=O)
       D-D: N[C@H](CC(=O)OC(C)(C)C)C(=O)
@@ -987,6 +1106,12 @@ protecting_groups:
     name: Pbf（2,2,4,6,7-五甲基二氢苯并呋喃-5-磺酰基）
     source: 内置 fmoc-tbu 保护形式
     note: Pbf 用于 Arg 胍基保护；注意向 Trp 等亲核位点的磺酰基转移（见机理 arg_sulfonyl_transfer）。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)
       D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)C2)C(=O)
@@ -995,6 +1120,12 @@ protecting_groups:
     name: Pmc（2,2,5,7,8-五甲基色满-6-磺酰基）
     source: 内置 fmoc-tbu-pmc 保护形式
     note: Pmc 用于 Arg 胍基保护；注意向 Trp 等亲核位点的磺酰基转移（见机理 arg_sulfonyl_transfer）。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)
       D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1c(C)c2c(c(C)c1C)OC(C)(C)CC2)C(=O)
@@ -1003,6 +1134,12 @@ protecting_groups:
     name: tBu（叔丁基）
     source: 内置 fmoc-tbu 保护形式
     note: 叔丁基（tBu），用于 Ser/Thr/Tyr 侧链羟基；TFA 酸解脱除。
+    removal_conditions: "TFA 酸解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       S: N[C@@H](COC(C)(C)C)C(=O)
       D-S: N[C@H](COC(C)(C)C)C(=O)
@@ -1015,6 +1152,12 @@ protecting_groups:
     name: Tos（对甲苯磺酰基）
     source: 内置 boc-bzl 保护形式
     note: 对甲苯磺酰基（Tos），用于 Arg 胍基保护。
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       R: N[C@@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)
       D-R: N[C@H](CCCNC(=N)NS(=O)(=O)c1ccc(C)cc1)C(=O)
@@ -1023,6 +1166,12 @@ protecting_groups:
     name: Trt（三苯甲基）
     source: 内置 fmoc-tbu 保护形式
     note: 三苯甲基（Trt），用于 Cys/His/Asn/Gln 侧链；TFA 酸解脱除（Cys(Trt) 裂解时需清除剂捕获三苯甲基阳离子）。
+    removal_conditions: "TFA 酸解脱除（Cys(Trt) 裂解时需清除剂捕获三苯甲基阳离子）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       C: N[C@@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
       D-C: N[C@H](CSC(c1ccccc1)(c1ccccc1)c1ccccc1)C(=O)
@@ -1037,6 +1186,12 @@ protecting_groups:
     name: Z（苄氧羰基）
     source: PubChem CID 3013736（Fmoc-Lys(Z)-OH）
     note: 苄氧羰基（Z），用于 Lys/Orn/Dab/Dap 侧链氨基；HF 或等效强酸裂解脱除。
+    removal_conditions: "HF 或等效强酸裂解脱除"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
     units:
       K: N[C@@H](CCCCNC(=O)OCc1ccccc1)C(=O)
       D-K: N[C@H](CCCCNC(=O)OCc1ccccc1)C(=O)
@@ -1044,27 +1199,121 @@ protecting_groups:
       Dab: NC(CCNC(=O)OCc1ccccc1)C(=O)
       Dap: NC(CNC(=O)OCc1ccccc1)C(=O)
 
-# 金属螯合（chelation_metals）：元素 → 离子电荷；仅此处列出的元素/价态可由 --metal 使用。
+# 金属螯合（chelation_metals）：元素 → {charge: 离子电荷, removal_conditions, orthogonality, sources, verified, verified_by, verified_on}；
+# 仅此处列出的元素/价态可由 --metal 使用。元数据字段语义同 protecting_groups（见上）；removal_conditions 指脱金属条件。
+# 内置模板默认全部 verified: false（未核实）→ 报告只列「待验证」；金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何）。
 chelation_metals:
-  Ga: 3
-  In: 3
-  Lu: 3
-  Y: 3
-  Gd: 3
-  Sm: 3
-  Eu: 3
-  Tb: 3
-  Ho: 3
-  Yb: 3
-  Ac: 3
-  Sc: 3
-  Cu: 2
+  Ga:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  In:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Lu:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Y:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Gd:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Sm:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Eu:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Tb:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Ho:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Yb:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Ac:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Sc:
+    charge: 3
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+  Cu:
+    charge: 2
+    removal_conditions: ""
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
 
 # 金属螯合说明（chelation_notes）：配位/去质子化规则与不表示的边界。
 chelation_notes:
   general: 金属螯合只支持 chelation_metals 中明确内置的元素与价态，且必须绑定到已通过 --label DOTA@SITE 或 --label NOTA@SITE 连接到肽上的标记；YAML 中未列出的金属一律拒绝（不猜价态/配位）。
   coordination: 按 DOTA（4 个 N + 3 个去质子化游离羧基，共 7 个给体，去质子化 3）或 NOTA（3 个 N + 2 个去质子化游离羧基，共 5 个给体，去质子化 2）的固定给体数绘制：标记模板中连接肽所用的那个羧基已形成酰胺键，不计入去质子化；每个给体以配位键连到金属，游离羧基按去质子化形式绘制（O⁻），并计算总形式电荷 = 金属离子电荷 − 去质子化数。
   geometry: 图中只表示给体–金属配位连接关系，不指定配位几何（如八面体/五角双锥/锥体）或立体构型；未表示轴向水分子、第二配位层、抗衡离子或同位素（如 ⁶⁸Ga、¹⁷⁷Lu 等同位素质量差异）信息，精确质量按最常见天然同位素组成计算。
+  verification: 金属脱除条件/正交性与来源未人工核实前只列「待验证」；金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何），如需三维结构请参考实验晶体结构或专门的配位计算。
 
 # 盐形式（salts）：内置酸加成盐及其中性分子模板；化学计量必须由 --salt NAME:COUNT 显式给出。
 salts:

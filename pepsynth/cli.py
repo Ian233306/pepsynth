@@ -132,6 +132,20 @@ def _cmd_annotate(args: argparse.Namespace) -> int:
     value = args.value.strip()
     if not key or not field or not value:
         raise ValueError("--key / --field / --value 均不能为空")
+    sign_target = args.target in ("protecting_group", "chelation_metal")
+    if sign_target:
+        if field != "verified":
+            raise ValueError(
+                "protecting_group / chelation_metal 用于保护基/金属元数据人工核实签署，"
+                "--field 固定填 verified；--value 写核实结论（脱除条件/正交性），"
+                "--note 写依据/来源（DOI/PMID/CSD/厂商）"
+            )
+        if not args.author.strip():
+            raise ValueError("protecting_group / chelation_metal 人工核实签署必须填写 --author（签署人）")
+        if not args.note.strip():
+            raise ValueError(
+                "protecting_group / chelation_metal 人工核实签署必须填写 --note（依据/来源，如 DOI/PMID/CSD/厂商）"
+            )
     store = ReportStore(Path(args.out))
     entry = {
         "sequence": args.sequence.strip() or "*",
@@ -147,6 +161,8 @@ def _cmd_annotate(args: argparse.Namespace) -> int:
     print(f"已追加到 {store.manual_path}")
     print(f"  target={entry['target']}  key={entry['key']}  field={entry['field']}")
     print("下次 analyze 时合入报告并保留痕迹（第 6 节）。")
+    if sign_target:
+        print("  保护基/金属元数据：已核实内容写成结论，未核实仍列入「待验证」。")
     return 0
 
 
@@ -416,17 +432,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_manual.add_argument("--out", default="out", help="输出根目录（默认 out）")
     p_manual.set_defaults(func=_cmd_manual_init)
 
-    p_annotate = sub.add_parser("annotate", help="向 manual.yaml 追加人工填写/标注（自动留痕）")
+    p_annotate = sub.add_parser(
+        "annotate",
+        help="向 manual.yaml 追加人工填写/标注（自动留痕）；target=protecting_group|chelation_metal 为保护基/金属元数据核实签署",
+    )
     p_annotate.add_argument("--target", required=True,
-                            choices=["dimension", "risk", "mechanism", "profile"],
-                            help="填写对象类型")
+                            choices=["dimension", "risk", "mechanism", "profile",
+                                     "protecting_group", "chelation_metal"],
+                            help="填写对象类型（protecting_group/chelation_metal：保护基/金属元数据人工核实签署）")
     p_annotate.add_argument("--key", required=True,
-                            help="维度 key / 风险编号 / 机理 key / 档案字段名")
-    p_annotate.add_argument("--field", required=True, help="字段名，如 实测裂解收率")
-    p_annotate.add_argument("--value", required=True, help="填写内容")
-    p_annotate.add_argument("--author", default="", help="填写人")
+                            help="维度 key / 风险编号 / 机理 key / 档案字段名 / 保护基名（如 Mtt）/ 金属元素（如 Ga）")
+    p_annotate.add_argument("--field", required=True,
+                            help="字段名，如 实测裂解收率；protecting_group/chelation_metal 固定填 verified")
+    p_annotate.add_argument("--value", required=True,
+                            help="填写内容；protecting_group/chelation_metal 写核实结论（脱除条件/正交性）")
+    p_annotate.add_argument("--author", default="", help="填写人（protecting_group/chelation_metal 必填，作为签署人）")
     p_annotate.add_argument("--date", default="", help="填写日期（默认今天）")
-    p_annotate.add_argument("--note", default="", help="备注")
+    p_annotate.add_argument("--note", default="",
+                            help="备注；protecting_group/chelation_metal 必填：依据/来源（DOI/PMID/CSD/厂商）")
     p_annotate.add_argument("--sequence", default="*",
                             help="限定序列（ProForma 或裸序列；默认 * 对所有序列生效）")
     p_annotate.add_argument("--out", default="out", help="输出根目录（默认 out）")
