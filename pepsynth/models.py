@@ -240,7 +240,7 @@ class AnalysisContext:
     """用户提供的工艺上下文。工具不猜测这些值，缺省即视为未知。"""
 
     ph: float = 7.0
-    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether
+    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether / triazole / thioether
     labels: list[str] = field(default_factory=list)  # "NAME" 仅记录说明；"NAME@SITE" 绘制连接结构（SITE=N 或残基位置）
     disulfides: list[str] = field(default_factory=list)  # 二硫键配对 "i-j"（两个未修饰 Cys 位置）
     lactams: list[str] = field(default_factory=list)  # 内酰胺配对 "i-j"（侧链-侧链）/ "N-j" / "i-C"（侧链-主链）
@@ -248,8 +248,10 @@ class AnalysisContext:
     staples: list[str] = field(default_factory=list)  # 订书肽配对 "i-j"（两个未修饰 S5/R8 残基）
     diaryl_ethers: list[str] = field(default_factory=list)  # 二芳基醚配对 "i-j"（未修饰 3-I-Tyr 与 Tyr）
     protections: list[str] = field(default_factory=list)  # 覆盖保护基 "TARGET=GROUP"（需 --protected 基础形式）
-    metals: list[str] = field(default_factory=list)  # 金属螯合 "ELEMENT[@TARGET]"（绑定 DOTA/NOTA 标记）
+    metals: list[str] = field(default_factory=list)  # 金属螯合 "ELEMENT[@TARGET]"（绑定 chelators 表中的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA）
     salts: list[str] = field(default_factory=list)  # 盐形式 "NAME:COUNT"（酸加成盐，中性计量加合物）
+    triazoles: list[str] = field(default_factory=list)  # 三唑环化配对 "SITE1-SITE2"（Azide 标记 + Alkyne 标记）
+    thioethers: list[str] = field(default_factory=list)  # 硫醚环化配对 "SITE1-SITE2"（Maleimide 标记 + 未修饰 Cys）
     target_mass_mg: float | None = None
     resin_loading_mmol_g: float | None = None
     excess_equiv: float | None = None

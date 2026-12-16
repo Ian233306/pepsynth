@@ -439,6 +439,8 @@ def test_options_from_context_maps_all_fields() -> None:
         lactams=["2-4"],
         labels=["Biotin@N"],
         protected="fmoc-tbu",
+        triazoles=["N-2"],
+        thioethers=["1-5"],
     )
     assert options_from_context(ctx) == DepictOptions(
         cyclization="disulfide",
@@ -446,6 +448,8 @@ def test_options_from_context_maps_all_fields() -> None:
         lactams=("2-4",),
         labels=("Biotin@N",),
         protected="fmoc-tbu",
+        triazoles=("N-2",),
+        thioethers=("1-5",),
     )
     assert options_from_context(AnalysisContext()) == DepictOptions()
 
@@ -840,7 +844,7 @@ def test_protected_form_templates_match_group_nets() -> None:
     assert set(forms) == {
         "fmoc-tbu", "fmoc-tbu-pmc", "fmoc-tbu-acm", "boc-bzl",
         "fmoc-tbu-mtt", "fmoc-tbu-alloc", "fmoc-tbu-ivdde", "fmoc-tbu-dde",
-        "fmoc-tbu-mob", "fmoc-tbu-bom", "fmoc-tbu-mts", "fmoc-tbu-mtr",
+        "fmoc-tbu-mob", "fmoc-tbu-stbu", "fmoc-tbu-mmt", "fmoc-tbu-bom", "fmoc-tbu-mts", "fmoc-tbu-mtr",
         "boc-bzl-nitro", "boc-bzl-z", "boc-bzl-mob",
     }
     for name, pform in forms.items():
@@ -1548,10 +1552,10 @@ def test_extended_template_groups_families_and_signed_formula() -> None:
     assert _parse_formula("H-1NO2") == {"H": -1, "N": 1, "O": 2}
 
     groups = tpl["protecting_groups"]
-    assert len(groups) == 24
+    assert len(groups) == 26
     assert {"Acm", "Alloc", "Boc", "Bom", "Bzl", "2-BrZ", "2-ClZ", "Dde", "DNP", "For",
             "ivDde", "Mob", "Mtr", "Mts", "Mtt", "NO2", "OBzl", "OtBu", "Pbf", "Pmc",
-            "tBu", "Tos", "Trt", "Z"} == set(groups)
+            "tBu", "Tos", "Trt", "Z", "StBu", "Mmt"} == set(groups)
     for gname, group in groups.items():
         gf = _parse_formula(group["formula"])
         for key, unit in group["units"].items():
@@ -1580,7 +1584,11 @@ def test_extended_template_groups_families_and_signed_formula() -> None:
     assert "不体现金属离子配位" in tpl["label_notes"]["DOTA"]
     assert "不体现金属离子配位" in tpl["label_notes"]["NOTA"]
 
-    assert set(tpl["salts"]) == {"tfa", "acetate", "formate", "hcl"}
+    assert set(tpl["salts"]) == {
+        "tfa", "acetate", "formate", "hcl",
+        "mesylate", "tosylate", "phosphate", "sulfate",
+        "citrate", "succinate", "maleate", "oxalate",
+    }
     for salt in tpl["salts"].values():
         assert _mol_formula(salt["smiles"]) == salt["formula"]
 
@@ -1984,13 +1992,13 @@ def test_metal_chelation_binds_dota_nota_and_closes_charge_mass() -> None:
     assert "[Ga+3]" in multi["smiles"] and "[Cu+2]" in multi["smiles"]
 
     bad_cases = [
-        ("K", DepictOptions(metals=("Ga",)), "找不到可连接的 DOTA/NOTA 标记"),
-        ("K", DepictOptions(labels=("Biotin@N",), metals=("Ga@N",)), "找不到可连接的 DOTA/NOTA 标记"),
+        ("K", DepictOptions(metals=("Ga",)), "找不到可连接的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA"),
+        ("K", DepictOptions(labels=("Biotin@N",), metals=("Ga@N",)), "找不到可连接的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA"),
         ("K", DepictOptions(labels=("DOTA@K1",), metals=("Al@K1",)), "未内置金属 Al 的螯合模板（不猜测价态/配位"),
-        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K2",)), "--metal 目标 K2 未匹配到可用于 Ga 的 DOTA/NOTA 标记"),
-        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@N",)), "--metal 目标 N 未匹配到可用于 Ga 的 DOTA/NOTA 标记"),
+        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K2",)), "--metal 目标 K2 未匹配到可用于 Ga 的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA"),
+        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@N",)), "--metal 目标 N 未匹配到可用于 Ga 的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA"),
         ("K", DepictOptions(labels=("DOTA@K1", "NOTA@N"), metals=("Ga",)), "存在多个可连接标记（DOTA@K1、NOTA@N），请用 Ga@TARGET 指定"),
-        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1", "Cu@K1")), "标记 DOTA@K1 已结合其他金属（每个 DOTA/NOTA 标记只结合一个金属离子）"),
+        ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1", "Cu@K1")), "标记 DOTA@K1 已结合其他金属（每个螯合剂标记只结合一个金属离子）"),
         ("K", DepictOptions(labels=("DOTA@K1",), metals=("@K1",)), "金属元素不能为空"),
         ("K", DepictOptions(protected="fmoc-tbu", labels=("DOTA@K1",), metals=("Ga@K1",)), "与金属螯合冲突"),
         ("K", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K1",), salts=("tfa:1",)), "--salt 与 --metal 不能组合"),
@@ -2045,7 +2053,7 @@ def test_salt_forms_render_as_neutral_stoichiometric_adducts_and_refuse() -> Non
         ("K", DepictOptions(salts=("tfa:0",)), "盐化学计量 0 超出支持范围（1–20；须为正整数）"),
         ("K", DepictOptions(salts=("tfa:-1",)), "盐化学计量 -1 超出支持范围（1–20；须为正整数）"),
         ("K", DepictOptions(salts=("tfa:21",)), "盐化学计量 21 超出支持范围（1–20；须为正整数）"),
-        ("K", DepictOptions(salts=("citrate:1",)), "未内置盐形式 citrate（仅内置酸加成盐：tfa、acetate、formate、hcl"),
+        ("K", DepictOptions(salts=("lactate:1",)), "未内置盐形式 lactate（仅内置酸加成盐：tfa、acetate、formate、hcl"),
         ("K", DepictOptions(salts=("na:1",)), "碱金属/碱土金属盐（Na/K/Ca/Mg）未内置"),
         ("K", DepictOptions(salts=("K:1",)), "碱金属/碱土金属盐（Na/K/Ca/Mg）未内置"),
         ("K", DepictOptions(protected="fmoc-tbu", salts=("tfa:1",)), "与盐形式冲突"),
@@ -2245,7 +2253,7 @@ def test_metal_and_salt_error_hints_list_options() -> None:
     assert "可用标记：DOTA@K1（示例：Ga@DOTA@K1）" in msg
 
     msg = _depict_error("K", DepictOptions(metals=("Ga@DOTA@K1",)))
-    assert "找不到可连接的 DOTA/NOTA 标记" in msg
+    assert "找不到可连接的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA" in msg
     assert "可用连接位点：@N、@K1" in msg
     assert "示例：--label DOTA@N --metal Ga@DOTA@N" in msg
     assert "已内置金属（形式电荷）：Ga（+3）" in msg
@@ -2258,7 +2266,7 @@ def test_metal_and_salt_error_hints_list_options() -> None:
     assert "请用 Ga@TARGET 指定（如 Ga@DOTA@K1 或 Ga@NOTA@N）" in msg
 
     msg = _depict_error("KSK", DepictOptions(labels=("DOTA@K1",), metals=("Ga@K2",)))
-    assert "--metal 目标 K2 未匹配到可用于 Ga 的 DOTA/NOTA 标记" in msg
+    assert "--metal 目标 K2 未匹配到可用于 Ga 的螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA" in msg
     assert "示例：Ga@DOTA@K1" in msg
 
     msg = _depict_error("K", DepictOptions(salts=("tfa",)))
@@ -2267,11 +2275,17 @@ def test_metal_and_salt_error_hints_list_options() -> None:
     assert "tfa:<正整数>" in msg
 
     msg = _depict_error("K", DepictOptions(salts=("tfa=2",)))
-    assert "内置盐及写法示例：tfa:1、acetate:1、formate:1、hcl:1" in msg
+    assert (
+        "内置盐及写法示例：tfa:1、acetate:1、formate:1、hcl:1、mesylate:1、tosylate:1、"
+        "phosphate:1、sulfate:1、citrate:1、succinate:1、maleate:1、oxalate:1"
+    ) in msg
 
-    msg = _depict_error("K", DepictOptions(salts=("citrate:1",)))
-    assert "未内置盐形式 citrate" in msg
-    assert "可用写法：tfa:1、acetate:1、formate:1、hcl:1" in msg
+    msg = _depict_error("K", DepictOptions(salts=("lactate:1",)))
+    assert "未内置盐形式 lactate" in msg
+    assert (
+        "可用写法：tfa:1、acetate:1、formate:1、hcl:1、mesylate:1、tosylate:1、"
+        "phosphate:1、sulfate:1、citrate:1、succinate:1、maleate:1、oxalate:1"
+    ) in msg
 
 
 def test_label_site_error_hints_list_candidates() -> None:
@@ -2374,7 +2388,7 @@ _META_FIELDS = (
 def test_metadata_schema_defaults_unverified() -> None:
     tpl = _tpl()
     groups = tpl["protecting_groups"]
-    assert len(groups) == 24
+    assert len(groups) == 26
     for key, entry in groups.items():
         for field in _META_FIELDS:
             assert field in entry, (key, field)
@@ -2704,3 +2718,512 @@ def test_cli_depict_json_includes_metadata_but_not_sdf_body(tmp_path: Path, caps
     assert "field 固定填 verified" in text
     assert "value 写核实结论" in text
 
+
+
+# --------------------------------------------------------------------------
+# 方向3：内置模板扩充（新染料/螯合剂/保护基/盐 + 三唑/硫醚环化反应模板）
+# --------------------------------------------------------------------------
+
+
+def _label_fragments_equivalent(mol, n_acid: int) -> bool:
+    patt = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
+    matches = mol.GetSubstructMatches(patt)
+    if len(matches) != n_acid:
+        return False
+    fragments = set()
+    for _c_idx, _o_dbl, oh_idx in matches:
+        rw = Chem.RWMol(mol)
+        rw.RemoveAtom(oh_idx)
+        frag = rw.GetMol()
+        Chem.SanitizeMol(frag)
+        fragments.add(Chem.MolToSmiles(frag))
+    return len(fragments) == 1
+
+
+def test_direction3_new_labels_and_chelator_templates_match_pubchem() -> None:
+    tpl = _tpl()
+    labels = tpl["labels"]
+    acid_patt = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
+    expected = {
+        "AMCA": (129367, "C12H11NO4", 233.0688),
+        "Mca": (342221, "C12H10O5", 234.0528),
+        "Abz": (227, "C7H7NO2", 137.0477),
+        "5-TAMRA": (2762602, "C25H22N2O5", 430.1529),
+        "6-TAMRA": (2762604, "C25H22N2O5", 430.1529),
+    }
+    for name, (cid, formula, mono) in expected.items():
+        spec = labels[name]
+        assert spec["reactive"] == "carboxyl"
+        assert spec["source"].startswith(f"PubChem CID {cid}")
+        mol = Chem.MolFromSmiles(spec["smiles"])
+        assert mol is not None, name
+        assert rdMolDescriptors.CalcMolFormula(mol) == formula, name
+        assert Descriptors.ExactMolWt(mol) == pytest.approx(mono, abs=1e-3), name
+        assert Chem.GetFormalCharge(mol) == 0, name
+        assert len(mol.GetSubstructMatches(acid_patt)) == 1, name
+    tamra5 = Chem.MolFromSmiles(labels["5-TAMRA"]["smiles"])
+    tamra6 = Chem.MolFromSmiles(labels["6-TAMRA"]["smiles"])
+    assert Chem.MolToSmiles(tamra5) != Chem.MolToSmiles(tamra6)
+    # 罗丹明类闭环内酯式：两个二甲氨基 N + 四环体系（氧杂蒽 + 内酯）
+    for mol in (tamra5, tamra6):
+        assert rdMolDescriptors.CalcNumRings(mol) == 5
+        assert sum(1 for a in mol.GetAtoms() if a.GetSymbol() == "N") == 2
+    for name in ("5-TAMRA", "6-TAMRA"):
+        assert "闭环内酯式" in tpl["label_notes"][name]
+
+    chel = tpl["chelators"]
+    assert set(chel) == {"DOTA", "NOTA", "TETA", "EDTA", "NTA"}
+    expect_chel = {
+        "DOTA": (4, 3),
+        "NOTA": (3, 2),
+        "TETA": (4, 3),
+        "EDTA": (2, 3),
+        "NTA": (1, 2),
+    }
+    for name, (n_d, o_d) in expect_chel.items():
+        assert chel[name]["n_donors"] == n_d and chel[name]["o_donors"] == o_d, name
+        assert name in labels, name
+        assert "不体现金属离子配位" in tpl["label_notes"][name], name
+    expected_chel = {
+        "EDTA": (6049, "C10H16N2O8", 292.0907, 4),
+        "NTA": (8758, "C6H9NO6", 191.0430, 3),
+        "TETA": (450233, "C18H32N4O8", 432.2220, 4),
+    }
+    for name, (cid, formula, mono, n_acid) in expected_chel.items():
+        spec = labels[name]
+        assert spec["reactive"] == "carboxyl"
+        assert spec["source"].startswith(f"PubChem CID {cid}")
+        mol = Chem.MolFromSmiles(spec["smiles"])
+        assert mol is not None, name
+        assert rdMolDescriptors.CalcMolFormula(mol) == formula, name
+        assert Descriptors.ExactMolWt(mol) == pytest.approx(mono, abs=1e-3), name
+        assert _label_fragments_equivalent(mol, n_acid), name
+
+    # 新荧光标记经羧基酰化闭环渲染（酰胺键，脱去 H2O）
+    rendered = {
+        "AMCA@K1": ("AMCA", "C18H23N3O5", 361.1638, 233.0688),
+        "Mca@K1": ("Mca", "C18H22N2O6", 362.1478, 234.0528),
+        "Abz@K1": ("Abz", "C13H19N3O3", 265.1426, 137.0477),
+        "5-TAMRA@K1": ("5-TAMRA", "C31H34N4O6", 558.2478, 430.1529),
+        "6-TAMRA@K1": ("6-TAMRA", "C31H34N4O6", 558.2478, 430.1529),
+    }
+    for label, (key, formula, mono, _label_mono) in rendered.items():
+        res = depict_peptide("K", options=DepictOptions(labels=(label,)))
+        assert res["ok"] is True, label
+        assert res["formula"] == formula, label
+        assert res["mono_mass"] == pytest.approx(mono, abs=2e-3), label
+        assert res["formal_charge"] == 0
+        assert res["form"] == "线性前体 + 标记/偶联物"
+        assert res["formula_delta"].startswith("+") and f"（{label}）" in res["formula_delta"]
+        assert f"PubChem CID {expected[key][0]}" in "\n".join(res["notes"])
+        mol = Chem.MolFromSmiles(res["smiles"])
+        assert rdMolDescriptors.CalcMolFormula(mol) == formula
+
+
+def test_direction3_chelator_labels_bind_metals_and_close_charge_mass() -> None:
+    edta = depict_peptide("K", options=DepictOptions(labels=("EDTA@K1",), metals=("Ga@EDTA@K1",)))
+    assert edta["formula"] == "C16H25GaN4O9"
+    assert edta["mono_mass"] == pytest.approx(486.0877, abs=2e-3)
+    assert edta["formal_charge"] == 0
+    assert edta["form"] == "线性前体 + 标记/偶联物 + 金属螯合"
+    assert edta["formula_delta"] == "+C10H14N2O7（EDTA@K1）；+Ga-H3（金属螯合 Ga@EDTA@K1）"
+    assert any("EDTA 2 个叔胺 N + 3 个去质子化游离羧基" in n for n in edta["notes"])
+    assert any("总形式电荷 +3 − 去质子化 = +0" in n for n in edta["notes"])
+    assert "->" in edta["smiles"]
+
+    edta_cu = depict_peptide("K", options=DepictOptions(labels=("EDTA@K1",), metals=("Cu@EDTA@K1",)))
+    assert edta_cu["formula"] == "C16H25CuN4O9"
+    assert edta_cu["mono_mass"] == pytest.approx(480.0918, abs=2e-3)
+    assert edta_cu["formal_charge"] == -1
+    assert "[Cu+2]" in edta_cu["smiles"]
+
+    nta = depict_peptide("K", options=DepictOptions(labels=("NTA@K1",), metals=("Ga@NTA@K1",)))
+    assert nta["formula"] == "C12H19GaN3O7"
+    assert nta["mono_mass"] == pytest.approx(386.0479, abs=2e-3)
+    assert nta["formal_charge"] == 1
+    assert nta["formula_delta"] == "+C6H7NO5（NTA@K1）；+Ga-H2（金属螯合 Ga@NTA@K1）"
+    assert any("NTA 1 个叔胺 N + 2 个去质子化游离羧基" in n for n in nta["notes"])
+
+    teta = depict_peptide("K", options=DepictOptions(labels=("TETA@K1",), metals=("Ga@TETA@K1",)))
+    assert teta["formula"] == "C24H41GaN6O9"
+    assert teta["mono_mass"] == pytest.approx(626.2191, abs=2e-3)
+    assert teta["formal_charge"] == 0
+    assert teta["formula_delta"] == "+C18H30N4O7（TETA@K1）；+Ga-H3（金属螯合 Ga@TETA@K1）"
+    assert any("TETA 4 个叔胺 N + 3 个去质子化游离羧基" in n for n in teta["notes"])
+
+    multi = depict_peptide(
+        "K", options=DepictOptions(labels=("DOTA@N", "EDTA@K1"), metals=("Ga@N", "Lu@K1"))
+    )
+    assert multi["formula"] == "C32H48GaLuN8O16"
+    assert multi["mono_mass"] == pytest.approx(1044.1852, abs=4e-3)
+    assert multi["formal_charge"] == 0
+    assert multi["formula_delta"] == (
+        "+C16H26N4O7（DOTA@N）；+C10H14N2O7（EDTA@K1）；"
+        "+Ga-H3（金属螯合 Ga@N）；+Lu-H3（金属螯合 Lu@K1）"
+    )
+    assert "[Ga+3]" in multi["smiles"] and "[Lu+3]" in multi["smiles"]
+    assert multi["smiles"].count("->") >= 7
+
+    bad_cases = [
+        ("KK", DepictOptions(labels=("EDTA@K1",), metals=("Ga@K2",)),
+         "--metal 目标 K2 未匹配到可用于 Ga 的螯合剂标记"),
+        ("K", DepictOptions(labels=("NTA@K1",), metals=("Ga@NTA@K1", "Cu@NTA@K1")),
+         "每个螯合剂标记只结合一个金属离子"),
+        ("K", DepictOptions(labels=("EDTA@K1",), metals=("Ga@EDTA@K1",), salts=("tfa:1",)),
+         "--salt 与 --metal 不能组合"),
+        ("K", DepictOptions(labels=("EDTA",), metals=("Ga@EDTA@K1",)), "找不到可连接的螯合剂标记"),
+    ]
+    for seq, opts, fragment in bad_cases:
+        with pytest.raises(DepictionError) as exc:
+            depict_peptide(seq, options=opts)
+        assert fragment in str(exc.value), (seq, opts, fragment)
+
+
+def test_direction3_new_salts_render_as_neutral_adducts(capsys) -> None:
+    cases = {
+        "mesylate:1": ("C7H18N2O5S", 242.0936, "+CH4O3S（1×甲磺酸（MsOH），盐形式）"),
+        "tosylate:1": ("C13H22N2O5S", 318.1249, "+C7H8O3S（1×对甲苯磺酸（TsOH），盐形式）"),
+        "phosphate:1": ("C6H17N2O6P", 244.0824, "+H3O4P（1×磷酸，盐形式）"),
+        "sulfate:1": ("C6H16N2O6S", 244.0729, "+H2O4S（1×硫酸，盐形式）"),
+        "citrate:1": ("C12H22N2O9", 338.1325, "+C6H8O7（1×柠檬酸，盐形式）"),
+        "succinate:1": ("C10H20N2O6", 264.1321, "+C4H6O4（1×琥珀酸，盐形式）"),
+        "maleate:1": ("C10H18N2O6", 262.1165, "+C4H4O4（1×马来酸，盐形式）"),
+        "oxalate:1": ("C8H16N2O6", 236.1008, "+C2H2O4（1×草酸，盐形式）"),
+    }
+    for spec, (formula, mass, delta) in cases.items():
+        res = depict_peptide("K", options=DepictOptions(salts=(spec,)))
+        assert res["ok"] is True, spec
+        assert res["formula"] == formula, spec
+        assert res["mono_mass"] == pytest.approx(mass, abs=2e-3), spec
+        assert res["formal_charge"] == 0, spec
+        assert res["formula_delta"] == delta, spec
+        assert res["form"] == "线性前体 + 盐形式"
+        assert "." in res["smiles"]
+        assert any("不指定质子转移/质子化位点或离子对" in n for n in res["notes"])
+
+    multi = depict_peptide("K", options=DepictOptions(salts=("mesylate:1", "oxalate:2")))
+    assert multi["formula"] == "C11H22N2O13S"
+    assert multi["formula_delta"] == (
+        "+CH4O3S（1×甲磺酸（MsOH），盐形式）；+C4H4O8（2×草酸，盐形式）"
+    )
+    upper = depict_peptide("K", options=DepictOptions(salts=("TOSYLATE:1",)))
+    assert upper["formula"] == "C13H22N2O5S"
+    assert main(["depict", "K", "--salt", "citrate:1", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["formula"] == "C12H22N2O9" and payload["form"] == "线性前体 + 盐形式"
+
+
+def test_direction3_stbu_and_mmt_groups_and_variants_render() -> None:
+    tpl = _tpl()
+    for grp, formula in (("StBu", "C4H8S"), ("Mmt", "C20H16O")):
+        entry = tpl["protecting_groups"][grp]
+        assert entry["formula"] == formula
+        assert entry["verified"] is False and entry["sources"] == []
+        assert isinstance(entry["removal_conditions"], str) and entry["removal_conditions"]
+        assert set(entry["units"]) == {"C", "D-C"}
+        assert "PubChem CID" in entry["source"]
+
+    stbu = depict_peptide("CK", options=DepictOptions(protected="fmoc-tbu-stbu"))
+    assert stbu["form"] == "Fmoc/tBu-Cys(StBu) 保护形式"
+    assert stbu["formula"] == "C33H45N3O7S2"
+    assert stbu["mono_mass"] == pytest.approx(659.2699, abs=3e-3)
+    assert stbu["formula_delta"] == "+C24H26O4S（Fmoc/tBu-Cys(StBu) 保护形式）"
+    assert any("variant_of=fmoc-tbu" in n for n in stbu["notes"])
+    assert [m["key"] for m in stbu["metadata"]] == ["Fmoc", "StBu", "Boc"]
+    assert any("保护基 StBu（叔丁硫基）" in t and "未核实—待验证" in t for t in stbu["to_verify"])
+
+    mmt = depict_peptide("CK", options=DepictOptions(protected="fmoc-tbu-mmt"))
+    assert mmt["form"] == "Fmoc/tBu-Cys(Mmt) 保护形式"
+    assert mmt["formula"] == "C49H53N3O8S"
+    assert mmt["mono_mass"] == pytest.approx(843.3553, abs=3e-3)
+    assert mmt["formula_delta"] == "+C40H34O5（Fmoc/tBu-Cys(Mmt) 保护形式）"
+    assert "Mmt" in [m["key"] for m in mmt["metadata"]]
+
+    # --protect 覆盖同样可用，产物与变体一致
+    override_stbu = depict_peptide(
+        "CK", options=DepictOptions(protected="fmoc-tbu", protections=("C=StBu",))
+    )
+    assert override_stbu["formula"] == stbu["formula"]
+    assert override_stbu["smiles"] == stbu["smiles"]
+    assert override_stbu["form"] == "Fmoc/tBu 保护形式（覆盖：C→StBu）"
+    override_mmt = depict_peptide(
+        "CK", options=DepictOptions(protected="fmoc-tbu", protections=("C=Mmt",))
+    )
+    assert override_mmt["formula"] == mmt["formula"]
+    assert override_mmt["smiles"] == mmt["smiles"]
+
+    # 未保护 Cys 的 fmoc-tbu 不含 StBu/Mmt 净增；D-Cys 同样可保护
+    plain = depict_peptide("CK", options=DepictOptions(protected="fmoc-tbu"))
+    assert plain["formula"] != stbu["formula"] and plain["formula"] != mmt["formula"]
+    d_cys = depict_peptide(
+        "X[D-C]K", options=DepictOptions(protected="fmoc-tbu", protections=("C=Mmt",))
+    )
+    assert d_cys["formula"] == mmt["formula"]
+    assert d_cys["smiles"] != mmt["smiles"]  # D-Cys 构型保留
+
+    protect = depict.list_protect_options("CK", protected="fmoc-tbu")
+    c_pos = protect["positions"][0]
+    assert c_pos["residue"] == "C" and c_pos["base_group"] == "Trt"
+    assert "StBu" in c_pos["available_groups"] and "Mmt" in c_pos["available_groups"]
+    assert "fmoc-tbu-stbu" in protect["protected_options"]
+    assert "fmoc-tbu-mmt" in protect["protected_options"]
+
+
+def test_direction3_triazole_cyclization_renders_and_refuses(capsys) -> None:
+    opts = DepictOptions(
+        cyclization="triazole",
+        labels=("Azide@N", "Alkyne@K1"),
+        triazoles=("N-1",),
+    )
+    res = depict_peptide("KA", options=opts)
+    assert res["ok"] is True
+    assert res["formula"] == "C17H26N6O5"
+    assert res["mono_mass"] == pytest.approx(394.1965, abs=2e-3)
+    assert res["formal_charge"] == 0
+    assert res["form"] == "线性前体 + 三唑环化 + 标记/偶联物"
+    assert res["formula_delta"] == (
+        "+C3H3N3O（Azide@N）；+C5H4O（Alkyne@K1）；"
+        "±0（三唑环化 Azide@N+Alkyne@K1，原子守恒）"
+    )
+    notes = "\n".join(res["notes"])
+    assert "三唑环化：Azide@N + Alkyne@K1；" in notes
+    assert "1,4-二取代 1,2,3-三唑" in notes
+    assert "不表示 1,5-异构体" in notes
+    mol = Chem.MolFromSmiles(res["smiles"])
+    assert rdMolDescriptors.CalcMolFormula(mol) == "C17H26N6O5"
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[CX2]#[CX2]"))) == 0
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[N-]=[N+]=N"))) == 0
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("c1cnnn1"))) == 1
+    assert rdMolDescriptors.CalcNumRings(mol) == 2  # 三唑环 + 侧链-主链大环
+    assert "[N+]" not in res["smiles"] and "[N-]" not in res["smiles"]
+
+    # 位点顺序与标记参数顺序均不影响产物
+    rev = depict_peptide(
+        "KA",
+        options=DepictOptions(
+            cyclization="triazole",
+            labels=("Alkyne@K1", "Azide@N"),
+            triazoles=("1-N",),
+        ),
+    )
+    assert rev["smiles"] == res["smiles"] and rev["formula"] == res["formula"]
+    # 不带 --cyclization 也可由 --triazole 直接触发成环
+    bare = depict_peptide(
+        "KA", options=DepictOptions(labels=("Azide@N", "Alkyne@K1"), triazoles=("N-1",))
+    )
+    assert bare["smiles"] == res["smiles"]
+    assert bare["form"] == "线性前体 + 三唑环化 + 标记/偶联物"
+
+    # 两个独立配对：N 端叠氮+K1 炔、K2 炔+K3 叠氮
+    two = depict_peptide(
+        "KKK",
+        options=DepictOptions(
+            cyclization="triazole",
+            labels=("Azide@N", "Alkyne@K1", "Alkyne@K2", "Azide@K3"),
+            triazoles=("N-1", "2-3"),
+        ),
+    )
+    assert two["formula"] == "C34H52N12O8"
+    assert two["mono_mass"] == pytest.approx(756.4031, abs=3e-3)
+    assert two["formal_charge"] == 0
+    assert two["formula_delta"].count("±0（三唑环化") == 2
+    assert "±0（三唑环化 Azide@N+Alkyne@K1，原子守恒）" in two["formula_delta"]
+    assert "±0（三唑环化 Azide@K3+Alkyne@K2，原子守恒）" in two["formula_delta"]
+    mol2 = Chem.MolFromSmiles(two["smiles"])
+    assert len(mol2.GetSubstructMatches(Chem.MolFromSmarts("c1cnnn1"))) == 2
+
+    hint = depict_peptide(
+        "KA",
+        options=DepictOptions(cyclization="triazole", labels=("Azide@N", "Alkyne@K1")),
+    )
+    assert hint["form"] == "线性前体 + 标记/偶联物"
+    assert any("环化提示 --cyclization triazole 未给出三唑环化配对" in n for n in hint["notes"])
+
+    bad_cases = [
+        ("KA", DepictOptions(labels=("Azide@N", "Alkyne@K1"), triazoles=("N",)),
+         "三唑环化配对格式应为 SITE1-SITE2"),
+        ("KA", DepictOptions(labels=("Azide@N", "Alkyne@K1"), triazoles=("1-1",)),
+         "三唑环化需要两个不同的位点"),
+        ("KA", DepictOptions(labels=("Azide@N", "Alkyne@K1"), triazoles=("N-9",)),
+         "三唑环化位置 9 超出序列范围（1–2）"),
+        ("KA", DepictOptions(labels=("Azide@N", "Alkyne@K1"), triazoles=("N-2",)),
+         "三唑环化位点 2 没有标记/偶联物"),
+        ("KK", DepictOptions(labels=("Azide@N", "Biotin@K1", "Alkyne@K2"), triazoles=("N-1",)),
+         "三唑环化位点 1 的标记为 Biotin@K1，不是 Azide 或 Alkyne"),
+        ("KK", DepictOptions(labels=("Azide@N", "Azide@K1"), triazoles=("N-1",)),
+         "当前位点 N 与 1 均为 Azide 标记"),
+        ("KKK", DepictOptions(
+            labels=("Azide@N", "Alkyne@K1", "Alkyne@K2", "Azide@K3"), triazoles=("N-1", "N-2")
+         ), "标记 Azide@N 已出现在其他三唑环化配对中"),
+        ("KA", DepictOptions(protected="fmoc-tbu", labels=("Azide@N", "Alkyne@K1"), triazoles=("N-1",)),
+         "保护形式 Fmoc/tBu 保护形式 与三唑环化冲突"),
+    ]
+    for seq, o, fragment in bad_cases:
+        with pytest.raises(DepictionError) as exc:
+            depict_peptide(seq, options=o)
+        assert fragment in str(exc.value), (seq, o, fragment)
+
+    assert main(
+        [
+            "depict", "KA", "--label", "Azide@N", "--label", "Alkyne@K1",
+            "--cyclization", "triazole", "--triazole", "N-1", "--json",
+        ]
+    ) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 三唑环化 + 标记/偶联物"
+    assert payload["formula"] == "C17H26N6O5"
+    assert "±0（三唑环化 Azide@N+Alkyne@K1，原子守恒）" in payload["formula_delta"]
+
+
+def test_direction3_thioether_cyclization_renders_and_refuses(capsys) -> None:
+    opts = DepictOptions(
+        cyclization="thioether",
+        labels=("Maleimide@K1",),
+        thioethers=("1-2",),
+    )
+    res = depict_peptide("KC", options=opts)
+    assert res["ok"] is True
+    assert res["formula"] == "C19H30N4O6S"
+    assert res["mono_mass"] == pytest.approx(442.1886, abs=2e-3)
+    assert res["formal_charge"] == 0
+    assert res["form"] == "线性前体 + 硫醚环化 + 标记/偶联物"
+    assert res["formula_delta"] == (
+        "+C10H11NO3（Maleimide@K1）；±0（硫醚环化 Maleimide@K1+Cys2，原子守恒）"
+    )
+    notes = "\n".join(res["notes"])
+    assert "硫醚环化：Maleimide@K1 + 第 2 位 C；" in notes
+    assert "Michael 加成" in notes
+    assert "不表示水解/开环或反应条件" in notes
+    mol = Chem.MolFromSmiles(res["smiles"])
+    assert rdMolDescriptors.CalcMolFormula(mol) == "C19H30N4O6S"
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3]=[CX3]"))) == 0
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[CX4][SX2]"))) == 2
+    assert rdMolDescriptors.CalcNumRings(mol) == 2  # 琥珀酰亚胺环 + 大环
+    assert any(a.GetSymbol() == "S" and a.GetTotalNumHs() == 0 for a in mol.GetAtoms())
+
+    rev = depict_peptide(
+        "KC",
+        options=DepictOptions(cyclization="thioether", labels=("Maleimide@K1",), thioethers=("2-1",)),
+    )
+    assert rev["smiles"] == res["smiles"] and rev["formula"] == res["formula"]
+    nterm = depict_peptide(
+        "KC",
+        options=DepictOptions(cyclization="thioether", labels=("Maleimide@N",), thioethers=("N-2",)),
+    )
+    assert nterm["formula"] == "C19H30N4O6S"
+    assert nterm["formula_delta"] == (
+        "+C10H11NO3（Maleimide@N）；±0（硫醚环化 Maleimide@N+Cys2，原子守恒）"
+    )
+    assert nterm["smiles"] != res["smiles"]  # N 端连接与 Lys 侧链连接为不同大环
+    nterm_mol = Chem.MolFromSmiles(nterm["smiles"])
+    assert rdMolDescriptors.CalcMolFormula(nterm_mol) == "C19H30N4O6S"
+    assert len(nterm_mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3]=[CX3]"))) == 0
+    bare = depict_peptide("KC", options=DepictOptions(labels=("Maleimide@K1",), thioethers=("1-2",)))
+    assert bare["smiles"] == res["smiles"]
+    assert bare["form"] == "线性前体 + 硫醚环化 + 标记/偶联物"
+
+    hint = depict_peptide("KC", options=DepictOptions(cyclization="thioether", labels=("Maleimide@K1",)))
+    assert hint["form"] == "线性前体 + 标记/偶联物"
+    assert any("环化提示 --cyclization thioether 未给出硫醚环化配对" in n for n in hint["notes"])
+
+    bad_cases = [
+        ("KC", DepictOptions(labels=("Maleimide@K1",), thioethers=("1",)),
+         "硫醚环化配对格式应为 SITE1-SITE2"),
+        ("KC", DepictOptions(labels=("Maleimide@K1",), thioethers=("1-1",)),
+         "硫醚环化需要两个不同的位点"),
+        ("KC", DepictOptions(labels=("Maleimide@K1",), thioethers=("1-5",)),
+         "硫醚环化位置 5 超出序列范围（1–2）"),
+        ("KA", DepictOptions(labels=("Maleimide@K1",), thioethers=("1-2",)),
+         "硫醚环化位点 2 既不是未修饰 Cys 残基，也未连接 Maleimide 标记（当前为 A）"),
+        ("KC", DepictOptions(labels=("Biotin@K1",), thioethers=("1-2",)),
+         "硫醚环化位点 1 的标记为 Biotin@K1，不是 Maleimide"),
+        ("KK", DepictOptions(labels=("Maleimide@K1",), thioethers=("1-2",)),
+         "硫醚环化位点 2 既不是未修饰 Cys 残基，也未连接 Maleimide 标记（当前为 K）"),
+        ("CC", DepictOptions(thioethers=("1-2",)),
+         "当前位点 1、2 均为 Cys，未找到 Maleimide 标记"),
+        ("KK", DepictOptions(labels=("Maleimide@K1", "Maleimide@K2"), thioethers=("1-2",)),
+         "当前位点 1、2 均连接 Maleimide 标记，未找到 Cys 位点"),
+        ("KC", DepictOptions(thioethers=("N-2",)),
+         "硫醚环化位点 N 未连接 Maleimide 标记（N 端不能作为 Cys 位点）"),
+        ("KCC", DepictOptions(labels=("Maleimide@K1",), disulfides=("2-3",), thioethers=("1-2",)),
+         "位置 2 的 Cys 已用于二硫键配对，不能再参与硫醚环化"),
+        ("KCCK", DepictOptions(labels=("Maleimide@K1", "Maleimide@K4"), thioethers=("1-2", "4-2")),
+         "位置 2 已出现在其他硫醚环化配对中"),
+        ("KCC", DepictOptions(labels=("Maleimide@K1",), thioethers=("1-2", "1-3")),
+         "标记 Maleimide@K1 已出现在其他硫醚环化配对中"),
+        ("KC", DepictOptions(protected="fmoc-tbu", labels=("Maleimide@K1",), thioethers=("1-2",)),
+         "保护形式 Fmoc/tBu 保护形式 与硫醚环化冲突"),
+    ]
+    for seq, o, fragment in bad_cases:
+        with pytest.raises(DepictionError) as exc:
+            depict_peptide(seq, options=o)
+        assert fragment in str(exc.value), (seq, o, fragment)
+
+    assert main(
+        ["depict", "KC", "--label", "Maleimide@K1", "--thioether", "1-2", "--json"]
+    ) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["form"] == "线性前体 + 硫醚环化 + 标记/偶联物"
+    assert payload["formula"] == "C19H30N4O6S"
+    assert "±0（硫醚环化 Maleimide@K1+Cys2，原子守恒）" in payload["formula_delta"]
+
+
+def test_direction3_context_report_and_cache_isolation() -> None:
+    base = depict_peptide("KA", options=DepictOptions(labels=("Azide@N", "Alkyne@K1")))
+    cyc = depict_peptide(
+        "KA",
+        options=DepictOptions(
+            labels=("Azide@N", "Alkyne@K1"), triazoles=("N-1",), cyclization="triazole"
+        ),
+    )
+    assert base["formula"] == cyc["formula"]  # 原子守恒
+    assert base["smiles"] != cyc["smiles"]
+    assert base["form"] != cyc["form"]
+    again = depict_peptide("KA", options=DepictOptions(labels=("Azide@N", "Alkyne@K1")))
+    assert again["smiles"] == base["smiles"]
+    info0 = depict._depict_cached.cache_info()
+    depict_peptide("KA", options=DepictOptions(labels=("Azide@N", "Alkyne@K1")))
+    info1 = depict._depict_cached.cache_info()
+    assert info1.hits == info0.hits + 1 and info1.currsize == info0.currsize
+    depict_peptide(
+        "KA",
+        options=DepictOptions(
+            labels=("Azide@N", "Alkyne@K1"), triazoles=("N-1",), cyclization="triazole"
+        ),
+    )
+    info2 = depict._depict_cached.cache_info()
+    assert info2.hits == info1.hits + 1 and info2.currsize == info1.currsize
+
+    base_th = depict_peptide("KC", options=DepictOptions(labels=("Maleimide@K1",)))
+    cyc_th = depict_peptide(
+        "KC",
+        options=DepictOptions(labels=("Maleimide@K1",), thioethers=("1-2",), cyclization="thioether"),
+    )
+    assert base_th["formula"] == cyc_th["formula"]
+    assert base_th["smiles"] != cyc_th["smiles"]
+
+    rep = analyze(
+        "KA",
+        AnalysisContext(
+            cyclization="triazole", labels=["Azide@N", "Alkyne@K1"], triazoles=["N-1"]
+        ),
+    )
+    st = rep.structure
+    assert st.status == "已渲染" and st.svg
+    assert st.form == "线性前体 + 三唑环化 + 标记/偶联物"
+    assert st.hill_formula == "C17H26N6O5"
+    assert "±0（三唑环化 Azide@N+Alkyne@K1，原子守恒）" in st.formula_delta
+
+    rep_th = analyze(
+        "KC",
+        AnalysisContext(cyclization="thioether", labels=["Maleimide@K1"], thioethers=["1-2"]),
+    )
+    assert rep_th.structure.status == "已渲染"
+    assert rep_th.structure.form == "线性前体 + 硫醚环化 + 标记/偶联物"
+    assert rep_th.structure.hill_formula == "C19H30N4O6S"
+
+    with pytest.raises(DepictionError) as exc:
+        depict_peptide("KA", options=DepictOptions(cyclization="lasso"))
+    msg = str(exc.value)
+    assert "未支持的环化方式 lasso" in msg
+    assert "triazole" in msg and "thioether" in msg

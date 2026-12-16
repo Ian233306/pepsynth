@@ -9,7 +9,10 @@
   标记/偶联物（labels，写 NAME@SITE 才绘制；PEGn/mPEGn 必须写明离散聚合度 n=1–24）、
   保护形式（protected 基础形式或 variant_of 变体；另可用 protections --protect 覆盖单个侧链保护基）、
   烃基订书肽 RCM 关环（staples，--staple i-j，仅 S5/R8）、二芳基醚（diaryl_ethers，--diaryl-ether i-j，
-  仅 3-I-Tyr 与 Tyr）、金属螯合（metals，--metal 元素[@目标]，绑定到已连接的 DOTA/NOTA）、
+  仅 3-I-Tyr 与 Tyr）、三唑环化（triazoles，--triazole SITE1-SITE2，Azide/Alkyne 标记间点击环加成，
+  生成 1,4-二取代 1,2,3-三唑，原子守恒）、硫醚环化（thioethers，--thioether SITE1-SITE2，
+  Maleimide 标记与未修饰 Cys 的 Michael 加成，原子守恒）、
+  金属螯合（metals，--metal 元素[@目标]，绑定到已连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA，见 chelators 表）、
   盐形式（salts，--salt NAME:COUNT，必须显式化学计量，仅内置 acid 加成盐）。
   未给出位点/配对时不猜测，只记为说明；冲突或不支持的组合拒绝渲染。
 - 闭环校验：绘制结构的 Hill 分子式与总形式电荷必须与内置 ProForma 解析 + 结构变化推算一致、
@@ -59,10 +62,11 @@ _KIND_LABEL = {
 }
 
 _CYCLIZATION_CHOICES = (
-    "none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether",
+    "none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether", "triazole", "thioether",
 )
 _PAIR_RE = re.compile(r"^(\d+)\s*[-–—]\s*(\d+)$")
 _LACTAM_RE = re.compile(r"^(N|C|\d+)\s*[-–—]\s*(N|C|\d+)$", re.IGNORECASE)
+_RX_PAIR_RE = re.compile(r"^(N|\d+)\s*[-–—]\s*(N|\d+)$", re.IGNORECASE)
 _SITE_RE = re.compile(r"^([A-Za-z][A-Za-z-]*)?(\d+)$")
 _SALT_SPEC_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(-?\d+)$")
 _PEG_FAMILY_RE = re.compile(r"^(m?PEG)(\d+)$", re.IGNORECASE)
@@ -777,7 +781,7 @@ def _metal_candidate_example(element: str, cand: dict[str, Any]) -> str:
 class DepictOptions:
     """整肽绘制的附加结构选项；默认只画线性前体（不猜测任何成环/标记/保护）。"""
 
-    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether
+    cyclization: str = "none"  # none / head-to-tail / sidechain / disulfide / staple / diaryl-ether / triazole / thioether
     disulfides: tuple[str, ...] = ()  # 二硫键配对 "i-j"（两个未修饰 Cys 的 1-based 位置）
     lactams: tuple[str, ...] = ()  # 内酰胺配对 "i-j" / "N-j" / "i-C"（胺基端-羧基端）
     labels: tuple[str, ...] = ()  # "NAME"（仅说明）或 "NAME@SITE"（SITE=N 或残基位置，如 K4 / 4）；PEGn/mPEGn 须写离散 n
@@ -785,12 +789,14 @@ class DepictOptions:
     staples: tuple[str, ...] = ()  # 烃基订书肽配对 "i-j"（两个未修饰 S5/R8 残基）
     diaryl_ethers: tuple[str, ...] = ()  # 二芳基醚配对 "i-j"（一个未修饰 3-I-Tyr 与一个 Tyr）
     protections: tuple[str, ...] = ()  # --protect 覆盖："RES=GROUP" 或 "POS=GROUP"（须配合 protected 基础形式）
-    metals: tuple[str, ...] = ()  # 金属螯合："ELEMENT" 或 "ELEMENT@TARGET"（绑定到已连接的 DOTA/NOTA）
+    metals: tuple[str, ...] = ()  # 金属螯合："ELEMENT" 或 "ELEMENT@TARGET"（绑定到已连接的螯合剂标记）
     salts: tuple[str, ...] = ()  # 盐形式："NAME:COUNT"（显式化学计量，如 tfa:2）
+    triazoles: tuple[str, ...] = ()  # 三唑环化配对 "SITE1-SITE2"（一侧 Azide 标记、一侧 Alkyne 标记）
+    thioethers: tuple[str, ...] = ()  # 硫醚环化配对 "SITE1-SITE2"（一侧 Maleimide 标记、一侧未修饰 Cys）
 
 
 def options_from_context(ctx: AnalysisContext) -> DepictOptions:
-    """把分析上下文中的成环/标记/保护/金属/盐字段转成绘制选项。"""
+    """把分析上下文中的成环/标记/保护/金属/盐/环化反应字段转成绘制选项。"""
     return _normalize_options(
         DepictOptions(
             cyclization=str(getattr(ctx, "cyclization", "") or "none"),
@@ -803,6 +809,8 @@ def options_from_context(ctx: AnalysisContext) -> DepictOptions:
             protections=tuple(getattr(ctx, "protections", ()) or ()),
             metals=tuple(getattr(ctx, "metals", ()) or ()),
             salts=tuple(getattr(ctx, "salts", ()) or ()),
+            triazoles=tuple(getattr(ctx, "triazoles", ()) or ()),
+            thioethers=tuple(getattr(ctx, "thioethers", ()) or ()),
         )
     )
 
@@ -825,6 +833,8 @@ def _normalize_options(options: DepictOptions | None) -> DepictOptions:
         protections=_clean(options.protections),
         metals=_clean(options.metals),
         salts=_clean(options.salts),
+        triazoles=_clean(options.triazoles),
+        thioethers=_clean(options.thioethers),
     )
 
 
@@ -843,6 +853,8 @@ class _Plan:
     lactam_pairs: list[tuple[int | str, int | str]] = field(default_factory=list)  # (胺基端, 羧基端；N/C 表示主链端)
     staple_pairs: list[tuple[int, int]] = field(default_factory=list)
     diaryl_ether_pairs: list[tuple[int, int]] = field(default_factory=list)  # (3-I-Tyr 位置, Tyr 位置)
+    triazole_pairs: list[dict[str, Any]] = field(default_factory=list)  # 三唑环化记录 {raw, azide_raw, alkyne_raw}
+    thioether_pairs: list[dict[str, Any]] = field(default_factory=list)  # 硫醚环化记录 {raw, cys_pos, maleimide_raw}
     site_labels: list[tuple[str, str, int | None, str]] = field(default_factory=list)  # (名称, nterm/sidechain, 位置, 原始写法)
     metals: list[dict[str, Any]] = field(default_factory=list)  # 金属螯合绑定记录
     salts: list[dict[str, Any]] = field(default_factory=list)  # 盐形式记录
@@ -1801,7 +1813,194 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
             "不推断其他区域异构/副反应或反应条件。"
         )
 
-    # ---- 金属螯合（仅绑定到 DOTA/NOTA 标记）与盐形式（与金属互斥） ----
+    # ---- 三唑环化（Azide + Alkyne 点击环加成）与硫醚环化（Maleimide + Cys 加成） ----
+    reactions_lib = tpl.get("reactions") or {}
+    tz_note = str((reactions_lib.get("triazole") or {}).get("note") or "").strip()
+    th_note = str((reactions_lib.get("thioether") or {}).get("note") or "").strip()
+
+    def _rx_label_at(tok: str) -> tuple[str, str, int | None, str] | None:
+        if tok == "N":
+            for item in plan.site_labels:
+                if item[1] == "nterm":
+                    return item
+            return None
+        p = int(tok)
+        for item in plan.site_labels:
+            if item[1] == "sidechain" and item[2] == p:
+                return item
+        return None
+
+    used_tz: set[str] = set()
+    for raw in opts.triazoles:
+        match_tz = _RX_PAIR_RE.match(raw.strip())
+        if not match_tz:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "三唑环化配对格式应为 SITE1-SITE2（SITE 为 N 端写 N 或残基位置，如 N-2、3-5；"
+                    "两位点须分别已连接 Azide 与 Alkyne 标记）",
+                )
+            )
+            continue
+        t1, t2 = match_tz.group(1).upper(), match_tz.group(2).upper()
+        if t1 == t2:
+            plan.unresolved.append(_unresolved(None, raw, "三唑环化需要两个不同的位点"))
+            continue
+        bad_range = next((t for t in (t1, t2) if t != "N" and not (1 <= int(t) <= n_res)), None)
+        if bad_range is not None:
+            plan.unresolved.append(
+                _unresolved(None, raw, f"三唑环化位置 {bad_range} 超出序列范围（1–{n_res}）")
+            )
+            continue
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None, raw, f"保护形式 {p_name} 与三唑环化冲突（请脱保护或改用 --protected none）"
+                )
+            )
+            continue
+        lab1, lab2 = _rx_label_at(t1), _rx_label_at(t2)
+        bad = None
+        for tok, lab in ((t1, lab1), (t2, lab2)):
+            if lab is None:
+                bad = (
+                    f"三唑环化位点 {tok} 没有标记/偶联物（三唑环化需要该位点先通过 "
+                    f"--label Azide@{tok} 或 --label Alkyne@{tok} 连接叠氮/炔烃标记）"
+                )
+                break
+            if lab[0] not in ("Azide", "Alkyne"):
+                bad = (
+                    f"三唑环化位点 {tok} 的标记为 {lab[3]}，不是 Azide 或 Alkyne"
+                    "（叠氮-炔烃环加成只接受 --label Azide@SITE 与 --label Alkyne@SITE 的连接）"
+                )
+                break
+        if bad is None and lab1[0] == lab2[0]:
+            bad = (
+                f"三唑环化需要一侧为 Azide 标记、另一侧为 Alkyne 标记（当前位点 {t1} 与 {t2} 均为 {lab1[0]} 标记）"
+            )
+        if bad is None:
+            for lab in (lab1, lab2):
+                if lab[3] in used_tz:
+                    bad = f"标记 {lab[3]} 已出现在其他三唑环化配对中（每个叠氮/炔烃标记只反应一次）"
+                    break
+        if bad:
+            plan.unresolved.append(_unresolved(None, raw, bad))
+            continue
+        if lab1[0] == "Azide":
+            azide_lab, alkyne_lab = lab1, lab2
+        else:
+            azide_lab, alkyne_lab = lab2, lab1
+        used_tz.update((azide_lab[3], alkyne_lab[3]))
+        plan.triazole_pairs.append(
+            {"raw": raw, "azide_raw": azide_lab[3], "alkyne_raw": alkyne_lab[3]}
+        )
+        plan.notes.append(
+            f"三唑环化：{azide_lab[3]} + {alkyne_lab[3]}；"
+            + (
+                tz_note
+                or "叠氮-炔烃环加成生成 1,4-二取代 1,2,3-三唑，原子守恒无小分子脱去；"
+                "不表示 1,5-异构体、催化条件或立体化学。"
+            )
+        )
+
+    used_th_cys: set[int] = set()
+    used_th_mi: set[str] = set()
+    used_disulfide = {x for pair in plan.disulfide_pairs for x in pair}
+    for raw in opts.thioethers:
+        match_th = _RX_PAIR_RE.match(raw.strip())
+        if not match_th:
+            plan.unresolved.append(
+                _unresolved(
+                    None,
+                    raw,
+                    "硫醚环化配对格式应为 SITE1-SITE2（SITE 为 N 端写 N 或残基位置，如 2-5、N-6；"
+                    "一侧为 Maleimide 标记位点、另一侧为未修饰 Cys 残基）",
+                )
+            )
+            continue
+        t1, t2 = match_th.group(1).upper(), match_th.group(2).upper()
+        if t1 == t2:
+            plan.unresolved.append(_unresolved(None, raw, "硫醚环化需要两个不同的位点"))
+            continue
+        bad_range = next((t for t in (t1, t2) if t != "N" and not (1 <= int(t) <= n_res)), None)
+        if bad_range is not None:
+            plan.unresolved.append(
+                _unresolved(None, raw, f"硫醚环化位置 {bad_range} 超出序列范围（1–{n_res}）")
+            )
+            continue
+        if pform is not None:
+            plan.unresolved.append(
+                _unresolved(
+                    None, raw, f"保护形式 {p_name} 与硫醚环化冲突（请脱保护或改用 --protected none）"
+                )
+            )
+            continue
+        cys_tokens: list[str] = []
+        mi_tokens: list[str] = []
+        bad = None
+        for tok in (t1, t2):
+            lab = _rx_label_at(tok)
+            if lab is not None and lab[0] == "Maleimide":
+                mi_tokens.append(tok)
+                continue
+            if tok != "N" and _is_cys(res_by_pos[int(tok)]):
+                cys_tokens.append(tok)
+                continue
+            if lab is not None:
+                bad = (
+                    f"硫醚环化位点 {tok} 的标记为 {lab[3]}，不是 Maleimide"
+                    "（半胱氨酸-马来酰亚胺加成只接受 --label Maleimide@SITE 的连接）"
+                )
+            elif tok == "N":
+                bad = "硫醚环化位点 N 未连接 Maleimide 标记（N 端不能作为 Cys 位点）"
+            else:
+                bad = (
+                    f"硫醚环化位点 {tok} 既不是未修饰 Cys 残基，也未连接 Maleimide 标记"
+                    f"（当前为 {res_by_pos[int(tok)].label}）"
+                )
+            break
+        if bad is None and len(mi_tokens) == 2:
+            bad = (
+                "硫醚环化需要一侧为未修饰 Cys 残基、另一侧为已连接的 Maleimide 标记"
+                f"（当前位点 {t1}、{t2} 均连接 Maleimide 标记，未找到 Cys 位点）"
+            )
+        if bad is None and len(cys_tokens) == 2:
+            bad = (
+                "硫醚环化需要一侧为未修饰 Cys 残基、另一侧为已连接的 Maleimide 标记"
+                f"（当前位点 {t1}、{t2} 均为 Cys，未找到 Maleimide 标记；请先用 --label Maleimide@SITE 连接）"
+            )
+        mi_lab = None
+        cys_pos = 0
+        if bad is None:
+            cys_pos = int(cys_tokens[0])
+            mi_lab = _rx_label_at(mi_tokens[0])
+            if cys_pos in used_disulfide:
+                bad = (
+                    f"位置 {cys_pos} 的 Cys 已用于二硫键配对，不能再参与硫醚环化"
+                    "（先形成二硫键的 Cys 不带游离巯基）"
+                )
+            elif cys_pos in used_th_cys:
+                bad = f"位置 {cys_pos} 已出现在其他硫醚环化配对中（每个 Cys 残基只成键一次）"
+            elif mi_lab[3] in used_th_mi:
+                bad = f"标记 {mi_lab[3]} 已出现在其他硫醚环化配对中（每个马来酰亚胺标记只反应一次）"
+        if bad:
+            plan.unresolved.append(_unresolved(None, raw, bad))
+            continue
+        used_th_cys.add(cys_pos)
+        used_th_mi.add(mi_lab[3])
+        plan.thioether_pairs.append({"raw": raw, "cys_pos": cys_pos, "maleimide_raw": mi_lab[3]})
+        rc_th = res_by_pos[cys_pos]
+        plan.notes.append(
+            f"硫醚环化：{mi_lab[3]} + 第 {cys_pos} 位 {rc_th.label}；"
+            + (
+                th_note
+                or "半胱氨酸巯基对马来酰亚胺双键的 Michael 加成，生成 C–S 单键，原子守恒无小分子脱去；"
+                "不表示水解/开环或反应条件。"
+            )
+        )
+
+    # ---- 金属螯合（仅绑定到 chelators 表中的螯合剂标记）与盐形式（与金属互斥） ----
     skip_metal_salt = False
     if opts.salts and opts.metals:
         skip_metal_salt = True
@@ -1816,10 +2015,12 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
         metals_lib = tpl.get("chelation_metals") or {}
         metal_lib_txt = _metal_lib_txt(metals_lib)
         first_metal = next(iter(metals_lib), "Ga")
+        chel_lib = tpl.get("chelators") or {}
+        chel_names = "/".join(chel_lib) or "（无）"
         cands = [
             {"index": idx, "name": lname, "site_kind": site_kind, "pos": pos, "raw": lraw}
             for idx, (lname, site_kind, pos, lraw) in enumerate(plan.site_labels)
-            if lname in ("DOTA", "NOTA")
+            if lname in chel_lib
         ]
         if pform is not None:
             plan.unresolved.append(
@@ -1855,7 +2056,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                 _unresolved(
                     None,
                     "--metal",
-                    "找不到可连接的 DOTA/NOTA 标记（金属螯合只绑定到已通过 --label DOTA@SITE 或 --label NOTA@SITE 连接的标记；"
+                    f"找不到可连接的螯合剂标记（{chel_names}；金属螯合只绑定到已通过 --label <螯合剂>@SITE 连接的标记；"
                     "未连接标记的肽不参与配位）"
                     + _label_sites_txt(parsed, nterm_ok=not nterm_taken, blocked_positions=blocked)
                     + example_txt
@@ -1924,7 +2125,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                             _unresolved(
                                 None,
                                 raw,
-                                f"--metal 目标 {target} 未匹配到可用于 {element} 的 DOTA/NOTA 标记（候选：{cands_txt}；"
+                                f"--metal 目标 {target} 未匹配到可用于 {element} 的螯合剂标记（{chel_names}；候选：{cands_txt}；"
                                 f"示例：{examples}）",
                             )
                         )
@@ -1938,7 +2139,7 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                             _unresolved(
                                 None,
                                 raw,
-                                f"--metal 目标 {target} 匹配到多个 DOTA/NOTA 标记（{desc}），请写完整标记与位点（如 {examples}）",
+                                f"--metal 目标 {target} 匹配到多个螯合剂标记（{desc}），请写完整标记与位点（如 {examples}）",
                             )
                         )
                         continue
@@ -1963,11 +2164,12 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                         _unresolved(
                             None,
                             raw,
-                            f"标记 {chosen['raw']} 已结合其他金属（每个 DOTA/NOTA 标记只结合一个金属离子）",
+                            f"标记 {chosen['raw']} 已结合其他金属（每个螯合剂标记只结合一个金属离子）",
                         )
                     )
                     continue
                 bound_indices.add(chosen["index"])
+                chel = chel_lib[chosen["name"]]
                 binding = {
                     "raw": raw,
                     "element": element,
@@ -1977,14 +2179,12 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
                     "site_kind": chosen["site_kind"],
                     "pos": chosen["pos"],
                     "label_index": chosen["index"],
+                    "n_donors": int(chel["n_donors"]),
+                    "o_donors": int(chel["o_donors"]),
                 }
                 plan.metals.append(binding)
-                if chosen["name"] == "DOTA":
-                    donors_txt = "DOTA 4 个叔胺 N + 3 个去质子化游离羧基（共 7 给体，去质子化 3）"
-                    net_charge = int(charge) - 3
-                else:
-                    donors_txt = "NOTA 3 个叔胺 N + 2 个去质子化游离羧基（共 5 给体，去质子化 2）"
-                    net_charge = int(charge) - 2
+                donors_txt = str(chel.get("donors_text") or chosen["name"])
+                net_charge = int(charge) - int(chel["o_donors"])
                 plan.notes.append(
                     f"金属螯合：{element}（形式电荷 {charge:+d}）结合到标记 {chosen['raw']}；"
                     f"配位按 {donors_txt} 计，总形式电荷 {charge:+d} − 去质子化 = {net_charge:+d}；"
@@ -2087,6 +2287,14 @@ def _resolve(parsed: ParsedSequence, options: DepictOptions | None = None) -> _P
     if opts.cyclization == "diaryl-ether" and not plan.diaryl_ether_pairs:
         plan.notes.append(
             "环化提示 --cyclization diaryl-ether 未给出二芳基醚配对（用 --diaryl-ether i-j 指定 3-I-Tyr 与 Tyr），二维结构式未体现该成环。"
+        )
+    if opts.cyclization == "triazole" and not plan.triazole_pairs:
+        plan.notes.append(
+            "环化提示 --cyclization triazole 未给出三唑环化配对（用 --triazole PAIR 指定两个已连接 Azide/Alkyne 标记的位点，如 N-2 或 2-5），二维结构式未体现该成环。"
+        )
+    if opts.cyclization == "thioether" and not plan.thioether_pairs:
+        plan.notes.append(
+            "环化提示 --cyclization thioether 未给出硫醚环化配对（用 --thioether PAIR 指定 Maleimide 标记位点与未修饰 Cys 位置，如 2-5 或 N-6），二维结构式未体现该成环。"
         )
     return plan
 
@@ -2424,8 +2632,130 @@ def _form_diaryl_ether(Chem, mol: Any, iodo_pos: int, phenol_pos: int) -> Any:
     return out
 
 
+def _form_triazole(Chem, mol: Any, azide_raw: str, alkyne_raw: str) -> Any:
+    """Azide 标记与 Alkyne 标记经点击环加成生成 1,4-二取代 1,2,3-三唑（原子守恒）。"""
+    az_atoms = [
+        atom.GetIdx() for atom in mol.GetAtoms()
+        if atom.HasProp("label_tag") and atom.GetProp("label_tag") == azide_raw
+    ]
+    alk_atoms = [
+        atom.GetIdx() for atom in mol.GetAtoms()
+        if atom.HasProp("label_tag") and atom.GetProp("label_tag") == alkyne_raw
+    ]
+    term = None
+    for idx in az_atoms:
+        atom = mol.GetAtomWithIdx(idx)
+        if (
+            atom.GetSymbol() == "N"
+            and atom.GetFormalCharge() == -1
+            and atom.GetDegree() == 1
+            and atom.GetTotalNumHs() == 0
+        ):
+            term = idx
+            break
+    if term is None:
+        raise DepictionError(f"内部错误：标记 {azide_raw} 中找不到叠氮末端氮原子")
+    mid = mol.GetAtomWithIdx(term).GetNeighbors()[0].GetIdx()
+    mid_atom = mol.GetAtomWithIdx(mid)
+    if mid_atom.GetSymbol() != "N" or mid_atom.GetFormalCharge() != 1:
+        raise DepictionError(f"内部错误：标记 {azide_raw} 的叠氮中间氮原子异常")
+    root = None
+    for nb in mid_atom.GetNeighbors():
+        if nb.GetIdx() != term and nb.GetSymbol() == "N" and nb.GetIdx() in az_atoms:
+            root = nb.GetIdx()
+            break
+    if root is None:
+        raise DepictionError(f"内部错误：标记 {azide_raw} 的叠氮根部氮原子异常")
+    triple = None
+    for bond in mol.GetBonds():
+        if bond.GetBondType() != Chem.BondType.TRIPLE:
+            continue
+        a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        if a in alk_atoms and b in alk_atoms:
+            triple = (a, b)
+            break
+    if triple is None:
+        raise DepictionError(f"内部错误：标记 {alkyne_raw} 中找不到端位炔烃三键")
+    a, b = triple
+    if mol.GetAtomWithIdx(a).GetDegree() == 1:
+        c_term, c_int = a, b
+    elif mol.GetAtomWithIdx(b).GetDegree() == 1:
+        c_term, c_int = b, a
+    else:
+        raise DepictionError(f"内部错误：标记 {alkyne_raw} 的炔烃不是端位炔烃")
+    rw = Chem.RWMol(mol)
+    rw.GetBondBetweenAtoms(root, mid).SetBondType(Chem.BondType.SINGLE)
+    rw.GetAtomWithIdx(mid).SetFormalCharge(0)
+    rw.GetAtomWithIdx(term).SetFormalCharge(0)
+    rw.GetBondBetweenAtoms(c_int, c_term).SetBondType(Chem.BondType.DOUBLE)
+    rw.AddBond(term, c_int, Chem.BondType.SINGLE)
+    rw.AddBond(root, c_term, Chem.BondType.SINGLE)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"三唑环化 {azide_raw} + {alkyne_raw} 形成后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out
+
+
+def _form_thioether(Chem, mol: Any, cys_pos: int, maleimide_raw: str) -> Any:
+    """Cys 侧链巯基对马来酰亚胺双键的 Michael 加成（原子守恒，生成 C–S 单键）。"""
+    s_hits = _atoms_with(mol, res=cys_pos, symbol="S")
+    if len(s_hits) != 1:
+        raise DepictionError(f"内部错误：硫醚环化位点 {cys_pos} 的 Cys 侧链巯基硫原子异常")
+    s_idx = s_hits[0]
+    s_atom = mol.GetAtomWithIdx(s_idx)
+    if s_atom.GetTotalNumHs() != 1 or s_atom.GetDegree() != 1:
+        raise DepictionError(f"内部错误：硫醚环化位点 {cys_pos} 的 Cys 侧链巯基硫原子异常")
+    mi_set = {
+        atom.GetIdx() for atom in mol.GetAtoms()
+        if atom.HasProp("label_tag") and atom.GetProp("label_tag") == maleimide_raw
+    }
+
+    def _has_carbonyl_c(nb: Any) -> bool:
+        return nb.GetSymbol() == "C" and any(
+            bb.GetBondType() == Chem.BondType.DOUBLE and bb.GetOtherAtom(nb).GetSymbol() == "O"
+            for bb in nb.GetBonds()
+        )
+
+    alkene = None
+    for bond in mol.GetBonds():
+        if bond.GetBondType() != Chem.BondType.DOUBLE:
+            continue
+        a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        if a not in mi_set or b not in mi_set:
+            continue
+        aa, ab = mol.GetAtomWithIdx(a), mol.GetAtomWithIdx(b)
+        if aa.GetSymbol() != "C" or ab.GetSymbol() != "C":
+            continue
+        if not (aa.IsInRing() and ab.IsInRing()):
+            continue
+        if aa.GetTotalNumHs() != 1 or ab.GetTotalNumHs() != 1:
+            continue
+        if any(_has_carbonyl_c(nb) for nb in aa.GetNeighbors()) and any(
+            _has_carbonyl_c(nb) for nb in ab.GetNeighbors()
+        ):
+            alkene = (a, b)
+            break
+    if alkene is None:
+        raise DepictionError(f"内部错误：标记 {maleimide_raw} 中找不到马来酰亚胺 C=C 双键")
+    rw = Chem.RWMol(mol)
+    rw.GetBondBetweenAtoms(alkene[0], alkene[1]).SetBondType(Chem.BondType.SINGLE)
+    rw.AddBond(s_idx, alkene[0], Chem.BondType.SINGLE)
+    out = rw.GetMol()
+    try:
+        Chem.SanitizeMol(out)
+    except Exception as exc:  # noqa: BLE001
+        raise DepictionError(
+            f"硫醚环化 {maleimide_raw} + Cys{cys_pos} 形成后的结构无法通过化学价校验，拒绝渲染：{exc}"
+        ) from exc
+    return out
+
+
 def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
-    """把 DOTA/NOTA 标记的游离羧基去质子化，并以配位键把 N/O 给体接到金属离子。"""
+    """把螯合剂标记（DOTA/NOTA/EDTA/NTA/TETA）的游离羧基去质子化，并以配位键把 N/O 给体接到金属离子。"""
     tag = binding["label_raw"]
     name = binding["label_name"]
     label_atoms = [
@@ -2452,8 +2782,8 @@ def _chelate(Chem, mol: Any, binding: dict[str, Any]) -> tuple[Any, int]:
         )
         if has_dbl_o:
             oh_hits.append(idx)
-    exp_n = 4 if name == "DOTA" else 3
-    exp_o = 3 if name == "DOTA" else 2
+    exp_n = int(binding["n_donors"])
+    exp_o = int(binding["o_donors"])
     if len(n_hits) != exp_n or len(oh_hits) != exp_o:
         raise DepictionError(
             f"内部错误：{name} 标记的配位给体数与模板不符（N {len(n_hits)}/{exp_n}，"
@@ -2609,6 +2939,8 @@ def _has_edits(plan: _Plan) -> bool:
         or plan.site_labels
         or plan.staple_pairs
         or plan.diaryl_ether_pairs
+        or plan.triazole_pairs
+        or plan.thioether_pairs
         or plan.metals
         or plan.salts
     )
@@ -2636,6 +2968,10 @@ def _compute_form(plan: _Plan) -> str:
         parts.append("订书肽")
     if plan.diaryl_ether_pairs:
         parts.append("二芳基醚")
+    if plan.triazole_pairs:
+        parts.append("三唑环化")
+    if plan.thioether_pairs:
+        parts.append("硫醚环化")
     if plan.site_labels:
         parts.append("标记/偶联物")
     if pform is not None:
@@ -2738,6 +3074,16 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             expected_counts = _add_counts(expected_counts, delta)
             expected_mono += _counts_mono(pt, delta)
             delta_parts.append(f"+{render_formula(delta)}（{raw}）")
+        for pair in plan.triazole_pairs:
+            mol = _form_triazole(Chem, mol, pair["azide_raw"], pair["alkyne_raw"])
+            delta_parts.append(
+                f"±0（三唑环化 {pair['azide_raw']}+{pair['alkyne_raw']}，原子守恒）"
+            )
+        for pair in plan.thioether_pairs:
+            mol = _form_thioether(Chem, mol, int(pair["cys_pos"]), pair["maleimide_raw"])
+            delta_parts.append(
+                f"±0（硫醚环化 {pair['maleimide_raw']}+Cys{pair['cys_pos']}，原子守恒）"
+            )
         for binding in plan.metals:
             mol, deprot = _chelate(Chem, mol, binding)
             delta = {binding["element"]: 1, "H": -deprot}
@@ -3149,6 +3495,8 @@ def depict_peptide(
         opts.protections,
         opts.metals,
         opts.salts,
+        opts.triazoles,
+        opts.thioethers,
     )
     meta, svg = _depict_cached(sequence, opts_key, width or 0, height or 0, use_3d, n_ensemble)
     out = dict(meta)

@@ -88,6 +88,8 @@ def _build_context(args: argparse.Namespace) -> AnalysisContext:
         protections=list(args.protect or []),
         metals=list(args.metal or []),
         salts=list(args.salt or []),
+        triazoles=list(args.triazole or []),
+        thioethers=list(args.thioether or []),
         target_mass_mg=args.target_mass_mg,
         resin_loading_mmol_g=args.resin_loading,
         excess_equiv=args.excess,
@@ -293,6 +295,8 @@ def _depict_options_from_args(args: argparse.Namespace) -> DepictOptions:
         protections=tuple(args.protect or ()),
         metals=tuple(args.metal or ()),
         salts=tuple(args.salt or ()),
+        triazoles=tuple(args.triazole or ()),
+        thioethers=tuple(args.thioether or ()),
     )
 
 
@@ -385,16 +389,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--name", default="", help="报告名（影响 slug），默认用序列")
     p_analyze.add_argument("--out", default="out", help="输出根目录（默认 out）")
     p_analyze.add_argument("--cyclization", default="none",
-                           choices=["none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether"],
-                           help="环化方式（默认 none；sidechain/disulfide/staple/diaryl-ether 需配合对应的 --lactam/--disulfide/--staple/--diaryl-ether 指定配对）")
+                           choices=["none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether", "triazole", "thioether"],
+                           help="环化方式（默认 none；sidechain/disulfide/staple/diaryl-ether/triazole/thioether 需配合对应的 --lactam/--disulfide/--staple/--diaryl-ether/--triazole/--thioether 指定配对或反应位点）")
     p_analyze.add_argument("--label", action="append", default=[],
-                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、离散 PEGn/mPEGn，n=1–24）")
+                           help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn，n=1–24）")
     p_analyze.add_argument("--disulfide", action="append", default=[], metavar="I-J",
                            help="二硫键配对（两个 Cys 的 1-based 位置，如 --disulfide 1-3），可重复")
     p_analyze.add_argument("--lactam", action="append", default=[], metavar="PAIR",
                            help="内酰胺配对，可重复：i-j（侧链-侧链，如 --lactam 1-5）、N-j（N 端 α-氨基–侧链羧基，如 N-2）或 i-C（侧链伯胺–C 端 α-羧基，如 1-C）")
     p_analyze.add_argument("--protected", default="none",
-                           help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl 及 fmoc-tbu-mtt/alloc/ivdde/dde/mob/bom/mts/mtr、boc-bzl-nitro/z/mob 变体）")
+                           help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl 及 fmoc-tbu-mtt/alloc/ivdde/dde/mob/stbu/mmt/bom/mts/mtr、boc-bzl-nitro/z/mob 变体）")
     p_analyze.add_argument("--protect", action="append", default=[], metavar="TARGET=GROUP",
                            help="覆盖保护基，可重复（需配合 --protected 基础形式）：TARGET 为残基类型（K/C/H/R/Orn/D-K/D-Lys 等）或位点（K3/3），GROUP 为内置 protecting_groups（如 --protect K=Mtt、K3=Alloc）")
     p_analyze.add_argument("--protect-list", dest="protect_list", action="store_true",
@@ -404,9 +408,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_analyze.add_argument("--diaryl-ether", action="append", default=[], metavar="I-J",
                            help="二芳基醚配对（未修饰 3-I-Tyr 与 Tyr 位置，如 --diaryl-ether 2-9），可重复")
     p_analyze.add_argument("--metal", action="append", default=[], metavar="ELEMENT[@TARGET]",
-                           help="金属螯合，可重复；绑定到 --label DOTA/NOTA 标记（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
+                           help="金属螯合，可重复；绑定到 --label 连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
     p_analyze.add_argument("--salt", action="append", default=[], metavar="NAME:COUNT",
-                           help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl，按中性计量加合物绘制")
+                           help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate，按中性计量加合物绘制")
+    p_analyze.add_argument("--triazole", action="append", default=[], metavar="SITE1-SITE2",
+                           help="三唑环化配对（叠氮-炔烃点击环加成，如 --triazole N-2 或 3-5），可重复；一侧须为 --label Azide@SITE、另一侧为 --label Alkyne@SITE")
+    p_analyze.add_argument("--thioether", action="append", default=[], metavar="SITE1-SITE2",
+                           help="硫醚环化配对（Cys 巯基-马来酰亚胺加成，如 --thioether 2-5 或 N-6），可重复；一侧须为 --label Maleimide@SITE、另一侧为未修饰 Cys 残基（顺序任意）")
     p_analyze.add_argument("--conformer-3d", action="store_true",
                            help="额外生成三维构象 SDF（ETKDGv3 + MMFF94，单一低能构象，不代表构象系综）")
     p_analyze.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",
@@ -486,16 +494,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_depict.add_argument("--png", default="", metavar="FILE", help="PNG 输出路径（RDKit Cairo 绘制）")
     p_depict.add_argument("--sdf", default="", metavar="FILE", help="三维构象 SDF 输出路径（ETKDGv3 + MMFF94）")
     p_depict.add_argument("--cyclization", default="none",
-                          choices=["none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether"],
-                          help="环化方式（默认 none；sidechain/disulfide/staple/diaryl-ether 需配合对应的 --lactam/--disulfide/--staple/--diaryl-ether 指定配对）")
+                          choices=["none", "head-to-tail", "sidechain", "disulfide", "staple", "diaryl-ether", "triazole", "thioether"],
+                          help="环化方式（默认 none；sidechain/disulfide/staple/diaryl-ether/triazole/thioether 需配合对应的 --lactam/--disulfide/--staple/--diaryl-ether/--triazole/--thioether 指定配对或反应位点）")
     p_depict.add_argument("--disulfide", action="append", default=[], metavar="I-J",
                           help="二硫键配对（两个 Cys 的位置，如 1-3），可重复")
     p_depict.add_argument("--lactam", action="append", default=[], metavar="PAIR",
                           help="内酰胺配对，可重复：i-j（侧链-侧链，如 1-5）、N-j（N 端 α-氨基–侧链羧基，如 N-2）或 i-C（侧链伯胺–C 端 α-羧基，如 1-C）")
     p_depict.add_argument("--label", action="append", default=[], metavar="NAME[@SITE]",
-                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、离散 PEGn/mPEGn，n=1–24）")
+                          help="标记/偶联物，可重复；NAME 只记说明，NAME@N 或 NAME@<残基位置>（如 Biotin@N、Biotin@K4）绘制连接结构（内置：Biotin、5-FAM、6-FAM、FITC、Cy5、Cy3、Cy7、AMCA、Mca、Abz、5-TAMRA、6-TAMRA、Azide、Alkyne、Maleimide、DBCO、DOTA、NOTA、EDTA、NTA、TETA、离散 PEGn/mPEGn，n=1–24）")
     p_depict.add_argument("--protected", default="none",
-                          help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl 及 fmoc-tbu-mtt/alloc/ivdde/dde/mob/bom/mts/mtr、boc-bzl-nitro/z/mob 变体）")
+                          help="保护形式（默认 none；SPPS 保护前体：fmoc-tbu、fmoc-tbu-pmc、fmoc-tbu-acm、boc-bzl 及 fmoc-tbu-mtt/alloc/ivdde/dde/mob/stbu/mmt/bom/mts/mtr、boc-bzl-nitro/z/mob 变体）")
     p_depict.add_argument("--protect", action="append", default=[], metavar="TARGET=GROUP",
                           help="覆盖保护基，可重复（需配合 --protected 基础形式）：TARGET 为残基类型（K/C/H/R/Orn/D-K/D-Lys 等）或位点（K3/3），GROUP 为内置 protecting_groups（如 --protect K=Mtt、K3=Alloc）")
     p_depict.add_argument("--protect-list", dest="protect_list", action="store_true",
@@ -505,9 +513,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_depict.add_argument("--diaryl-ether", action="append", default=[], metavar="I-J",
                           help="二芳基醚配对（未修饰 3-I-Tyr 与 Tyr 位置，如 --diaryl-ether 2-9），可重复")
     p_depict.add_argument("--metal", action="append", default=[], metavar="ELEMENT[@TARGET]",
-                          help="金属螯合，可重复；绑定到 --label DOTA/NOTA 标记（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
+                          help="金属螯合，可重复；绑定到 --label 连接的螯合剂标记 DOTA/NOTA/EDTA/NTA/TETA（如 --metal Ga@DOTA@K5 或 --metal Ga@NOTA@N），仅内置 chelation_metals 列表")
     p_depict.add_argument("--salt", action="append", default=[], metavar="NAME:COUNT",
-                          help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl，按中性计量加合物绘制")
+                          help="盐形式（须显式化学计量，如 --salt tfa:2、--salt acetate:1），可重复；仅内置酸加成盐 tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate，按中性计量加合物绘制")
+    p_depict.add_argument("--triazole", action="append", default=[], metavar="SITE1-SITE2",
+                          help="三唑环化配对（叠氮-炔烃点击环加成，如 --triazole N-2 或 3-5），可重复；一侧须为 --label Azide@SITE、另一侧为 --label Alkyne@SITE")
+    p_depict.add_argument("--thioether", action="append", default=[], metavar="SITE1-SITE2",
+                          help="硫醚环化配对（Cys 巯基-马来酰亚胺加成，如 --thioether 2-5 或 N-6），可重复；一侧须为 --label Maleimide@SITE、另一侧为未修饰 Cys 残基（顺序任意）")
     p_depict.add_argument("--conformer-3d", action="store_true",
                           help="同时生成三维构象元数据（配合 --sdf 写文件；单一低能构象，不代表构象系综）")
     p_depict.add_argument("--conformer-ensemble", type=int, default=1, metavar="N",

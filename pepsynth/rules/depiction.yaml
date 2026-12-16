@@ -1,4 +1,4 @@
-version: "2026-12-16.2"
+version: "2026-12-16.3"
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -15,15 +15,17 @@ version: "2026-12-16.2"
 # - 侧链修饰与端基修饰经内置 ProForma 解析器回读校验：拼接后的分子式与单同位素质量
 #   必须与 composition_masses 完全一致，否则拒绝输出；
 # - 附加结构变化（头尾成环、二硫键、侧链内酰胺/侧链-主链内酰胺、标记/偶联物、保护形式、
-#   烃基订书肽 RCM 关环、二芳基醚、金属螯合、盐形式）同样做闭环校验：
+#   烃基订书肽 RCM 关环、二芳基醚、三唑环化、硫醚环化、金属螯合、盐形式）同样做闭环校验：
 #   绘制结构的分子式、形式电荷与单同位素质量必须等于「线性前体档案 + 变化量 / 保护基净增量」，
-#   否则拒绝输出。标记/偶联物（labels）默认 reactive=carboxyl：模板为游离酸，连接时脱去 H2O
+#   否则拒绝输出。三唑环化（Azide+Alkyne）与硫醚环化（Cys+Maleimide）为原子守恒的成键反应，
+#   定义见下方 reactions 段（成键原子与脱去小分子逐条记录）。标记/偶联物（labels）默认 reactive=carboxyl：模板为游离酸，连接时脱去 H2O
 #   （多羧基模板如 DOTA/NOTA 仅当各羧基对称等价时才允许经其中一个羧基酰胺化，非等价多羧基模板拒绝）；
 #   reactive=isothiocyanate：模板含 R-N=C=S，与伯胺加成成硫脲键（原子守恒，不脱去小分子）；
 #   PEGn/mPEGn 为 label_families 定义的离散通式（n=1–24 必填；裸 PEG/mPEG 或超范围拒绝）；
 #   protecting_groups 为保护基库；protected_forms 既有完整形式，也可用 variant_of + overrides 从基础形式展开；
 #   --protect 可按残基类型/位置覆盖单个保护基（必须配合 --protected 基础形式）；
-#   金属螯合只支持 chelation_metals 中明确内置的元素与价态，并绑定到已连接的 DOTA/NOTA（给体数/去质子化数由模板确定）；
+#   金属螯合只支持 chelation_metals 中明确内置的元素与价态，并绑定到已连接的螯合剂标记
+#   （DOTA/NOTA/EDTA/NTA/TETA，见 chelators 表的给体数/去质子化数）；
 #   盐形式只支持 salts 中内置的酸加成盐，且化学计量必须显式给出（NAME:COUNT，不按碱性位点猜测）。
 #   protecting_groups / chelation_metals 带证据元数据字段（removal_conditions / orthogonality / sources /
 #   verified / verified_by / verified_on）：只有 verified: true 且签署信息、来源齐全的条目才会在报告里
@@ -200,6 +202,38 @@ labels:
     smiles: C1C2=CC=CC=C2C#CC3=CC=CC=C3N1C(=O)CCC(=O)O
     reactive: carboxyl
     source: PubChem CID 91757805
+  AMCA:
+    smiles: "CC1=C(C(=O)OC2=C1C=CC(=C2)N)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 129367"
+  Mca:
+    smiles: "COC1=CC2=C(C=C1)C(=CC(=O)O2)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 342221"
+  Abz:
+    smiles: "Nc1ccccc1C(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 227"
+  5-TAMRA:
+    smiles: "O=C(O)c1ccc2c(c1)C(=O)OC21c2ccc(N(C)C)cc2Oc2cc(N(C)C)ccc21"
+    reactive: "carboxyl"
+    source: "PubChem CID 2762602"
+  6-TAMRA:
+    smiles: "O=C(O)c1ccc2c(c1)C1(OC2=O)c2ccc(N(C)C)cc2Oc2cc(N(C)C)ccc21"
+    reactive: "carboxyl"
+    source: "PubChem CID 2762604"
+  EDTA:
+    smiles: "C(CN(CC(=O)O)CC(=O)O)N(CC(=O)O)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 6049"
+  NTA:
+    smiles: "C(C(=O)O)N(CC(=O)O)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 8758"
+  TETA:
+    smiles: "C1CN(CCN(CCCN(CCN(C1)CC(=O)O)CC(=O)O)CC(=O)O)CC(=O)O"
+    reactive: "carboxyl"
+    source: "PubChem CID 450233"
 
 label_notes:
   Biotin: "按天然 (+)-生物素 (3aS,4S,6aR) 构型绘制；经生物素羧基与 N 端或侧链伯胺形成酰胺键连接。"
@@ -215,6 +249,14 @@ label_notes:
   Alkyne: "按 PubChem CID 22464（4-戊炔酸，C5H6O2）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，保留末端炔基（-C≡CH）；未指定其他炔烃连接臂/离去基变体。"
   Maleimide: "按 PubChem CID 573683（6-马来酰亚胺己酸，C10H13NO4）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，保留马来酰亚胺环（用于与游离巯基加成）；未表示水解/开环或巯基加成产物。"
   DBCO: "按 PubChem CID 91757805（DBCO acid，C19H15NO3）规范 SMILES 绘制；经端羧基与伯胺形成酰胺键连接，保留二苯并环辛炔（DBCO）环张力炔基（用于无铜点击 SPAAC）；不含商品 DBCO-NHS 酯的 NHS 离去基；环辛炔构型按 PubChem 连接方式表示。"
+  AMCA: "按 PubChem CID 129367（7-氨基-4-甲基香豆素-3-乙酸，C12H11NO4）规范 SMILES 绘制；经乙酸端羧基与伯胺形成酰胺键连接，香豆素内酯环与 7-位氨基保留；不含 NHS 酯或其他连接臂变体；香豆素母核未做质子化状态调整。"
+  Mca: "按 PubChem CID 342221（7-甲氧基香豆素-4-基乙酸，C12H10O5）规范 SMILES 绘制；经乙酸端羧基与伯胺形成酰胺键连接，香豆素内酯环与 7-位甲氧基保留；不含 NHS 酯、其他取代或连接臂变体。"
+  Abz: "按 PubChem CID 227（邻氨基苯甲酸，C7H7NO2）规范 SMILES 绘制；经羧基与伯胺形成酰胺键连接，邻位氨基保留；不含其他取代或连接臂变体。"
+  5-TAMRA: "按 5-羧基四甲基罗丹明（PubChem CID 2762602，C25H22N2O5）开环两性离子的闭环内酯式绘制（与 5-FAM/6-FAM 模板约定一致；由 5-FAM 模板将两个酚氧替换为 N(CH3)2 构造位置异构体）；经羧基与伯胺形成酰胺键连接；未展开开环两性离子/内酯互变异构；不含 NHS 酯或连接臂差异。"
+  6-TAMRA: "按 6-羧基四甲基罗丹明（PubChem CID 2762604，C25H22N2O5）开环两性离子的闭环内酯式绘制（与 5-FAM/6-FAM 模板约定一致；由 6-FAM 模板将两个酚氧替换为 N(CH3)2 构造位置异构体）；经羧基与伯胺形成酰胺键连接；未展开开环两性离子/内酯互变异构；不含 NHS 酯或连接臂差异。"
+  EDTA: "按 PubChem CID 6049（乙二胺四乙酸，C10H16N2O8）规范 SMILES 绘制；四个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 3 个羧基保持游离；不体现金属离子配位/螯合；需显式给出 --metal 才绑定金属离子（见 chelation_notes 与 chelators 表），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
+  NTA: "按 PubChem CID 8758（氨三乙酸，C6H9NO6）规范 SMILES 绘制；三个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 2 个羧基保持游离；不体现金属离子配位/螯合；需显式给出 --metal 才绑定金属离子（见 chelation_notes 与 chelators 表），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
+  TETA: "按 PubChem CID 450233（1,4,8,11-四氮杂环十四烷-1,4,8,11-四乙酸，C18H32N4O8）规范 SMILES 绘制；四个羧基对称等价，经其中一个羧基与伯胺形成酰胺键连接，其余 3 个羧基保持游离；不体现金属离子配位/螯合；需显式给出 --metal 才绑定金属离子（见 chelation_notes 与 chelators 表），未给出时只绘制游离配体；盐形式另行用 --salt 指定（不与 --metal 组合）。"
   PEGn: "离散通式 PEGn：HOOC-CH2-(O-CH2-CH2)n-O-CH2-COOH（n=1–24；n=1–4 分子式/精确质量与 PubChem CID 90039、83793、9881778、9839663 一致）；模板含两个对称等价羧基，经其中一个与伯胺形成酰胺键，另一端保留游离羧基；n 为通式中重复单元数（不等同于厂商 PEGn 命名）；支化/多臂/其他连接臂或端基 PEG、未写 n 或超出范围者拒绝绘制。"
   mPEGn: "离散通式 mPEGn：CH3O-(CH2-CH2-O)n-CH2-COOH（n=1–24；n=1、2、4 与 PubChem CID 27642、85241、85242 一致）；经单一羧基与伯胺形成酰胺键，甲氧基端保持封闭；n 为通式中重复单元数；未写 n/超出范围/其他端基或连接臂 PEG 拒绝绘制。"
 
@@ -246,7 +288,7 @@ label_families:
 # 基础完整形式：fmoc-tbu（Fmoc/tBu）、fmoc-tbu-pmc（Arg→Pmc）、fmoc-tbu-acm（Cys→Acm）、boc-bzl（Boc/Bzl）。
 # 变体形式（variant_of + overrides）：基于基础形式仅替换列出的侧链保护基；运行时由 depict._effective_protected_form
 # 从 protecting_groups 展开为完整的保护单元集合（20 L / 19 D / 21 别名，含 S5/R8/3-I-Tyr 未保护单元）与基团净增量表。
-# 变体包括 fmoc-tbu-mtt/alloc/ivdde/dde/mob/bom/mts/mtr 与 boc-bzl-nitro/z/mob；
+# 变体包括 fmoc-tbu-mtt/alloc/ivdde/dde/mob/stbu/mmt/bom/mts/mtr 与 boc-bzl-nitro/z/mob；
 # 其他组合可用 --protect RES=GROUP 或 POS=GROUP 在基础形式之上覆盖单个保护基（须与 --protected 基础形式配合，
 # 未指定的残基维持基础形式；未收录的保护基/残基目标一律拒绝并说明）。
 # nterm_prefix 是拼在首个残基 N 前的酰基前缀；cterm_suffix 为默认 C 端后缀（输入显式 C 端
@@ -758,6 +800,24 @@ protected_forms:
     notes:
     - 由 variant_of=fmoc-tbu 展开：Cys 侧链改用 Mob（4-甲氧基苄基）保护；其余同 fmoc-tbu（Trt 仍用于 His/Asn/Gln）。
     - Cys(Mob) 的酸敏脱除条件与裂解配方需按文献/实验验证。
+  fmoc-tbu-stbu:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Cys(StBu) 保护形式
+    description: 相对 fmoc-tbu：Cys→StBu（叔丁硫基）；其余同 fmoc-tbu
+    overrides:
+      C: StBu
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Cys 侧链改用 StBu（叔丁硫基，与巯基形成二硫键）保护；其余同 fmoc-tbu（Trt 仍用于 His/Asn/Gln）。
+    - Cys(StBu) 常用还原剂/硫醇条件脱除；具体条件与对其他基团的正交性需按文献/实验验证。
+  fmoc-tbu-mmt:
+    variant_of: fmoc-tbu
+    name: Fmoc/tBu-Cys(Mmt) 保护形式
+    description: 相对 fmoc-tbu：Cys→Mmt（4-甲氧基三苯甲基）；其余同 fmoc-tbu
+    overrides:
+      C: Mmt
+    notes:
+    - 由 variant_of=fmoc-tbu 展开：Cys 侧链改用 Mmt（4-甲氧基三苯甲基）保护；其余同 fmoc-tbu（Trt 仍用于 His/Asn/Gln）。
+    - Cys(Mmt) 的弱酸选择性脱除条件与对其他基团的正交性需按文献/实验验证。
   fmoc-tbu-bom:
     variant_of: fmoc-tbu
     name: Fmoc/tBu-Bom 保护形式
@@ -1198,6 +1258,59 @@ protecting_groups:
       Orn: NC(CCCNC(=O)OCc1ccccc1)C(=O)
       Dab: NC(CCNC(=O)OCc1ccccc1)C(=O)
       Dap: NC(CNC(=O)OCc1ccccc1)C(=O)
+  StBu:
+    formula: C4H8S
+    name: StBu（叔丁硫基）
+    source: PubChem CID 16213190（Fmoc-Cys(StBu)-OH）；S-叔丁硫基-L-半胱氨酸 CID 121758
+    note: 叔丁硫基（StBu，S-tert-butylthio），用于 Cys 侧链保护（与巯基形成二硫键）；常用还原剂/硫醇条件脱除（条件需验证）。
+    removal_conditions: "常用还原剂/硫醇条件脱除（条件需验证）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+    units:
+      C: N[C@@H](CSSC(C)(C)C)C(=O)
+      D-C: N[C@H](CSSC(C)(C)C)C(=O)
+  Mmt:
+    formula: C20H16O
+    name: Mmt（4-甲氧基三苯甲基）
+    source: PubChem CID 10995693（Fmoc-Cys(Mmt)-OH）
+    note: 4-甲氧基三苯甲基（Mmt），用于 Cys 侧链；弱酸（如稀释 TFA）可脱除（条件需验证）。
+    removal_conditions: "弱酸（如稀释 TFA）脱除（条件需验证）"
+    orthogonality: ""
+    sources: []
+    verified: false
+    verified_by: ""
+    verified_on: ""
+    units:
+      C: N[C@@H](CSC(c1ccccc1)(c1ccc(OC)cc1)c1ccccc1)C(=O)
+      D-C: N[C@H](CSC(c1ccccc1)(c1ccc(OC)cc1)c1ccccc1)C(=O)
+
+# 螯合剂配位计量（chelators）：labels 中可用于 --metal 绑定的螯合剂。
+# n_donors = 叔胺 N 给体数；o_donors = 去质子化游离羧基数（连接肽所用羧基已成酰胺，不计入）；
+# donors_text 为报告说明文案。--metal 候选标记只取本表列出的名称；未列出的标记不参与金属螯合。
+chelators:
+  DOTA:
+    n_donors: 4
+    o_donors: 3
+    donors_text: "DOTA 4 个叔胺 N + 3 个去质子化游离羧基（共 7 给体，去质子化 3）"
+  NOTA:
+    n_donors: 3
+    o_donors: 2
+    donors_text: "NOTA 3 个叔胺 N + 2 个去质子化游离羧基（共 5 给体，去质子化 2）"
+  TETA:
+    n_donors: 4
+    o_donors: 3
+    donors_text: "TETA 4 个叔胺 N + 3 个去质子化游离羧基（共 7 给体，去质子化 3）"
+  EDTA:
+    n_donors: 2
+    o_donors: 3
+    donors_text: "EDTA 2 个叔胺 N + 3 个去质子化游离羧基（共 5 给体，去质子化 3）"
+  NTA:
+    n_donors: 1
+    o_donors: 2
+    donors_text: "NTA 1 个叔胺 N + 2 个去质子化游离羧基（共 3 给体，去质子化 2）"
 
 # 金属螯合（chelation_metals）：元素 → {charge: 离子电荷, removal_conditions, orthogonality, sources, verified, verified_by, verified_on}；
 # 仅此处列出的元素/价态可由 --metal 使用。元数据字段语义同 protecting_groups（见上）；removal_conditions 指脱金属条件。
@@ -1310,8 +1423,8 @@ chelation_metals:
 
 # 金属螯合说明（chelation_notes）：配位/去质子化规则与不表示的边界。
 chelation_notes:
-  general: 金属螯合只支持 chelation_metals 中明确内置的元素与价态，且必须绑定到已通过 --label DOTA@SITE 或 --label NOTA@SITE 连接到肽上的标记；YAML 中未列出的金属一律拒绝（不猜价态/配位）。
-  coordination: 按 DOTA（4 个 N + 3 个去质子化游离羧基，共 7 个给体，去质子化 3）或 NOTA（3 个 N + 2 个去质子化游离羧基，共 5 个给体，去质子化 2）的固定给体数绘制：标记模板中连接肽所用的那个羧基已形成酰胺键，不计入去质子化；每个给体以配位键连到金属，游离羧基按去质子化形式绘制（O⁻），并计算总形式电荷 = 金属离子电荷 − 去质子化数。
+  general: 金属螯合只支持 chelation_metals 中明确内置的元素与价态，且必须绑定到已通过 --label DOTA@SITE / NOTA@SITE / EDTA@SITE / NTA@SITE / TETA@SITE 连接到肽上的螯合剂标记（见 chelators 表）；YAML 中未列出的金属一律拒绝（不猜价态/配位）。
+  coordination: 按 chelators 表各螯合剂的固定给体数绘制（DOTA 4N+3O、NOTA 3N+2O、TETA 4N+3O、EDTA 2N+3O、NTA 1N+2O；N 为叔胺给体，O 为去质子化游离羧基）：标记模板中连接肽所用的那个羧基已形成酰胺键，不计入去质子化；每个给体以配位键连到金属，游离羧基按去质子化形式绘制（O⁻），并计算总形式电荷 = 金属离子电荷 − 去质子化数。
   geometry: 图中只表示给体–金属配位连接关系，不指定配位几何（如八面体/五角双锥/锥体）或立体构型；未表示轴向水分子、第二配位层、抗衡离子或同位素（如 ⁶⁸Ga、¹⁷⁷Lu 等同位素质量差异）信息，精确质量按最常见天然同位素组成计算。
   verification: 金属脱除条件/正交性与来源未人工核实前只列「待验证」；金属螯合物不生成三维构象（RDKit dative 键嵌入不代表真实配位几何），如需三维结构请参考实验晶体结构或专门的配位计算。
 
@@ -1341,9 +1454,77 @@ salts:
     formula: HCl
     source: PubChem CID 313
     note: 按中性 HCl 分子加合物计；不表示 Cl⁻/质子化肽的离子对形式；碱金属/碱土金属氯化物盐（如 NaCl）未内置。
+  mesylate:
+    name: 甲磺酸（MsOH）
+    smiles: CS(=O)(=O)O
+    formula: CH4O3S
+    source: PubChem CID 6395
+    note: 按中性甲磺酸分子加合物计；不表示甲磺酸根/质子化肽的离子对形式。
+  tosylate:
+    name: 对甲苯磺酸（TsOH）
+    smiles: CC1=CC=C(C=C1)S(=O)(=O)O
+    formula: C7H8O3S
+    source: PubChem CID 6101
+    note: 按中性对甲苯磺酸分子加合物计；不表示对甲苯磺酸根/质子化肽的离子对形式。
+  phosphate:
+    name: 磷酸
+    smiles: OP(=O)(O)O
+    formula: H3O4P
+    source: PubChem CID 1004
+    note: 按中性磷酸分子加合物计；不表示磷酸根/质子化肽的离子对形式（磷酸为多元酸，质子化程度未指定）。
+  sulfate:
+    name: 硫酸
+    smiles: OS(=O)(=O)O
+    formula: H2O4S
+    source: PubChem CID 1118
+    note: 按中性硫酸分子加合物计；不表示硫酸根/质子化肽的离子对形式（硫酸为二元酸，质子化程度未指定）。
+  citrate:
+    name: 柠檬酸
+    smiles: C(C(=O)O)C(CC(=O)O)(C(=O)O)O
+    formula: C6H8O7
+    source: PubChem CID 311
+    note: 按中性柠檬酸分子加合物计；不表示柠檬酸根/质子化肽的离子对形式（柠檬酸为三元酸，质子化程度未指定）。
+  succinate:
+    name: 琥珀酸
+    smiles: C(CC(=O)O)C(=O)O
+    formula: C4H6O4
+    source: PubChem CID 1110
+    note: 按中性琥珀酸分子加合物计；不表示琥珀酸根/质子化肽的离子对形式（琥珀酸为二元酸，质子化程度未指定）。
+  maleate:
+    name: 马来酸
+    smiles: C(=CC(=O)O)C(=O)O
+    formula: C4H4O4
+    source: PubChem CID 444266
+    note: 按中性马来酸分子加合物计；不表示马来酸根/质子化肽的离子对形式（马来酸为二元酸，质子化程度未指定）。
+  oxalate:
+    name: 草酸
+    smiles: C(=O)(C(=O)O)O
+    formula: C2H2O4
+    source: PubChem CID 971
+    note: 按中性草酸分子加合物计；不表示草酸根/质子化肽的离子对形式（草酸为二元酸，质子化程度未指定）。
 
 # 盐形式说明（salt_notes）：化学计量/离子对/组合限制与拒绝边界。
 salt_notes:
-  general: 盐形式只支持 salts 中内置的酸加成盐（tfa/acetate/formate/hcl），且必须显式给出化学计量（NAME:COUNT，如 --salt tfa:2），不按碱性位点自动猜测；未知盐、碱金属/碱土金属盐或其他盐一并拒绝并说明。
+  general: 盐形式只支持 salts 中内置的酸加成盐（tfa/acetate/formate/hcl/mesylate/tosylate/phosphate/sulfate/citrate/succinate/maleate/oxalate），且必须显式给出化学计量（NAME:COUNT，如 --salt tfa:2），不按碱性位点自动猜测；未知盐、碱金属/碱土金属盐或其他盐一并拒绝并说明。
   representation: 盐按中性化学计量加合物（肽·n 酸）表示组成，在二维图中与肽并列绘制；不指定质子转移/质子化位点或离子对，实际盐组成/反离子归属依赖 pH、纯化与冻干条件，仅表示组成与质量。
   combination: 盐形式不能与保护形式（--protected）或金属螯合（--metal）同时使用：保护形式只表示共价保护前体；金属螯合物带形式电荷，抗衡离子/质子化位点未内置；与 --metal 组合时直接拒绝。
+
+# 环化反应模板（reactions）：成键原子唯一的环加成/加成反应；具体配对由 --triazole / --thioether 显式给出。
+# 字段：name 反应名；partners 参与标记/残基（必须按该类型连接）；bonding_atoms 新生成键的原子对说明；
+# eliminates 脱去的小分子（空串表示原子守恒、无小分子脱去）；note 报告说明（边界与不表示的内容）。
+reactions:
+  triazole:
+    name: 叠氮-炔烃点击环加成（1,2,3-三唑）
+    partners: [Azide, Alkyne]
+    bonding_atoms:
+      - "叠氮末端 N（Azide 标记）—炔烃端位 C≡C 的末端碳（Alkyne 标记）"
+      - "叠氮与标记相连的 N（Azide 标记）—炔烃端位 C≡C 的内侧碳（Alkyne 标记）"
+    eliminates: ""
+    note: 叠氮-炔烃环加成（CuAAC 型）生成 1,4-二取代 1,2,3-三唑：Azide 的末端 N 与 Alkyne 的端基碳、Azide 的根部 N 与 Alkyne 的内侧碳各成一根单键，炔烃三键变为双键，原子守恒无小分子脱去；只表示 1,4-取代产物，不表示 1,5-异构体、催化条件或立体化学。
+  thioether:
+    name: 半胱氨酸-马来酰亚胺加成（硫醚）
+    partners: [Cys, Maleimide]
+    bonding_atoms:
+      - "Cys 侧链巯基 S —马来酰亚胺环上的烯碳（Maleimide 标记；两个烯碳对称等价）"
+    eliminates: ""
+    note: 半胱氨酸巯基对马来酰亚胺双键的 Michael 加成：Cys 侧链 S 与马来酰亚胺一个烯碳成 C–S 单键，H 转移至另一烯碳，原子守恒无小分子脱去；产物琥珀酰亚胺环的手性碳构型未指定，不表示水解/开环或反应条件。
