@@ -151,7 +151,7 @@ pepsynth/
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG；2026-12-17 修正后 6 张为草稿—待人工复核，diketopiperazine 沿用 2026-12-13 复核）
-tests/            456 个用例（参数化展开后；267 个测试函数）
+tests/            457 个用例（参数化展开后；268 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
