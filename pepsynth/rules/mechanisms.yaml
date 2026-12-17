@@ -1,4 +1,4 @@
-version: "2026-12-17.2"
+version: "2026-12-17.3"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -10,6 +10,18 @@ version: "2026-12-17.2"
 # 哌啶 → α/β-哌啶酰胺）、pyroglutamate 的 Gln/Glu 环化条件分写并注明条件依赖待核实、
 # oxidation 第 1 条参考文献注释去掉「必然」（改为依裂解液/清除剂条件而异）；6 条草稿的
 # reviewed: false 与 diketopiperazine 的 2026-12-13 签署均保持不变，未代签。
+# 2026-12-17（第五轮人工复核签署）：aspartimide / pyroglutamate / racemization / oxidation /
+# arg_sulfonyl_transfer / acyl_migration 六条经 Ian 逐张复核，结论均为通过（含第四轮
+# F-11~F-13 新表述与对应 SVG 底注），签署 reviewed: true / reviewed_by: Ian /
+# reviewed_on: 2026-12-17；仅改签署标记与页脚状态，未改 pathway / 抑制策略 / 文献 / 图形内容，
+# 按 rules/diagrams/review_checklist.md 0.5 不升 mechanisms 版本。
+# 2026-12-17（第六轮修复 F-17~F-21）：pyroglutamate（肽链连接误画为酯键、产物缺 α-羰基酰胺、
+# 电子流缺 O→C 回推）、racemization（底物/烯醇缺 N 取代基、烯醇保留 α-H、缺 OAr、H⁺ 箭头指向
+# 羰基碳、电子流标注错误）、oxidation（S 不在键交点、缺第一步反应箭头与第二次 [O]、Cys 缺 S–H
+# 键线、硫自由基未注明从略）、acyl_migration（右侧脱酰后 N 应为 NH₂、R′ 省略 α-羰基）、
+# arg_sulfonyl_transfer（胍基碳缺 C=N 双键）五张图已重画/修正；按 0.5 升 mechanisms 版本至
+# 2026-12-17.3，并将这五条 diagram 的 reviewed 回退为 false、清空 reviewed_by / reviewed_on，
+# 待人工重新复核签署。aspartimide（图文未改）与 diketopiperazine 的签署状态保持不变。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -39,9 +51,9 @@ mechanisms:
     diagram:
       file: diagrams/aspartimide.svg
       caption: "天冬氨酸酰亚胺：后位酰胺 N 进攻 Asp 侧链 β-羰基成环"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-17"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 用 Dmb 或 Hmb 保护 Asp 之后的骨架酰胺，阻断环化
@@ -168,7 +180,7 @@ mechanisms:
       reviewed: false
       reviewed_by: ""
       reviewed_on: ""
-      note: "静态预置，运行时不生成箭头；图中仅画 Met 氧化（亚砜/砜）与 Cys 二硫键，Trp 吲哚环氧化产物（羟基吲哚/开环）与 S-烷基化从略"
+      note: "静态预置，运行时不生成箭头；图中仅画 Met 氧化（亚砜/砜）与 Cys 二硫键，硫自由基中间体、Trp 吲哚环氧化产物（羟基吲哚/开环）与 S-烷基化从略"
     suppression:
       - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方
       - 避光、减少与空气接触
@@ -228,7 +240,7 @@ mechanisms:
       reviewed: false
       reviewed_by: ""
       reviewed_on: ""
-      note: "静态预置，运行时不生成箭头"
+      note: "静态预置，运行时不生成箭头；图中 R′（肽链）为简写，含 α-羰基，完整写作 –C(=O)–NH–R′"
     suppression:
       - 控制活化试剂用量与反应时间
       - 评估侧链保护策略（Ser/Thr 常用 tBu）

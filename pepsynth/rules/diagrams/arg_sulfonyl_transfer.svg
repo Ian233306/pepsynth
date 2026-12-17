@@ -17,6 +17,7 @@
     <line x1="58" y1="190" x2="92" y2="190"/>
     <line x1="112" y1="190" x2="140" y2="220"/>
     <line x1="140" y1="220" x2="140" y2="180"/>
+    <line x1="147" y1="216" x2="147" y2="182"/>
     <line x1="140" y1="220" x2="176" y2="190"/>
     <line x1="206" y1="195" x2="260" y2="220"/>
     <line x1="260" y1="220" x2="300" y2="190"/>
@@ -35,7 +36,7 @@
     <text x="216" y="272">O</text>
     <text x="324" y="262">Pbf/Pmc</text>
   </g>
-  <text x="126" y="242" font-size="12" fill="#6b7280" text-anchor="middle">C</text>
+  <text x="132" y="238" font-size="12" fill="#6b7280" text-anchor="middle">C</text>
 
   <!-- 右：Trp 吲哚环 -->
   <text x="560" y="96" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">Trp 吲哚环</text>
@@ -67,5 +68,5 @@
   <text x="24" y="356" font-size="12" fill="#111827">产物：保护基从 Arg 清除并转移到 Trp（Trp 吲哚氮磺酰化），Arg 胍基复原。</text>
   <text x="24" y="378" font-size="12" fill="#6b7280">后果：保护基被清除但转移到 Trp，Trp 生成磺酰化副产物，清除困难。</text>
   <text x="24" y="400" font-size="12" fill="#6b7280">证据：Pmc→Trp 为直接文献证据（Stierandova 1994）；Pbf 为同类保护基外推。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.2 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.3 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

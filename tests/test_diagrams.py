@@ -1,4 +1,4 @@
-"""电子流示意图：静态预置 SVG、草稿标注与报告资产复制。"""
+"""电子流示意图：静态预置 SVG、复核状态标注与报告资产复制。"""
 
 from __future__ import annotations
 
@@ -27,10 +27,16 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
     lib = mechanisms()
     assert set(EXPECTED) <= set(lib)
     reviewed_keys = {key for key in EXPECTED if (lib[key].get("diagram") or {}).get("reviewed")}
-    assert reviewed_keys == {"diketopiperazine"}
-    dkp_diagram = lib["diketopiperazine"]["diagram"]
-    assert dkp_diagram.get("reviewed_by") == "Ian"
-    assert dkp_diagram.get("reviewed_on") == "2026-12-13"
+    assert reviewed_keys == {"aspartimide", "diketopiperazine"}
+    for key in EXPECTED:
+        diagram = lib[key]["diagram"]
+        if key in reviewed_keys:
+            assert diagram.get("reviewed_by") == "Ian"
+            expected_on = "2026-12-13" if key == "diketopiperazine" else "2026-12-17"
+            assert diagram.get("reviewed_on") == expected_on
+        else:
+            assert not diagram.get("reviewed_by")
+            assert not diagram.get("reviewed_on")
     for key in EXPECTED:
         diagram = lib[key].get("diagram") or {}
         rel = diagram.get("file")
@@ -40,7 +46,7 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
         root = ET.parse(path).getroot()
         assert root.tag.endswith("svg")
         text = path.read_text(encoding="utf-8")
-        assert "mechanisms@2026-12-17.2" in text
+        assert "mechanisms@2026-12-17.3" in text
         if diagram.get("reviewed"):
             by = str(diagram.get("reviewed_by") or "")
             on = str(diagram.get("reviewed_on") or "")
@@ -92,9 +98,9 @@ def test_json_contains_nested_diagram() -> None:
     mech = next(m for m in data["mechanisms"] if m["key"] == "aspartimide")
     assert mech["diagram"]["file"] == "pepsynth/rules/diagrams/aspartimide.svg"
     assert mech["diagram"]["source"] == "pepsynth/rules/diagrams/aspartimide.svg"
-    assert mech["diagram"]["reviewed"] is False
-    assert mech["diagram"]["reviewed_by"] == ""
-    assert mech["diagram"]["reviewed_on"] == ""
+    assert mech["diagram"]["reviewed"] is True
+    assert mech["diagram"]["reviewed_by"] == "Ian"
+    assert mech["diagram"]["reviewed_on"] == "2026-12-17"
     assert mech["diagram"]["caption"] == "天冬氨酸酰亚胺：后位酰胺 N 进攻 Asp 侧链 β-羰基成环"
 
     dkp_report = analyze("QDEVDGPPR", AnalysisContext())
@@ -104,6 +110,11 @@ def test_json_contains_nested_diagram() -> None:
     assert dkp["diagram"]["reviewed_by"] == "Ian"
     assert dkp["diagram"]["reviewed_on"] == "2026-12-13"
     assert dkp["diagram"]["caption"]
+
+    pyro = next(m for m in dkp_data["mechanisms"] if m["key"] == "pyroglutamate")
+    assert pyro["diagram"]["reviewed"] is False
+    assert pyro["diagram"]["reviewed_by"] == ""
+    assert pyro["diagram"]["reviewed_on"] == ""
 
 
 def test_store_copies_diagram_assets(tmp_path: Path) -> None:
