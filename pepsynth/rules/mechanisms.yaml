@@ -1,4 +1,4 @@
-version: "2026-12-17.4"
+version: "2026-12-17.5"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -27,6 +27,13 @@ version: "2026-12-17.4"
 # CH₂–CH₂–C(=O)NH₂），并相应调整箭头①（α-N → 侧链羰基 C）与箭头②③④的坐标及 CH₂/O/NH₂ 标签位置。
 # 按 0.5 升 mechanisms 版本至 2026-12-17.4；pyroglutamate 仍为 reviewed: false、
 # reviewed_by / reviewed_on 为空，待人工重新复核签署；其余六条的签署状态与图文均未改动。
+# 2026-12-18（第八轮修复 F-24）：pyroglutamate 原图在同一底物结构上同时画 ② C=O π → O（加成）
+# 与 ③ O⁻ → C（消除回推）两条方向相反的箭头，并叠加 ④ C–N σ → NH₂⁻，仅靠图下「加成与消除
+# 两步合并示意」说明；已改为三段式：底物（① α-N → 侧链羰基 C、② C=O π → O）→ 四面体中间体
+#（明确画出该 C 连 O⁻、NH₂、Nα 与侧链 CH₂；③ O⁻ → C、④ C–N σ → NH₂⁻）→ 产物，图下说明与
+# 图例按三段改写并删除「两步合并示意」。按 0.5 升 mechanisms 版本至 2026-12-17.5；pyroglutamate
+# 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新复核签署；其余六条的签署状态
+# 与图文均未改动。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。

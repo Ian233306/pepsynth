@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 470" font-family="Segoe UI, Microsoft YaHei, sans-serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
@@ -7,78 +7,109 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
     </marker>
   </defs>
-  <rect width="760" height="440" fill="#ffffff"/>
+  <rect width="1080" height="470" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">焦谷氨酸（Pyroglutamate）</text>
   <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
-  <!-- 左侧：N 端 Gln，α-氨基进攻侧链酰胺羰基；C 端以 C(=O)–NH–R（肽链）连接 -->
+  <!-- 面板 1：N 端 Gln 底物；加成步骤 ① α-N → 侧链羰基 C、② C=O π → O -->
+  <text x="200" y="92" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">N 端 Gln（底物）</text>
   <g stroke="#111827" stroke-width="1.6" fill="none">
-    <line x1="70" y1="150" x2="120" y2="150"/>
-    <line x1="120" y1="150" x2="180" y2="125"/>
-    <line x1="180" y1="125" x2="180" y2="88"/>
-    <line x1="186" y1="125" x2="186" y2="88"/>
-    <line x1="180" y1="125" x2="226" y2="148"/>
-    <line x1="254" y1="150" x2="290" y2="150"/>
-    <line x1="120" y1="150" x2="120" y2="190"/>
-    <line x1="120" y1="190" x2="165" y2="215"/>
-    <line x1="165" y1="215" x2="215" y2="215"/>
-    <line x1="215" y1="215" x2="245" y2="188"/>
-    <line x1="212" y1="212" x2="242" y2="185"/>
-    <line x1="215" y1="215" x2="240" y2="243"/>
+    <line x1="70" y1="190" x2="120" y2="190"/>
+    <line x1="120" y1="190" x2="180" y2="165"/>
+    <line x1="180" y1="165" x2="180" y2="128"/>
+    <line x1="186" y1="165" x2="186" y2="128"/>
+    <line x1="180" y1="165" x2="226" y2="188"/>
+    <line x1="254" y1="190" x2="290" y2="190"/>
+    <line x1="120" y1="190" x2="120" y2="230"/>
+    <line x1="120" y1="230" x2="165" y2="255"/>
+    <line x1="165" y1="255" x2="215" y2="255"/>
+    <line x1="215" y1="255" x2="245" y2="228"/>
+    <line x1="212" y1="252" x2="242" y2="225"/>
+    <line x1="215" y1="255" x2="240" y2="283"/>
   </g>
   <g font-size="14" fill="#111827">
-    <text x="58" y="155" text-anchor="end">H₂N</text>
-    <text x="183" y="78" text-anchor="middle">O</text>
-    <text x="240" y="155" text-anchor="middle">NH</text>
-    <text x="296" y="155">R（肽链）</text>
-    <text x="112" y="196" text-anchor="end">CH₂</text>
-    <text x="165" y="232" text-anchor="middle">CH₂</text>
-    <text x="255" y="186">O</text>
-    <text x="246" y="252">NH₂</text>
+    <text x="58" y="195" text-anchor="end">H₂N</text>
+    <text x="183" y="118" text-anchor="middle">O</text>
+    <text x="240" y="195" text-anchor="middle">NH</text>
+    <text x="296" y="195">R（肽链）</text>
+    <text x="112" y="236" text-anchor="end">CH₂</text>
+    <text x="165" y="272" text-anchor="middle">CH₂</text>
+    <text x="255" y="226">O</text>
+    <text x="246" y="292">NH₂</text>
   </g>
-  <text x="120" y="137" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
-  <text x="48" y="284" font-size="12" fill="#6b7280">N 端 Gln：α-氨基进攻侧链酰胺羰基，脱 NH₃ 成环（加成与消除两步合并示意）</text>
+  <text x="120" y="177" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
+  <path d="M 72 208 Q 100 316 205 264" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 233 243 Q 243 242 249 234" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="200" y="340" font-size="12" fill="#6b7280" text-anchor="middle">加成：α-N 孤对进攻侧链 γ-羰基 C</text>
 
-  <!-- 电子流：α-N → C（加成）；C=O π → O；O⁻ → C（回推）；C–N σ → NH₂⁻ -->
-  <path d="M 72 168 Q 100 276 205 224" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 233 203 Q 243 202 249 194" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 245 180 Q 212 178 210 204" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 223 231 Q 230 243 241 247" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <text x="48" y="304" font-size="12" fill="#2563eb">① α-N 孤对 → 侧链羰基 C（加成）</text>
-  <text x="48" y="320" font-size="12" fill="#2563eb">② C=O π → O（得四面体中间体）</text>
-  <text x="48" y="336" font-size="12" fill="#2563eb">③ O⁻ → C（回推，复原 C=O）</text>
-  <text x="48" y="352" font-size="12" fill="#2563eb">④ C–N σ → NH₂⁻（再质子化为 NH₃ 离去）</text>
+  <!-- 反应箭头：底物 → 四面体中间体 -->
+  <path d="M 362 245 L 452 245" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
+  <text x="407" y="264" font-size="12" fill="#6b7280" text-anchor="middle">加成</text>
 
-  <!-- 指向右侧产物 -->
-  <path d="M 300 220 Q 370 220 448 215" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
-  <text x="360" y="245" font-size="12" fill="#6b7280">成环</text>
-
-  <!-- 右侧：焦谷氨酸五元内酰胺环，Cα 以 C(=O)–NH–R（肽链）连接 -->
+  <!-- 面板 2：四面体中间体；C 连 O⁻、NH₂、Nα 与侧链 CH₂；消除步骤 ③ O⁻ → C、④ C–N σ → NH₂⁻ -->
+  <text x="570" y="92" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">四面体中间体</text>
   <g stroke="#111827" stroke-width="1.6" fill="none">
-    <line x1="545" y1="160" x2="620" y2="185"/>
-    <line x1="620" y1="185" x2="615" y2="250"/>
-    <line x1="615" y1="250" x2="545" y2="270"/>
-    <line x1="545" y1="270" x2="510" y2="215"/>
-    <line x1="510" y1="215" x2="545" y2="160"/>
-    <line x1="510" y1="215" x2="478" y2="185"/>
-    <line x1="504" y1="217" x2="472" y2="187"/>
-    <line x1="620" y1="185" x2="654" y2="167"/>
-    <line x1="654" y1="167" x2="654" y2="134"/>
-    <line x1="660" y1="167" x2="660" y2="134"/>
-    <line x1="660" y1="167" x2="684" y2="180"/>
+    <line x1="535" y1="200" x2="610" y2="225"/>
+    <line x1="610" y1="225" x2="605" y2="290"/>
+    <line x1="605" y1="290" x2="535" y2="310"/>
+    <line x1="535" y1="310" x2="500" y2="255"/>
+    <line x1="500" y1="255" x2="535" y2="200"/>
+    <line x1="500" y1="255" x2="500" y2="218"/>
+    <line x1="500" y1="255" x2="500" y2="292"/>
+    <line x1="610" y1="225" x2="644" y2="207"/>
+    <line x1="644" y1="207" x2="644" y2="174"/>
+    <line x1="650" y1="207" x2="650" y2="174"/>
+    <line x1="650" y1="207" x2="674" y2="220"/>
   </g>
   <g font-size="14" fill="#111827">
-    <text x="545" y="148" text-anchor="middle">N–H</text>
-    <text x="466" y="176" text-anchor="end">O</text>
-    <text x="657" y="126" text-anchor="middle">O</text>
-    <text x="688" y="187">NH–R</text>
+    <text x="535" y="188" text-anchor="middle">N–H</text>
+    <text x="500" y="210" text-anchor="middle">O⁻</text>
+    <text x="500" y="310" text-anchor="middle">NH₂</text>
+    <text x="647" y="166" text-anchor="middle">O</text>
+    <text x="678" y="227">NH–R</text>
   </g>
-  <text x="688" y="203" font-size="12" fill="#6b7280">（肽链）</text>
-  <text x="560" y="100" font-size="14" fill="#111827" text-anchor="middle">焦谷氨酸内酰胺（N 端封闭）</text>
-  <text x="560" y="320" font-size="12" fill="#6b7280" text-anchor="middle">质量变化：Gln 起始 −17 Da；Glu 起始 −18 Da</text>
+  <text x="678" y="243" font-size="12" fill="#6b7280">（肽链）</text>
+  <text x="626" y="240" font-size="12" fill="#6b7280">Cα</text>
+  <path d="M 484 216 Q 470 238 490 249" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 498 268 Q 482 282 490 295" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="570" y="340" font-size="12" fill="#6b7280" text-anchor="middle">消除：O⁻ 回推复原 C=O，NH₂⁻ 再质子化为 NH₃ 离去</text>
 
-  <text x="24" y="372" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；</text>
-  <text x="24" y="390" font-size="12" fill="#6b7280">N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
-  <text x="24" y="408" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.4 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <!-- 反应箭头：四面体中间体 → 产物 -->
+  <path d="M 732 245 L 790 245" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
+  <text x="761" y="264" font-size="12" fill="#6b7280" text-anchor="middle">消除</text>
+
+  <!-- 面板 3：焦谷氨酸五元内酰胺环，Cα 以 C(=O)–NH–R（肽链）连接 -->
+  <text x="900" y="92" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">焦谷氨酸内酰胺（N 端封闭）</text>
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="865" y1="200" x2="940" y2="225"/>
+    <line x1="940" y1="225" x2="935" y2="290"/>
+    <line x1="935" y1="290" x2="865" y2="310"/>
+    <line x1="865" y1="310" x2="830" y2="255"/>
+    <line x1="830" y1="255" x2="865" y2="200"/>
+    <line x1="830" y1="255" x2="798" y2="225"/>
+    <line x1="824" y1="257" x2="792" y2="227"/>
+    <line x1="940" y1="225" x2="974" y2="207"/>
+    <line x1="974" y1="207" x2="974" y2="174"/>
+    <line x1="980" y1="207" x2="980" y2="174"/>
+    <line x1="980" y1="207" x2="1004" y2="220"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="865" y="188" text-anchor="middle">N–H</text>
+    <text x="786" y="216" text-anchor="end">O</text>
+    <text x="977" y="166" text-anchor="middle">O</text>
+    <text x="1008" y="227">NH–R</text>
+  </g>
+  <text x="1008" y="243" font-size="12" fill="#6b7280">（肽链）</text>
+  <text x="956" y="240" font-size="12" fill="#6b7280">Cα</text>
+  <text x="900" y="340" font-size="12" fill="#6b7280" text-anchor="middle">质量变化：Gln 起始 −17 Da；Glu 起始 −18 Da</text>
+
+  <!-- 电子流图例：左列加成（底物上），右列消除（四面体中间体上） -->
+  <text x="48" y="374" font-size="12" fill="#2563eb">① α-N 孤对 → 侧链羰基 C（加成，底物上）</text>
+  <text x="48" y="392" font-size="12" fill="#2563eb">② C=O π → O（得四面体中间体，底物上）</text>
+  <text x="560" y="374" font-size="12" fill="#2563eb">③ O⁻ → C（回推复原 C=O，中间体上）</text>
+  <text x="560" y="392" font-size="12" fill="#2563eb">④ C–N σ → NH₂⁻（再质子化为 NH₃ 离去，中间体上）</text>
+
+  <text x="24" y="418" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
+  <text x="24" y="436" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
+  <text x="24" y="458" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.5 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>
