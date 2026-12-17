@@ -1,4 +1,4 @@
-version: "2026-12-17.3"
+version: "2026-12-17.4"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -22,6 +22,11 @@ version: "2026-12-17.3"
 # arg_sulfonyl_transfer（胍基碳缺 C=N 双键）五张图已重画/修正；按 0.5 升 mechanisms 版本至
 # 2026-12-17.3，并将这五条 diagram 的 reviewed 回退为 false、清空 reviewed_by / reviewed_on，
 # 待人工重新复核签署。aspartimide（图文未改）与 diketopiperazine 的签署状态保持不变。
+# 2026-12-18（第七轮修复 F-23）：pyroglutamate 左侧 N 端 Gln 侧链原只画一个 CH₂（画成 Asn 侧链），
+# 与右侧产物五元环的两个环 CH₂ 不一致；已在 Cα 与侧链羰基之间补第二个 CH₂（侧链改为
+# CH₂–CH₂–C(=O)NH₂），并相应调整箭头①（α-N → 侧链羰基 C）与箭头②③④的坐标及 CH₂/O/NH₂ 标签位置。
+# 按 0.5 升 mechanisms 版本至 2026-12-17.4；pyroglutamate 仍为 reviewed: false、
+# reviewed_by / reviewed_on 为空，待人工重新复核签署；其余六条的签署状态与图文均未改动。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。

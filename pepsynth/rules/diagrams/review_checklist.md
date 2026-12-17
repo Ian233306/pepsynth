@@ -1,9 +1,9 @@
 # 机理电子流示意图 · 人工复核清单
 
-> 清单版本：`review-checklist@2026-12-17.4`
-> 对应规则库：`mechanisms@2026-12-17.3`（7 条机理 / 7 张 SVG）
-> 状态截止：2026-12-17——第三轮审查（2026-12-17）修正 6 条机理图文后，6 张图已回退为草稿（`reviewed: false`，待人工重新复核）；`diketopiperazine` 图文未改动，维持 2026-12-13 人工复核（Ian，2026-12-13，`reviewed: true`，仅同步 SVG 页脚版本号）。2026-12-13 的签署历史保留在本文档各图「签署」表与 §6.1，并注明回退留痕。同日第四轮复审（F-10~F-14）后状态不变：6 张草稿仍为 `reviewed: false`，`diketopiperazine` 沿用 2026-12-13 签署；机理库升至 `mechanisms@2026-12-17.2`（aspartimide 开环产物、pyroglutamate 条件分写、oxidation 文献注释修正），报告资产改按版本隔离写入 `assets/v{N}/`。同日第五轮人工复核（2026-12-17）：Ian 逐张复核 6 张草稿图（含第四轮 F-11/F-12/F-13 新表述与对应 SVG 底注），结论全部通过，已按 0.4 签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`，SVG 副标题与页脚改为「已复核（Ian，2026-12-17）」；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍为 `mechanisms@2026-12-17.2`）。本轮勾选的是图文与清单项的人工确认；各图「文献核对」表与 §4 汇总按本轮指定仍标「未核对」，原文逐篇核验留待后续。同日第六轮独立复核（《六张机理图独立复核-2026-12-17.md》F-17~F-21）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图存在结构与电子流问题并已修正；按 0.5 升 `mechanisms` 版本至 `2026-12-17.3`，这 5 张 `reviewed` 回退为 false、复核人/日期清空、SVG 副标题与页脚改回「草稿—待人工复核」，待人工重新复核；aspartimide（图文未改）与 diketopiperazine 的签署保持不变。本轮未改动任何文献核对结论。
-> 定位：本清单是复核工作底稿，不是结论。未复核图在报告中标注「草稿—待人工复核」；已复核图标注「已人工复核（复核人，日期）」。2026-12-17 第五轮人工复核后 7 张图曾均为已复核（6 张由 Ian 于 2026-12-17 签署，`diketopiperazine` 沿用 Ian / 2026-12-13 签署）；同日第六轮改图后当前为 2 张已复核（aspartimide Ian / 2026-12-17、diketopiperazine Ian / 2026-12-13）、5 张草稿（pyroglutamate、racemization、oxidation、arg_sulfonyl_transfer、acyl_migration，因 F-17~F-21 修正回退，待人工重新复核）；签署信息由复核人本人提供，本清单不代签。
+> 清单版本：`review-checklist@2026-12-17.5`
+> 对应规则库：`mechanisms@2026-12-17.4`（7 条机理 / 7 张 SVG）
+> 状态截止：2026-12-18——第三轮审查（2026-12-17）修正 6 条机理图文后，6 张图已回退为草稿（`reviewed: false`，待人工重新复核）；`diketopiperazine` 图文未改动，维持 2026-12-13 人工复核（Ian，2026-12-13，`reviewed: true`，仅同步 SVG 页脚版本号）。2026-12-13 的签署历史保留在本文档各图「签署」表与 §6.1，并注明回退留痕。同日第四轮复审（F-10~F-14）后状态不变：6 张草稿仍为 `reviewed: false`，`diketopiperazine` 沿用 2026-12-13 签署；机理库升至 `mechanisms@2026-12-17.2`（aspartimide 开环产物、pyroglutamate 条件分写、oxidation 文献注释修正），报告资产改按版本隔离写入 `assets/v{N}/`。同日第五轮人工复核（2026-12-17）：Ian 逐张复核 6 张草稿图（含第四轮 F-11/F-12/F-13 新表述与对应 SVG 底注），结论全部通过，已按 0.4 签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`，SVG 副标题与页脚改为「已复核（Ian，2026-12-17）」；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍为 `mechanisms@2026-12-17.2`）。本轮勾选的是图文与清单项的人工确认；各图「文献核对」表与 §4 汇总按本轮指定仍标「未核对」，原文逐篇核验留待后续。同日第六轮独立复核（《六张机理图独立复核-2026-12-17.md》F-17~F-21）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图存在结构与电子流问题并已修正；按 0.5 升 `mechanisms` 版本至 `2026-12-17.3`，这 5 张 `reviewed` 回退为 false、复核人/日期清空、SVG 副标题与页脚改回「草稿—待人工复核」，待人工重新复核；aspartimide（图文未改）与 diketopiperazine 的签署保持不变。本轮未改动任何文献核对结论。2026-12-18 第七轮复审（《第七轮复审-2026-12-18.md》F-23）：pyroglutamate 左侧 N 端 Gln 侧链只画了一个 CH₂（画成 Asn 侧链，与右侧产物五元环的两个环 CH₂ 不一致），已在 Cα 与侧链羰基之间补第二个 CH₂（侧链改为 `CH₂–CH₂–C(=O)NH₂`）并调整箭头①与 CH₂/O/NH₂ 标签位置；按 0.5 升 `mechanisms` 版本至 `2026-12-17.4`，该图仍为 `reviewed: false`、复核人/日期为空、SVG 副标题与页脚保持「草稿—待人工复核」，待人工重新复核；其余 6 张的签署状态与图文均未改动。本轮未改动任何文献核对结论。
+> 定位：本清单是复核工作底稿，不是结论。未复核图在报告中标注「草稿—待人工复核」；已复核图标注「已人工复核（复核人，日期）」。2026-12-17 第五轮人工复核后 7 张图曾均为已复核（6 张由 Ian 于 2026-12-17 签署，`diketopiperazine` 沿用 Ian / 2026-12-13 签署）；同日第六轮改图后当前为 2 张已复核（aspartimide Ian / 2026-12-17、diketopiperazine Ian / 2026-12-13）、5 张草稿（pyroglutamate、racemization、oxidation、arg_sulfonyl_transfer、acyl_migration，因 F-17~F-21 修正回退，待人工重新复核；其中 pyroglutamate 于 2026-12-18 第七轮 F-23 再次改图，仍为草稿）；签署信息由复核人本人提供，本清单不代签。
 
 ## 0. 使用说明
 
@@ -47,7 +47,7 @@
    保留 `note`，不要删除。
 
 2. SVG 页脚：把 `草稿—待人工复核` 改为 `已复核（复核人，YYYY-MM-DD）`。
-3. 同步测试：`tests/test_diagrams.py` 按图维护状态——`reviewed: true` 的图必须含「已复核（复核人，日期）」且不含草稿字样，`reviewed: false` 的图保留「草稿—待人工复核」；版本断言为 `mechanisms@2026-12-17.3`。
+3. 同步测试：`tests/test_diagrams.py` 按图维护状态——`reviewed: true` 的图必须含「已复核（复核人，日期）」且不含草稿字样，`reviewed: false` 的图保留「草稿—待人工复核」；版本断言为 `mechanisms@2026-12-17.4`。
 4. 回归：
    - `python -m pytest tests/test_diagrams.py -q`
    - `python -m pytest -q`
@@ -68,7 +68,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `aspartimide` | 天冬氨酸酰亚胺 | [aspartimide.svg](./aspartimide.svg) | Asp-Gly / Asp-Ser / Asp-Ala / Asp-Asn / Asp-Thr / Asp-Pro（待核实） | RSK-SID-01/02/03 | true | Ian / 2026-12-17 | 通过（第五轮人工复核：F-1 修正与第四轮 F-11 开环产物新表述均确认无误；文献核对表仍标「未核对」） |
 | 2 | `diketopiperazine` | 二酮哌嗪（DKP） | [diketopiperazine.svg](./diketopiperazine.svg) | 倒数第二位 Pro / C 端 Pro（待核实）/ 二肽树脂阶段 / N-甲基化或环状仲胺 | RSK-SID-04、RSK-NNA-03 | true | Ian / 2026-12-13 | 通过（2026-12-13 签署沿用；本次未改图文，仅同步 SVG 页脚版本号） |
-| 3 | `pyroglutamate` | 焦谷氨酸 | [pyroglutamate.svg](./pyroglutamate.svg) | N 端 Gln / N 端 Glu | RSK-SID-05/06 | false | —（待人工复核） | 第六轮改图回退（F-17：肽链连接误画为酯键、产物缺 α-羰基酰胺、电子流缺 O⁻→C 回推），待人工重新复核 |
+| 3 | `pyroglutamate` | 焦谷氨酸 | [pyroglutamate.svg](./pyroglutamate.svg) | N 端 Gln / N 端 Glu | RSK-SID-05/06 | false | —（待人工复核） | 第六轮改图回退（F-17：肽链连接误画为酯键、产物缺 α-羰基酰胺、电子流缺 O⁻→C 回推）；第七轮 F-23 补第二个 CH₂ 后仍为草稿，待人工重新复核 |
 | 4 | `racemization` | 偶联活化与消旋 | [racemization.svg](./racemization.svg) | His / Cys / 活化中间体 / 高温或强碱 | RSK-RAC-01/02 | false | —（待人工复核） | 第六轮改图回退（F-18：底物/烯醇缺 N 取代基、烯醇保留 α-H、缺 OAr、H⁺ 箭头指向羰基碳、电子流标注错误），待人工重新复核 |
 | 5 | `oxidation` | 氧化与二聚 | [oxidation.svg](./oxidation.svg) | Met / Trp / Cys | RSK-OXI-01/02/03 | false | —（待人工复核） | 第六轮改图回退（F-19：S 不在键交点、缺第一步反应箭头与第二次 [O]、Cys 缺 S–H 键线、硫自由基未注明从略），待人工重新复核 |
 | 6 | `arg_sulfonyl_transfer` | Arg 磺酰基转移 | [arg_sulfonyl_transfer.svg](./arg_sulfonyl_transfer.svg) | Arg(Pbf) / Arg(Pmc) | RSK-ARG-01 | false | —（待人工复核） | 第六轮改图回退（F-21：胍基碳缺 C=N 双键、价键不完整），待人工重新复核 |
@@ -80,7 +80,7 @@
 
 - [ ] **G1 文件可解析**：SVG 能被 XML 解析器读取，浏览器打开无报错；`diagram.file` 为规则库内相对路径，不含 `..`，扩展名为 `.svg`/`.png`（loader 已有校验）。
 - [ ] **G2 标题与图注一致**：图内大标题、side 标签与 YAML `caption` 不冲突；Markdown 报告中的 alt 文本与 caption 一致。
-- [ ] **G3 页脚状态**：页脚含 `mechanisms@2026-12-17.3` 与当前状态（草稿或已复核 + 复核人/日期），且与 YAML `reviewed` 一致。
+- [ ] **G3 页脚状态**：页脚含 `mechanisms@2026-12-17.4` 与当前状态（草稿或已复核 + 复核人/日期），且与 YAML `reviewed` 一致。
 - [ ] **G4 箭头方向**：所有电子流箭头从供体（孤对电子、π 键、σ 键）指向受体（空轨道、π*、σ*），不得反向或指向原子而非键；箭头不得跨越无关原子造成歧义。
 - [ ] **G5 电荷与守恒**：形式电荷、质子数、质量守恒；离去基团与接受基团的电荷匹配；氧化还原半反应配平。
 - [ ] **G6 完整性**：关键中间体、副产物、离去基团齐全；故意从略的部分必须在报告可见的文本层（`caption` 或 YAML `note`）注明，不能只写在图片页脚。
@@ -96,7 +96,7 @@
 
 注（2026-12-17 第五轮人工复核）：本节 6 张图（aspartimide、pyroglutamate、racemization、oxidation、arg_sulfonyl_transfer、acyl_migration）的专项检查项已由 Ian 逐条确认并全部勾选；`diketopiperazine` 不在本轮复核范围，D1~D6 勾选状态沿用 2026-12-13 原样。勾选口径为「图文与清单项的人工确认」，不等于文献原文逐篇核验——各图「文献核对」表与 §4 汇总按本轮指定仍标「未核对」（含 F-14 更正的 DiMarchi 1982、Stierandova 1994、Carpino 1993）。
 
-注（2026-12-17 第六轮修复，未代签）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图已改图/重画（F-17~F-21），按 0.5「任何已签字的图再次改图，必须把 `reviewed` 重置为 `false` 并重新复核」，本节 G1~G15 与这 5 张图的专项项一律取消勾选，待人工重新复核后再逐项勾选；aspartimide 与 diketopiperazine 图文未改动，其第五轮 / 2026-12-13 的确认结论保留在各自章节，但本节为全图通用项，按保守口径同样取消勾选。
+注（2026-12-17 第六轮修复，未代签）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图已改图/重画（F-17~F-21），按 0.5「任何已签字的图再次改图，必须把 `reviewed` 重置为 `false` 并重新复核」，本节 G1~G15 与这 5 张图的专项项一律取消勾选，待人工重新复核后再逐项勾选；aspartimide 与 diketopiperazine 图文未改动，其第五轮 / 2026-12-13 的确认结论保留在各自章节，但本节为全图通用项，按保守口径同样取消勾选。2026-12-18 第七轮（F-23）再次改 pyroglutamate 图，本节 G1~G15 与该图专项项仍保持取消勾选，待人工重新复核。
 
 ## 3. 逐图复核
 
@@ -224,22 +224,22 @@
 | 触发基序 | N 端 Gln、N 端 Glu |
 | 关联风险 | RSK-SID-05（中）、RSK-SID-06（低） |
 | 关联维度 | `side_reactions`、`cleavage_purification` |
-| reviewed | false（第六轮改图回退；复核人/日期清空，待人工重新复核） |
+| reviewed | false（第六轮改图回退、第七轮 F-23 再次改图；复核人/日期清空，待人工重新复核） |
 
 ![焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环](./pyroglutamate.svg)
 
-**图内已绘**（2026-12-17 第六轮 F-17 修正后）：N 端 Gln 的 `H₂N–Cα`、侧链 `CH₂–C(=O)NH₂`、C 端以酰胺键 `C(=O)–NH–R（肽链）` 连接（原图误画为酯键 `C(=O)–O–R`，已把 O 标签改为 `NH`）；箭头① α-N 孤对 → 侧链羰基 C（加成）；箭头② `C=O π → O`（得四面体中间体）；箭头③ `O⁻ → C`（回推，复原 C=O）；箭头④ `C–N σ → NH₂⁻`（再质子化为 NH₃ 离去）；右侧焦谷氨酸五元内酰胺环，环上 Cα 以 `Cα–C(=O)–NH–R（肽链）` 外伸（原图 Cα 直接连 R、缺 α-羰基，已补）；质量变化标注 Gln −17 Da / Glu −18 Da；底注「N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；环化后 N 端不再可偶联。」（2026-12-17 修订，已删除「中性至碱性」「DKP 中间体」表述；第四轮复审 F-12 按 Gln/Glu 分写条件并注明条件依赖、待核实）。
+**图内已绘**（2026-12-17 第六轮 F-17、2026-12-18 第七轮 F-23 修正后）：N 端 Gln 的 `H₂N–Cα`、侧链 `CH₂–CH₂–C(=O)NH₂`（第七轮 F-23 补第二个 CH₂；原只画一个 CH₂ 即 Asn 侧链，与右侧五元环的两个环 CH₂ 不一致）、C 端以酰胺键 `C(=O)–NH–R（肽链）` 连接（原图误画为酯键 `C(=O)–O–R`，已把 O 标签改为 `NH`）；箭头① α-N 孤对 → 侧链羰基 C（加成）；箭头② `C=O π → O`（得四面体中间体）；箭头③ `O⁻ → C`（回推，复原 C=O）；箭头④ `C–N σ → NH₂⁻`（再质子化为 NH₃ 离去）；右侧焦谷氨酸五元内酰胺环，环上 Cα 以 `Cα–C(=O)–NH–R（肽链）` 外伸（原图 Cα 直接连 R、缺 α-羰基，已补）；质量变化标注 Gln −17 Da / Glu −18 Da；底注「N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；环化后 N 端不再可偶联。」（2026-12-17 修订，已删除「中性至碱性」「DKP 中间体」表述；第四轮复审 F-12 按 Gln/Glu 分写条件并注明条件依赖、待核实）。
 
 **pathway 原文**：
 
 > α-氨基 → 分子内进攻侧链 γ-羰基 → 四面体中间体 → 脱 NH₃（Gln）或 H₂O（Glu）→ 焦谷氨酸（5-氧代脯氨酸）五元内酰胺；N 端封闭后不再可偶联。
 
-**专项检查**（第六轮改图后取消勾选，待人工重新复核）：
+**专项检查**（第六轮改图、第七轮 F-23 再次改图后取消勾选，待人工重新复核）：
 
 - [ ] **P1 进攻方向（关键）**：已按第三轮审查（F-2）统一：YAML `description`/`pathway` 与 RSK-SID-05 已改为「α-氨基进攻侧链 γ-酰胺羰基」；SVG 与 caption 原方向正确，未改。
 - [ ] **P2 质量变化**：Gln 起始 −17 Da（脱 NH₃）；Glu 起始 −18 Da（脱 H₂O）；图中标注与 `description` 一致（2026-12-17 核对）。
 - [ ] **P3 条件一致性**：原勾选基于「碱性（哌啶脱保护）或弱酸/加热均可促进」的合并表述与 DiMarchi 1982「（已核对）」。2026-12-17 第四轮复审（F-12）改为分写：N 端 Gln 在碱性（哌啶脱保护）或弱酸/加热下可环化；N 端 Glu 主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）。DiMarchi 1982 的核对标注更正为「未核对（据原清单，待人工复核）」（F-14），删除「（已核对）」。2026-12-17 第五轮人工复核确认分写表述无误（文献核对表仍标「未核对」）。
-- [ ] **P4 环结构**：5-oxoproline 五元内酰胺；核对 N–H、C=O、Cα 与后续肽链的连接——第六轮 F-17 修正后两侧均按 `Cα–C(=O)–NH–R（肽链）` 绘制（原左侧为酯键 O–R、右侧缺 α-羰基），需人工重新核对；N 端封闭后不再可偶联。
+- [ ] **P4 环结构**：5-oxoproline 五元内酰胺；核对 N–H、C=O、Cα 与后续肽链的连接——第六轮 F-17 修正后两侧均按 `Cα–C(=O)–NH–R（肽链）` 绘制（原左侧为酯键 O–R、右侧缺 α-羰基），需人工重新核对；第七轮 F-23 修正后左侧侧链按 `Cα–CH₂–CH₂–C(=O)NH₂` 绘制（与右侧五元环的两个环 CH₂ 对应，原只画一个 CH₂ 即 Asn 侧链），需人工重新核对；N 端封闭后不再可偶联。
 - [ ] **P5 Gln vs Glu**：`description` 已分别写明 Gln（脱 NH₃，−17 Da）与 Glu（脱 H₂O，−18 Da），pathway 分别标注 NH₃/H₂O；2026-12-17 第四轮复审（F-12）将环化条件按 Gln/Glu 分写（Gln：碱性（哌啶脱保护）或弱酸/加热；Glu：主要经酸性/加热，如 TFA 裂解，脱水环化，速率较慢）并注明「条件依赖、待核实」；Glu 较慢的说明保留在关联风险 RSK-SID-06。2026-12-17 第五轮人工复核确认。
 - [ ] **P6「经 DKP 中间体」表述**：已从 SVG 底注删除（无依据的说法不保留）。
 - [ ] **P7 抑制策略**：避免长时间酸性暴露/加热、纯化后尽快冻干、必要时直接用焦谷氨酸起始；与图条件对应。`suppression` 沿用原文未改；是否补充碱性（哌啶）暴露的抑制项：2026-12-17 第五轮人工复核确认按现表述通过，本轮不改 `suppression`。
@@ -248,7 +248,7 @@
 
 - P1：图与 caption 正确，`description`/`pathway`/RSK-SID-05 反向；这是文本层不一致，不是图错。若确认，按文献统一改文本即可，图可保留。
 - P3：条件描述三方不一致（SVG 中性至碱性 / pathway 弱酸或加热 / DiMarchi 1982 弱酸）；请复核人按原始文献给出 Gln 与 Glu 的分别条件。
-- 2026-12-17 处置：第三轮审查（F-2）确认 P1、P3 成立，已统一改文本与 SVG 底注并删除「DKP 中间体」表述；修正后 `reviewed` 回退为 false（2026-12-17 第三轮）；同日第五轮人工复核通过，已签署 `reviewed: true`（Ian，2026-12-17）；2026-12-17 第六轮独立复核（F-17）发现肽链连接与电子流问题，已改图并再次回退为草稿。
+- 2026-12-17 处置：第三轮审查（F-2）确认 P1、P3 成立，已统一改文本与 SVG 底注并删除「DKP 中间体」表述；修正后 `reviewed` 回退为 false（2026-12-17 第三轮）；同日第五轮人工复核通过，已签署 `reviewed: true`（Ian，2026-12-17）；2026-12-17 第六轮独立复核（F-17）发现肽链连接与电子流问题，已改图并再次回退为草稿；2026-12-18 第七轮独立复核（F-23）发现侧链少一个 CH₂，已补画并保持草稿。
 
 **文献核对**：
 
@@ -266,6 +266,7 @@
 | F-12 | YAML `description`；SVG 底注；P3/P5 | 把 Gln/Glu 合并写成「碱性（哌啶）或弱酸/加热」可环化，未区分 Glu 主要经酸性/加热脱水环化且较慢 | 2026-12-17 第四轮复审：条件分写（Gln：碱性（哌啶脱保护）或弱酸/加热；Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢）并注明「条件依赖、待核实」；`reviewed` 保持 false | 已人工复核（Ian，2026-12-17）通过 |
 | F-17 | SVG 左侧肽链连接、右侧产物外伸键、电子流箭头 | 肽链连接误画为酯键 `C(=O)–O–R`（应为酰胺 `C(=O)–NH–R`）；右侧产物 Cα 直接连 R、缺 α-羰基酰胺；电子流缺 `O⁻ → C` 回推箭头，离去基团未说明 NH₂⁻ 再质子化 | 2026-12-17 第六轮：左侧 O 标签改 `NH`、右侧补 `C(=O)–NH–R`、电子流改为 ①加成 ②C=O π→O ③O⁻→C 回推 ④C–N σ→NH₂⁻（再质子化为 NH₃）；`reviewed` 回退为 false | 待人工复核 |
 | F-14 | §3.3/§3.6/§4 文献核对表 | DiMarchi 1982、Stierandova 1994、Carpino 1993 标「已核对（第三轮审查 §6）」，但第三轮实际未核对这些原文 | 2026-12-17 第四轮复审改为「未核对（据原清单，待人工复核）」；P3 句中「（已核对）」已删除；Kong 2025、Michels 2012 保留「已核对」（第三轮已核出版商摘要） | 待人工复核（文献原文未逐篇核验，按本轮指定保持「未核对」） |
+| F-23 | SVG 左侧 N 端 Gln 侧链（`pepsynth/rules/diagrams/pyroglutamate.svg`） | 侧链只画了一个 CH₂（`Cα–CH₂–C(=O)NH₂`，即 Asn 侧链）；Gln 侧链应为 `Cα–CH₂–CH₂–C(=O)NH₂`，与右侧产物五元环的两个环 CH₂ 不一致（按左图成环只得四元环） | 2026-12-18 第七轮：在 Cα 与侧链羰基之间补第二个 CH₂，并相应调整箭头①（α-N → 侧链羰基 C）与箭头②③④的坐标及 CH₂/O/NH₂ 标签位置；`reviewed` 保持 false、复核人/日期为空 | 待人工复核 |
 
 **签署**：
 
@@ -273,7 +274,7 @@
 | --- | --- | --- | --- |
 | Ian | 2026-12-13 | 通过 | 预审疑点保留跟踪；后续改图/改文须重置 reviewed 并升版本（历史记录，2026-12-17 因 F-2 修正已回退） |
 | Ian | 2026-12-17 | 通过 | 第五轮人工复核：图、pathway、抑制策略与专项检查项逐条确认无误（含第四轮复审新表述与 SVG 底注）；签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`；文献核对表按本轮指定仍标「未核对」（历史记录；2026-12-17 因第六轮 F-17 改图已回退为草稿，待重新复核） |
-| — | —（待人工复核） | — | 第六轮 F-17 修正后尚未复核；重新复核通过前不得把 `reviewed` 置 true |
+| — | —（待人工复核） | — | 第六轮 F-17 与第七轮 F-23 修正后尚未复核；重新复核通过前不得把 `reviewed` 置 true |
 
 ---
 
@@ -631,13 +632,15 @@
 | --- | --- | --- | --- | --- |
 | 1 | aspartimide | true | Ian / 2026-12-17 | 图文未改动，第五轮签署保持；仅同步 SVG 页脚版本号 |
 | 2 | diketopiperazine | true | Ian / 2026-12-13 | 图文未改动，2026-12-13 签署沿用；仅同步 SVG 页脚版本号 |
-| 3 | pyroglutamate | false | —（待人工复核） | F-17 改图后回退，待人工重新复核 |
+| 3 | pyroglutamate | false | —（待人工复核） | F-17 与 F-23 改图后回退，待人工重新复核 |
 | 4 | racemization | false | —（待人工复核） | F-18 整图重画后回退，待人工重新复核 |
 | 5 | oxidation | false | —（待人工复核） | F-19 改图后回退，待人工重新复核 |
 | 6 | arg_sulfonyl_transfer | false | —（待人工复核） | F-21 改图后回退，待人工重新复核 |
 | 7 | acyl_migration | false | —（待人工复核） | F-20 改图后回退，待人工重新复核 |
 
 注（第六轮，2026-12-17）：本轮仅由 Qoder（AI 实施）按《六张机理图独立复核-2026-12-17.md》的 F-17~F-21 改图/重画并回退签署标记，未代签、未写新的复核人或日期；`mechanisms` 版本按 0.5 升至 `2026-12-17.3`；F-22（aspartimide 排版微调）为可选项，本轮未改，故 aspartimide 签署保持不变。
+
+注（第七轮，2026-12-18）：本轮仅由 Qoder（AI 实施）按《第七轮复审-2026-12-18.md》的 F-23 改 pyroglutamate 图（左侧侧链补第二个 CH₂，并调整箭头①与 CH₂/O/NH₂ 标签位置），未代签、未写新的复核人或日期；`mechanisms` 版本按 0.5 升至 `2026-12-17.4`；pyroglutamate 仍为 `reviewed: false`（复核人/日期为空），其余 6 张的签署状态与图文均未改动；上表 2 张已复核 / 5 张草稿的分布不变。
 
 ### 6.2 复核后回归清单
 
@@ -660,6 +663,7 @@
 | 2026-12-17 | `review-checklist@2026-12-17.2` | 第四轮复审修正落地（F-10~F-14）：aspartimide 开环产物分写（水 → α/β-Asp 肽；哌啶 → α/β-哌啶酰胺）、pyroglutamate 条件分写（Gln/Glu，条件依赖待核实）、oxidation 第 1 条文献注释去「必然」、DiMarchi/Stierandova/Carpino 三条核对结论更正为「未核对（据原清单，待人工复核）」（Kong 2025、Michels 2012 保留已核对）、P3/P5 等专项项重写并取消勾选；报告资产按版本隔离（`assets/v{N}/`）；6 张草稿保持 `reviewed: false`、diketopiperazine 签署沿用，未代签；随 `mechanisms@2026-12-17.2` 同步版本 | Qoder |
 | 2026-12-17 | `review-checklist@2026-12-17.3` | 第五轮人工复核签署落地：Ian 逐张复核 6 张草稿图（含第四轮 F-11/F-12/F-13 新表述与 SVG 底注）结论全部通过；`mechanisms.yaml` 写入 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`，6 张 SVG 副标题与页脚改为「已复核（Ian，2026-12-17）」，`tests/test_diagrams.py` 断言改为 7 张全部已复核（DKP 仍 2026-12-13），README 同步；§2 G1~G15 与 6 张图专项项全部勾选；文献核对表按本轮指定保持「未核对」；按 0.5 不升 `mechanisms` 版本（仍 `2026-12-17.2`）；`diketopiperazine` 未重新复核，D1~D6 沿用原样 | Qoder |
 | 2026-12-17 | `review-checklist@2026-12-17.4` | 第六轮修复落地（F-17~F-21）：pyroglutamate（肽链连接改酰胺、产物补 α-羰基酰胺、电子流补 O⁻→C 回推）、racemization（整图重画：底物/烯醇补 N 取代基与 OAr、烯醇去 α-H、电子流改正、H⁺ 箭头改指 Cα）、oxidation（S 置于键交点、两步各画反应箭头与 `[O]（2e⁻）`、Cys 补 S–H 键线、note 与底注补硫自由基从略）、acyl_migration（右侧 N 改 NH₂、R′ 写为 `C(=O)NH–R′` 并加 note）、arg_sulfonyl_transfer（胍基碳补 C=N 双键）5 张图改图后按 0.5 回退 `reviewed: false` 并清空复核人/日期、SVG 副标题与页脚改回「草稿—待人工复核」；`mechanisms` 升至 `2026-12-17.3`，7 张 SVG 页脚、tests、README 同步；§2 G1~G15 与 5 张图专项项取消勾选；aspartimide、diketopiperazine 签署不变；文献核对结论未改动；未代签 | Qoder |
+| 2026-12-18 | `review-checklist@2026-12-17.5` | 第七轮修复落地（F-23）：pyroglutamate 左侧 N 端 Gln 侧链补第二个 CH₂（`Cα–CH₂–CH₂–C(=O)NH₂`，与右侧产物五元环的两个环 CH₂ 对应；原只画一个 CH₂ 即 Asn 侧链），箭头①（α-N → 侧链羰基 C）与箭头②③④坐标及 CH₂/O/NH₂ 标签位置相应调整；`mechanisms` 升至 `2026-12-17.4`，7 张 SVG 页脚、tests、README 同步；该图保持 `reviewed: false`（复核人/日期为空）与「草稿—待人工复核」；其余 6 张签署状态与图文未改动；§3.3「图内已绘」与 P4 侧链式同步、问题记录新增 F-23；文献核对结论未改动；未代签 | Qoder |
 
 ### 6.4 2026-12-17 修正回归清单
 
@@ -722,10 +726,29 @@
 - [x] README（第 5 项、目录树、已知边界）与本清单（文首、§0.4、§1、§2、§3.3~§3.7、§4 说明、§6.1、§6.3、§6.7、边界声明）同步为「2 张已复核 / 5 张草稿」；`sequence_risks.yaml`、`depiction.yaml` 未改动。
 - [ ] F-22（aspartimide 排版微调：`NH—R` 标签对齐键端、箭头①起点贴近 N 顶点）为可选项，本轮未改，因此 aspartimide 签署保持不变；如后续改图须按 0.5 回退并重新复核。
 - [ ] 5 张改图需人工重新复核并按 0.4 签署后恢复 `reviewed: true`（含 §2 G1~G15 与各图专项项重新勾选）。
-- [ ] pyroglutamate 侧链只画一个 `CH₂`（Gln 侧链应为 `CH₂CH₂`），属第六轮复核范围外的遗留观察，待人工确认是否补画。
+- [ ] pyroglutamate 侧链只画一个 `CH₂`（Gln 侧链应为 `CH₂CH₂`），属第六轮复核范围外的遗留观察，待人工确认是否补画（2026-12-18 第七轮 F-23 已补第二个 CH₂，见 §6.8；该图仍为草稿，待人工复核）。
+- [ ] 23 条文献核对中 21 条「未核对」仍留待人工逐篇核验原文；保护基/金属元数据（26 + 13 = 39 条）文献核实与签署（F-8）。
+- [ ] YAML + SVG + 测试 + README + 本清单同一 commit 提交（未获授权前不提交、不 push）。
+
+### 6.8 2026-12-18 第七轮修复回归清单
+
+> 对应《第七轮复审-2026-12-18.md》F-23；由 Qoder（AI 实施）执行，未代签、未写新的复核人或日期。
+
+- [x] `pyroglutamate.svg`：左侧 N 端 Gln 侧链由 `Cα–CH₂–C(=O)NH₂`（即 Asn 侧链）改为 `Cα–CH₂–CH₂–C(=O)NH₂`，与右侧产物五元环的两个环 CH₂ 对应；箭头①（α-N → 侧链羰基 C）与箭头②③④的坐标及 CH₂ / O / NH₂ 标签位置相应调整；副标题与页脚保持「草稿—待人工复核」，页脚版本同步为 `mechanisms@2026-12-17.4`。
+- [x] `mechanisms.yaml`：版本升为 `2026-12-17.4`，头注释追加第七轮说明段；pyroglutamate 仍为 `reviewed: false`、`reviewed_by` / `reviewed_on` 为空；其余 6 条的签署状态与图文未改动。
+- [x] 其余 6 张 SVG 仅同步页脚版本号为 `mechanisms@2026-12-17.4`；aspartimide / diketopiperazine 的状态文本与签署不变。
+- [x] `tests/test_diagrams.py`：版本断言改 `mechanisms@2026-12-17.4`；`reviewed_keys` 仍为 `{"aspartimide", "diketopiperazine"}`，pyroglutamate 草稿断言未改。
+- [x] `python -X utf8 -m pytest tests/test_diagrams.py -q` 通过（2026-12-18，6 passed）。
+- [x] `python -X utf8 -m pytest -q` 全量通过（2026-12-18，457 passed）。
+- [x] `python -X utf8 -m pepsynth rules`：`sequence_risks@2026-12-17.1 / mechanisms@2026-12-17.4 / strategies@2026-12-10.1 / dimensions@2026-12-10.1 / blocks@2026-12-16.1`；`depiction@2026-12-16.4` 未改。
+- [x] `python -X utf8 -m pepsynth analyze "QDEVDGPPR" --stdout`：pyroglutamate 显示「草稿—待人工复核」，aspartimide 与 diketopiperazine 仍为「已人工复核（Ian，2026-12-17 / 2026-12-13）」；`rules_version` 含 `mechanisms@2026-12-17.4`。
+- [x] 三份代表性报告各 +1 版本：aib-demo-fd5e24 v13、long45-f5448b v13、stage1-demo-c90f24 v12；旧版本 md/json 与旧资产按 SHA-256 逐一比对未变，新版本资产写入 `assets/v13/`、`assets/v13/`、`assets/v12/`，JSON `rules_version` 均为 `mechanisms@2026-12-17.4`。
+- [x] 本清单（文首、§0.4、§1、§2、§3.3、§6.1、§6.3、§6.7、§6.8、边界声明）与 README（第 5 项、已知边界）同步为 `mechanisms@2026-12-17.4` / `review-checklist@2026-12-17.5`；`sequence_risks.yaml`、`depiction.yaml` 未改动；文献核对结论未改动（仍为 2 条「已核对」、21 条「未核对」）。
+- [ ] pyroglutamate 改图后需人工重新复核并按 0.4 签署后恢复 `reviewed: true`（含 §2 G1~G15 与 P1~P7 重新勾选）。
+- [ ] F-22（aspartimide 排版微调）与 F-24（pyroglutamate 箭头②③ 同图并列，可拆为两步）为可选项，本轮未改。
 - [ ] 23 条文献核对中 21 条「未核对」仍留待人工逐篇核验原文；保护基/金属元数据（26 + 13 = 39 条）文献核实与签署（F-8）。
 - [ ] YAML + SVG + 测试 + README + 本清单同一 commit 提交（未获授权前不提交、不 push）。
 
 ---
 
-> 边界声明：本清单不替代领域专家对文献原文的阅读，也不自动修改 SVG 或 YAML。所有「预审疑点」均为静态审阅发现，必须由复核人对照原始文献确认后才能在仓库中落地修改。2026-12-17 的图文修正由 Qoder（AI 实施）按第三轮审查结论执行，未代签；被修改的 6 张图仍为草稿，须经人工复核后按 0.4 恢复 `reviewed: true`。2026-12-17 第四轮复审 F-10~F-14 的修正同样由 Qoder（AI 实施）执行，未代签；6 张草稿与 `diketopiperazine` 签署状态均未改动。2026-12-17 第五轮人工复核的签署信息（复核人 Ian、日期 2026-12-17、6 张逐张结论「通过」、专项项与通用项已核、文献核对表保持「未核对」）由复核人本人提供，Qoder 仅据此落地 YAML / SVG / 测试 / README / 本清单，未代签、未改动图文与规则内容、未升 `mechanisms` 版本。2026-12-17 第六轮修复（F-17~F-21）由 Qoder（AI 实施）按独立复核结论执行，仅改图形、`diagram.note` 与签署标记（回退为 false），未代签、未写新的复核人或日期、未改动文献与规则内容；`mechanisms` 版本按 0.5 升至 `2026-12-17.3`。
+> 边界声明：本清单不替代领域专家对文献原文的阅读，也不自动修改 SVG 或 YAML。所有「预审疑点」均为静态审阅发现，必须由复核人对照原始文献确认后才能在仓库中落地修改。2026-12-17 的图文修正由 Qoder（AI 实施）按第三轮审查结论执行，未代签；被修改的 6 张图仍为草稿，须经人工复核后按 0.4 恢复 `reviewed: true`。2026-12-17 第四轮复审 F-10~F-14 的修正同样由 Qoder（AI 实施）执行，未代签；6 张草稿与 `diketopiperazine` 签署状态均未改动。2026-12-17 第五轮人工复核的签署信息（复核人 Ian、日期 2026-12-17、6 张逐张结论「通过」、专项项与通用项已核、文献核对表保持「未核对」）由复核人本人提供，Qoder 仅据此落地 YAML / SVG / 测试 / README / 本清单，未代签、未改动图文与规则内容、未升 `mechanisms` 版本。2026-12-17 第六轮修复（F-17~F-21）由 Qoder（AI 实施）按独立复核结论执行，仅改图形、`diagram.note` 与签署标记（回退为 false），未代签、未写新的复核人或日期、未改动文献与规则内容；`mechanisms` 版本按 0.5 升至 `2026-12-17.3`。2026-12-18 第七轮修复（F-23）由 Qoder（AI 实施）按《第七轮复审-2026-12-18.md》执行，仅改 pyroglutamate 图形与版本号，未代签、未写新的复核人或日期、未改动文献与规则内容；`mechanisms` 版本按 0.5 升至 `2026-12-17.4`。

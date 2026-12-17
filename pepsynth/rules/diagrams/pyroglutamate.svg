@@ -20,28 +20,30 @@
     <line x1="180" y1="125" x2="226" y2="148"/>
     <line x1="254" y1="150" x2="290" y2="150"/>
     <line x1="120" y1="150" x2="120" y2="190"/>
-    <line x1="120" y1="190" x2="170" y2="215"/>
-    <line x1="170" y1="215" x2="205" y2="240"/>
-    <line x1="167" y1="218" x2="202" y2="243"/>
-    <line x1="170" y1="215" x2="145" y2="250"/>
+    <line x1="120" y1="190" x2="165" y2="215"/>
+    <line x1="165" y1="215" x2="215" y2="215"/>
+    <line x1="215" y1="215" x2="245" y2="188"/>
+    <line x1="212" y1="212" x2="242" y2="185"/>
+    <line x1="215" y1="215" x2="240" y2="243"/>
   </g>
   <g font-size="14" fill="#111827">
     <text x="58" y="155" text-anchor="end">H₂N</text>
     <text x="183" y="78" text-anchor="middle">O</text>
     <text x="240" y="155" text-anchor="middle">NH</text>
     <text x="296" y="155">R（肽链）</text>
-    <text x="108" y="205" text-anchor="end">CH₂</text>
-    <text x="218" y="252">O</text>
-    <text x="135" y="262" text-anchor="end">NH₂</text>
+    <text x="112" y="196" text-anchor="end">CH₂</text>
+    <text x="165" y="232" text-anchor="middle">CH₂</text>
+    <text x="255" y="186">O</text>
+    <text x="246" y="252">NH₂</text>
   </g>
   <text x="120" y="137" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
   <text x="48" y="284" font-size="12" fill="#6b7280">N 端 Gln：α-氨基进攻侧链酰胺羰基，脱 NH₃ 成环（加成与消除两步合并示意）</text>
 
   <!-- 电子流：α-N → C（加成）；C=O π → O；O⁻ → C（回推）；C–N σ → NH₂⁻ -->
-  <path d="M 72 168 Q 90 260 164 212" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 188 230 Q 202 238 208 242" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 216 240 Q 206 200 178 206" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M 158 229 Q 152 238 148 246" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 72 168 Q 100 276 205 224" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 233 203 Q 243 202 249 194" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 245 180 Q 212 178 210 204" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 223 231 Q 230 243 241 247" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
   <text x="48" y="304" font-size="12" fill="#2563eb">① α-N 孤对 → 侧链羰基 C（加成）</text>
   <text x="48" y="320" font-size="12" fill="#2563eb">② C=O π → O（得四面体中间体）</text>
   <text x="48" y="336" font-size="12" fill="#2563eb">③ O⁻ → C（回推，复原 C=O）</text>
@@ -78,5 +80,5 @@
   <text x="24" y="372" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；</text>
   <text x="24" y="390" font-size="12" fill="#6b7280">N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
   <text x="24" y="408" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.3 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.4 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>
