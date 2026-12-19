@@ -1,4 +1,4 @@
-version: "2026-12-17.9"
+version: "2026-12-17.10"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -75,6 +75,14 @@ version: "2026-12-17.9"
 # 三张草稿（pyroglutamate、racemization、oxidation）仍为 reviewed: false、复核人/日期为空。
 # 按 0.5 升 mechanisms 版本至 2026-12-17.9；其余六张图的签署状态与图文均未改动。
 
+# 2026-12-20（PMID 复核落地，据《PMID复核记录-2026-12-20.md》）：7 条此前标「PMID 未核实」
+# 的文献（Packman 1995、Lauer 1995、Pedroso 1986、Orlowska 1987、Kaiser 1996、Yang 2022 OPRD、
+# Carpino 1993）与 Carpino 2005 经 NCBI E-utilities（PubMed esearch）与 Europe PMC REST 检索
+# 均无记录（含放宽检索词复核），references 与 verification_note 的 PMID 标注统一更新为
+# 「无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）」，不编造、不引用任何 PMID。
+# 仅文献检索状态标注更新，未改 pathway / 抑制策略 / 图形内容与各图 reviewed 状态；
+# 按 0.5 升 mechanisms 版本至 2026-12-17.10。
+
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
 # 示意图为人工绘制资产（diagrams/*.svg），运行时绝不生成箭头；
@@ -85,8 +93,8 @@ version: "2026-12-17.9"
 # 规则编号与最相关维度；加载时校验引用是否存在，防止交叉表脱节。
 #
 # references_verified=true 表示每条文献的标题/作者/年份/期刊/DOI 已逐条核对
-# （Crossref，2026-12-10）。标注「PMID 未核实」的条目，其 PubMed 记录未确认，
-# 不得当作已核实的 PMID 使用。
+# （Crossref，2026-12-10）。标注「无 PMID」的条目经 PubMed/Europe PMC 检索确认无
+# 记录（2026-12-20 复核），不得编造或引用 PMID。
 mechanisms:
   - key: aspartimide
     name: 天冬氨酸酰亚胺（Aspartimide）
@@ -115,10 +123,10 @@ mechanisms:
     references:
       - "Kong MJW et al. (2025) Aspartimide Formation and Its Prevention in Fmoc Chemistry Solid Phase Peptide Synthesis. ChemBioChem. DOI:10.1002/cbic.202500490; PMID:40857621 —— 综述，覆盖酯型与非酯型 Asp 侧链保护基、主链保护基（Dmb/Hmb 类）以及非碱性条件下可脱除的 Fmoc 替代基团"
       - "Michels T et al. (2012) Acid-Mediated Prevention of Aspartimide Formation in Solid Phase Peptide Synthesis. Organic Letters. DOI:10.1021/ol3007925; PMID:23025410 —— 原始研究：在哌啶 Fmoc 脱除液中加入少量有机酸可显著抑制 aspartimide，且效果与酸强度几乎无关"
-      - "Packman LC et al. (1995) N-2-hydroxy-4-methoxybenzyl (Hmb) backbone protection strategy prevents double aspartimide formation in a 'difficult' peptide sequence. Tetrahedron Letters. DOI:10.1016/0040-4039(95)01522-1; PMID 未核实（该刊该卷未被 PubMed 收录）—— Hmb 主链酰胺保护抑制 aspartimide 的原始证据"
-      - "Lauer JL et al. (1995) Sequence dependence of aspartimide formation during 9-fluorenylmethoxycarbonyl solid-phase peptide synthesis. Letters in Peptide Science. DOI:10.1007/bf00117955; PMID 未核实（该刊该卷未被 PubMed 收录）—— 支撑 -Asp-Xaa- 的序列依赖性（Asp-Gly/Asp-Ser 等易感基序）"
+      - "Packman LC et al. (1995) N-2-hydroxy-4-methoxybenzyl (Hmb) backbone protection strategy prevents double aspartimide formation in a 'difficult' peptide sequence. Tetrahedron Letters. DOI:10.1016/0040-4039(95)01522-1; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— Hmb 主链酰胺保护抑制 aspartimide 的原始证据"
+      - "Lauer JL et al. (1995) Sequence dependence of aspartimide formation during 9-fluorenylmethoxycarbonyl solid-phase peptide synthesis. Letters in Peptide Science. DOI:10.1007/bf00117955; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— 支撑 -Asp-Xaa- 的序列依赖性（Asp-Gly/Asp-Ser 等易感基序）"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；两条 1995 年 Letters in Peptide Science / Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；两条 1995 年 Letters in Peptide Science / Tetrahedron Letters 文献经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核）"
     related_risks: [RSK-SID-01, RSK-SID-02, RSK-SID-03]
     related_dimensions: [side_reactions, coupling, cleavage_purification]
 
@@ -147,9 +155,9 @@ mechanisms:
     references:
       - "Yang Y et al. (2022) Optimized Fmoc-Removal Strategy to Suppress the Traceless and Conventional Diketopiperazine Formation in Solid-Phase Peptide Synthesis. ACS Omega. DOI:10.1021/acsomega.2c00214; PMID:35449974 —— DKP 高度序列依赖，仲氨基酸（Pro）极易发生，主要由仲胺介导的 Fmoc 脱除引发；改用 2% DBU/5% 哌嗪/NMP 可显著降低"
       - "Wang J et al. (2022) Mechanistic Study of Diketopiperazine Formation during Solid-Phase Peptide Synthesis of Tirzepatide. ACS Omega. DOI:10.1021/acsomega.2c05915; PMID:36570276 —— DKP 主要发生在 Fmoc 脱保护与偶联后陈化阶段；倒数第二位为 Pro 的中间体最易发生；给出 DFT 过渡态解释与抑制策略（Bsmoc、Oxyma 添加剂）"
-      - "Pedroso E et al. (1986) Diketopiperazine formation in solid phase peptide synthesis using p-alkoxybenzyl ester resins and Fmoc-amino acids. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)84089-7; PMID 未核实（该刊该卷未被 PubMed 收录）—— 覆盖二肽树脂/苄酯型 linker 上二肽成环的经典情形"
+      - "Pedroso E et al. (1986) Diketopiperazine formation in solid phase peptide synthesis using p-alkoxybenzyl ester resins and Fmoc-amino acids. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)84089-7; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— 覆盖二肽树脂/苄酯型 linker 上二肽成环的经典情形"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1986 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1986 年 Tetrahedron Letters 文献经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核）"
     related_risks: [RSK-SID-04, RSK-NNA-03]
     related_dimensions: [side_reactions, coupling]
 
@@ -177,10 +185,10 @@ mechanisms:
       - 必要时直接以焦谷氨酸作为 N 端起始残基
     references:
       - "DiMarchi RD et al. (1982) Weak acid-catalyzed pyrrolidone carboxylic acid formation from glutamine during solid phase peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1982.tb03027.x; PMID:7118385 —— SPPS 中 Gln 在弱酸催化下环化为焦谷氨酸的直接证据"
-      - "Orlowska A et al. (1987) Sequence dependence in the formation of pyroglutamyl peptides in solid phase peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1987.tb03322.x; PMID 未核实（该刊该卷未被 PubMed 收录）—— 确认 N 端 Gln 焦谷氨酰化具有序列依赖性"
+      - "Orlowska A et al. (1987) Sequence dependence in the formation of pyroglutamyl peptides in solid phase peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1987.tb03322.x; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— 确认 N 端 Gln 焦谷氨酰化具有序列依赖性"
       - "D'Hondt M et al. (2014) Related impurities in peptide medicines. J. Pharm. Biomed. Anal. DOI:10.1016/j.jpba.2014.06.012; PMID:25044089 —— 综述，把 pyroglutamate、DKP、succinimide（aspartimide）与 β-消除并列为典型多肽杂质，并覆盖 Fmoc 脱除导致的消旋与侧链氧化"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1987 年 Int. J. Peptide Protein Res. 文献无 PubMed 记录，PMID 未核实"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1987 年 Int. J. Peptide Protein Res. 文献经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核）"
     related_risks: [RSK-SID-05, RSK-SID-06]
     related_dimensions: [side_reactions, cleavage_purification]
 
@@ -206,12 +214,12 @@ mechanisms:
       - 侧链保护策略评估（His 用 Trt/Tos/Boc）
       - 必要时采用原位活化并快速偶联
     references:
-      - "Kaiser T et al. (1996) Racemization studies of Fmoc-Cys(Trt)-OH during stepwise Fmoc-Solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/0040-4039(95)02406-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Cys 位点消旋的专门研究"
-      - "Yang Y et al. (2022) Suppression of Simultaneous Fmoc-His(Trt)-OH Racemization and Nα-DIC-Endcapping in Solid-Phase Peptide Synthesis through Design of Experiments and Its Implication for an Amino Acid Activation Strategy in Peptide Synthesis. Org. Process Res. Dev. DOI:10.1021/acs.oprd.2c00144; PMID 未核实（未检索到对应 PubMed 记录）—— His 位点消旋及其与偶联活化策略的关联"
+      - "Kaiser T et al. (1996) Racemization studies of Fmoc-Cys(Trt)-OH during stepwise Fmoc-Solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/0040-4039(95)02406-9; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— Cys 位点消旋的专门研究"
+      - "Yang Y et al. (2022) Suppression of Simultaneous Fmoc-His(Trt)-OH Racemization and Nα-DIC-Endcapping in Solid-Phase Peptide Synthesis through Design of Experiments and Its Implication for an Amino Acid Activation Strategy in Peptide Synthesis. Org. Process Res. Dev. DOI:10.1021/acs.oprd.2c00144; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— His 位点消旋及其与偶联活化策略的关联"
       - "Ye YH et al. (2005) DEPBT as an efficient coupling reagent for amide bond formation with remarkable resistance to racemization. Biopolymers (Peptide Science). DOI:10.1002/bip.20201; PMID:15627282 —— 支撑「偶联试剂种类显著影响消旋程度」"
       - "Palasek SA et al. (2007) Limiting racemization and aspartimide formation in microwave-enhanced Fmoc solid phase peptide synthesis. J. Peptide Sci. DOI:10.1002/psc.804; PMID:17121420 —— 同时覆盖消旋与 aspartimide 两类副反应"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Kaiser 1996 与 Yang 2022 两条无确认的 PubMed 记录，PMID 未核实"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Kaiser 1996 与 Yang 2022 两条经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核）"
     related_risks: [RSK-RAC-01, RSK-RAC-02]
     related_dimensions: [coupling, analysis_release]
 
@@ -270,10 +278,10 @@ mechanisms:
     references:
       - "Stierandova A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1994.tb00373.x; PMID:8138350 —— Pmc 保护基在 TFA 脱保护时向 Trp 侧链转移的直接证据（转移程度取决于两残基间距，现用清除剂不能完全阻止）"
       - "Beck-Sickinger AG et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01405.x; PMID:1938103 —— Arg 残基被磺酰化修饰副反应的原始报道"
-      - "Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)61487-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源"
+      - "Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)61487-9; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源"
       - "Haug BE et al. (2002) Synthesis of a 2-arylsulphonylated tryptophan: the antibacterial activity of bovine lactoferricin peptides containing Trp(2-Pmc). J. Peptide Sci. DOI:10.1002/psc.404; PMID:12148780 —— 合成并鉴定 Trp(2-Pmc)=β-[2-(2,2,5,7,8-五甲基色满-6-磺酰基)-indol-3-yl]alanine：Pmc 连接在吲哚 C2（2-位磺酰化），吲哚 N–H 保留"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实；新增 Haug 2002 条目（DOI:10.1002/psc.404）经 Crossref 与 Europe PMC 核对题名/作者/期刊/卷期页码/PMID（2026-12-19）"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核）；新增 Haug 2002 条目（DOI:10.1002/psc.404）经 Crossref 与 Europe PMC 核对题名/作者/期刊/卷期页码/PMID（2026-12-19）"
     related_risks: [RSK-ARG-01]
     related_dimensions: [side_reactions, cleavage_purification]
 
@@ -303,8 +311,8 @@ mechanisms:
       - "Panda SS et al. (2014) Traceless Chemical Ligation from S-, O-, and N-Acyl Isopeptides. Acc. Chem. Res. DOI:10.1021/ar400242q; PMID:24617996 —— 综述，系统覆盖 S-/O-/N-酰基异肽的酰基迁移化学"
       - "Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x; PMID:1802865 —— Thr 侧链未保护条件下的合成可行性研究；结论为所用条件下 Thr 侧链保护并非必需（仅 Thr、不含 Ser，未报告 O-酰化风险）"
       - "Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321 —— Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被酰化（His 肽中尤其明显）；2,4-二硝基苯酚/五氯苯酚可有效抑制（O-酰化风险的直接文献来源）"
-      - "Carpino LA et al. (2005) Dramatically enhanced N→O acyl migration during the trifluoroacetic acid-based deprotection step in solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/j.tetlet.2004.12.089; PMID 未核实（未检索到对应 PubMed 记录）—— Ser/Thr 的 N→O 酰基迁移程度依赖序列，在 Fmoc/Bsmoc SPPS 的 TFA 脱保护条件下即可产生大量 depsipeptide 副产物（图中「N→O（酸/加热，慢）」的直接支撑）"
+      - "Carpino LA et al. (2005) Dramatically enhanced N→O acyl migration during the trifluoroacetic acid-based deprotection step in solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/j.tetlet.2004.12.089; 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）—— Ser/Thr 的 N→O 酰基迁移程度依赖序列，在 Fmoc/Bsmoc SPPS 的 TFA 脱保护条件下即可产生大量 depsipeptide 副产物（图中「N→O（酸/加热，慢）」的直接支撑）"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Fischer 1991 注释按原文结论更正、新增 Martinez 1979 与 Carpino 2005 两条（元数据经 Crossref 与 Europe PMC 核对，2026-12-19；Carpino 2005 未检索到对应 PubMed 记录，PMID 未核实）"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Fischer 1991 注释按原文结论更正、新增 Martinez 1979 与 Carpino 2005 两条（元数据经 Crossref 与 Europe PMC 核对，2026-12-19；Carpino 2005 经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核））"
     related_risks: [RSK-SID-07]
     related_dimensions: [side_reactions, coupling]

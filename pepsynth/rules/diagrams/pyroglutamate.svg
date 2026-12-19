@@ -111,5 +111,5 @@
 
   <text x="24" y="418" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
   <text x="24" y="436" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
-  <text x="24" y="458" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.9 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="458" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.10 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>

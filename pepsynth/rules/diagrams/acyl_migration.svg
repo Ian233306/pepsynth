@@ -68,5 +68,5 @@
   <text x="432" y="352" font-size="12" fill="#2563eb">O→N（中性水相，快）</text>
 
   <text x="24" y="388" font-size="12" fill="#6b7280">O-酰基异肽经 O→N 迁移快速回归天然肽键（Sohma 等）；N→O 方向需酸/加热，异肽中间体可用于增溶与定向。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.9 · 已复核（Ian，2026-12-20）；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.10 · 已复核（Ian，2026-12-20）；箭头为人工预置，运行时不生成</text>
 </svg>
