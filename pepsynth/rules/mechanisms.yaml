@@ -1,4 +1,4 @@
-version: "2026-12-17.5"
+version: "2026-12-17.6"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -34,6 +34,15 @@ version: "2026-12-17.5"
 # 图例按三段改写并删除「两步合并示意」。按 0.5 升 mechanisms 版本至 2026-12-17.5；pyroglutamate
 # 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新复核签署；其余六条的签署状态
 # 与图文均未改动。
+# 2026-12-19（第九轮修复 F-25~F-27）：arg_sulfonyl_transfer 的 Trp 修饰位点由「吲哚氮」更正为
+# 吲哚 C2（2-位）磺酰化——Trp(2-Pmc) 型 2-磺酰基吲哚、吲哚 N–H 保留，产物结构见 Haug 2002
+# （DOI:10.1002/psc.404; PMID:12148780，Crossref/Europe PMC 核对）；caption / description /
+# pathway / diagram.note 与对应 SVG 同步，references 新增 Haug 2002。acyl_migration 的
+# Fischer 1991 注释按原文结论更正（Thr 侧链未保护可行性研究，非 O-酰化风险证据），新增
+# Martinez 1979（DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321，O-酰化风险直接来源）
+# 与 Carpino 2005（DOI:10.1016/j.tetlet.2004.12.089，N→O 方向直接支撑）。按 0.5 升 mechanisms
+# 版本至 2026-12-17.6；arg_sulfonyl_transfer、acyl_migration 仍为 reviewed: false、
+# reviewed_by / reviewed_on 为空，待人工重新复核签署；其余五条的签署状态与图文均未改动。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -211,28 +220,29 @@ mechanisms:
     triggers: ["Arg(Pbf)", "Arg(Pmc)"]
     description: >
       精氨酸侧链胍基的磺酰基保护基（Pbf/Pmc）在 TFA 脱保护等条件下可转移到
-      其他亲核位点（例如 Trp 吲哚环），或使 Arg 本身被磺酰化，
-      生成难以分离的副产物。
+      其他亲核位点（例如 Trp 吲哚 C2（2-位），生成 Trp(2-Pmc) 型 2-磺酰基吲哚，
+      吲哚 N–H 保留），或使 Arg 本身被磺酰化，生成难以分离的副产物。
     pathway: >
       Arg 侧链磺酰基保护基 → 在酸/碱处理条件下发生分子内或分子间转移 →
-      磺酰化副产物（Trp 修饰或 Arg 磺酰化）。
+      磺酰化副产物（Trp 吲哚 C2（2-位）修饰或 Arg 磺酰化）。
     diagram:
       file: diagrams/arg_sulfonyl_transfer.svg
-      caption: "Arg 磺酰基（Pmc/Pbf）向 Trp 吲哚氮转移"
+      caption: "Arg 磺酰基（Pmc/Pbf）向 Trp 吲哚 C2 转移（Trp(2-Pmc) 型 2-磺酰基吲哚）"
       reviewed: false
       reviewed_by: ""
       reviewed_on: ""
-      note: "静态预置，运行时不生成箭头；Pmc→Trp 为直接文献证据（Stierandova 1994），Pbf 为同类保护基外推；本图只画分子间转移路径，分子内转移路径从略"
+      note: "静态预置，运行时不生成箭头；Pmc→Trp 为直接文献证据（Stierandova 1994），Pbf 为同类保护基外推；转移位点为吲哚 C2（2-位）磺酰化、N–H 保留，产物结构见 Haug 2002；本图只画分子间转移路径，分子内转移路径从略"
     suppression:
       - 控制去保护与偶联条件
       - 评估 Pbf 与 Pmc 的取舍（文献证据集中于 Pmc 向 Trp 的转移）
       - 缩短 Arg 位点在强酸/强碱条件下的暴露
     references:
-      - "Stierandova A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1994.tb00373.x; PMID:8138350 —— Arg 磺酰基保护基在 TFA 脱保护时向 Trp 吲哚环转移的直接证据"
+      - "Stierandova A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1994.tb00373.x; PMID:8138350 —— Pmc 保护基在 TFA 脱保护时向 Trp 侧链转移的直接证据（转移程度取决于两残基间距，现用清除剂不能完全阻止）"
       - "Beck-Sickinger AG et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01405.x; PMID:1938103 —— Arg 残基被磺酰化修饰副反应的原始报道"
       - "Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters. DOI:10.1016/s0040-4039(00)61487-9; PMID 未核实（该刊该卷未被 PubMed 收录）—— Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源"
+      - "Haug BE et al. (2002) Synthesis of a 2-arylsulphonylated tryptophan: the antibacterial activity of bovine lactoferricin peptides containing Trp(2-Pmc). J. Peptide Sci. DOI:10.1002/psc.404; PMID:12148780 —— 合成并鉴定 Trp(2-Pmc)=β-[2-(2,2,5,7,8-五甲基色满-6-磺酰基)-indol-3-yl]alanine：Pmc 连接在吲哚 C2（2-位磺酰化），吲哚 N–H 保留"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；1993 年 Tetrahedron Letters 文献无 PubMed 记录，PMID 未核实；新增 Haug 2002 条目（DOI:10.1002/psc.404）经 Crossref 与 Europe PMC 核对题名/作者/期刊/卷期页码/PMID（2026-12-19）"
     related_risks: [RSK-ARG-01]
     related_dimensions: [side_reactions, cleavage_purification]
 
@@ -260,8 +270,10 @@ mechanisms:
     references:
       - "Sohma Y et al. (2013) Synthesis of O-Acyl Isopeptides. The Chemical Record. DOI:10.1002/tcr.201200023; PMID:23512813 —— O-酰基异肽在 Ser/Thr 羟基上形成 O-酰基键，可在中性水相下经 O→N 酰基迁移迅速转化为天然肽"
       - "Panda SS et al. (2014) Traceless Chemical Ligation from S-, O-, and N-Acyl Isopeptides. Acc. Chem. Res. DOI:10.1021/ar400242q; PMID:24617996 —— 综述，系统覆盖 S-/O-/N-酰基异肽的酰基迁移化学"
-      - "Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x; PMID:1802865 —— 直接对应 Ser/Thr 侧链羟基未保护时的 O-酰化副反应风险"
+      - "Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1991.tb01531.x; PMID:1802865 —— Thr 侧链未保护条件下的合成可行性研究；结论为所用条件下 Thr 侧链保护并非必需（仅 Thr、不含 Ser，未报告 O-酰化风险）"
+      - "Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321 —— Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被酰化（His 肽中尤其明显）；2,4-二硝基苯酚/五氯苯酚可有效抑制（O-酰化风险的直接文献来源）"
+      - "Carpino LA et al. (2005) Dramatically enhanced N→O acyl migration during the trifluoroacetic acid-based deprotection step in solid phase peptide synthesis. Tetrahedron Letters. DOI:10.1016/j.tetlet.2004.12.089; PMID 未核实（未检索到对应 PubMed 记录）—— Ser/Thr 的 N→O 酰基迁移程度依赖序列，在 Fmoc/Bsmoc SPPS 的 TFA 脱保护条件下即可产生大量 depsipeptide 副产物（图中「N→O（酸/加热，慢）」的直接支撑）"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Fischer 1991 注释按原文结论更正、新增 Martinez 1979 与 Carpino 2005 两条（元数据经 Crossref 与 Europe PMC 核对，2026-12-19；Carpino 2005 未检索到对应 PubMed 记录，PMID 未核实）"
     related_risks: [RSK-SID-07]
     related_dimensions: [side_reactions, coupling]
