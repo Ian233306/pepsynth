@@ -1,4 +1,4 @@
-version: "2026-12-17.7"
+version: "2026-12-17.8"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -48,6 +48,16 @@ version: "2026-12-17.7"
 # 已补 2 个碳顶点扩为苯六元环（共享边外依次 (645,200)、(684,232)、(676,282)、(629,300)），
 # 吲哚 = 吡咯五元环 + 苯六元环稠合；C2 (555,200)、N–H (520,230) 与箭头①位置不变，
 # 产物/证据行/页脚状态不变。按 0.5 升 mechanisms 版本至 2026-12-17.7；
+# arg_sulfonyl_transfer 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新
+# 复核签署；其余六条的签署状态与图文均未改动。
+# 2026-12-20（第十一轮修复 F-29，据《第十一轮复审-2026-12-20.md》）：arg_sulfonyl_transfer.svg
+# 吲哚稠合位置/标注修正——苯环共享边 (598,218)-(590,268) 位于原标注 C2 (555,200) 的紧邻
+# （共享边为 C3–C3a），N (520,230) 未直连共享碳，骨架不是吲哚。保持骨架与苯环共享边不变，
+# 仅改标注/箭头：N–H 标签移至 (532,270) 作 N1、C2 标签移至 (520,230)、箭头①起点由
+# (555,200) 改为 (520,230)（M 520 230 Q 380 92 272 194）；五元环成为
+# N1(532,270)–C2(520,230)–C3(555,200)–C3a(598,218)–C7a(590,268)–N1，苯环共享 C3a–C7a，
+# 构成正确吲哚，C2 即磺酰化位点。标题/caption/description/pathway/产物与证据行/页脚状态
+# 不变（C2 位点叙述本身与文献一致）。按 0.5 升 mechanisms 版本至 2026-12-17.8；
 # arg_sulfonyl_transfer 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新
 # 复核签署；其余六条的签署状态与图文均未改动。
 
