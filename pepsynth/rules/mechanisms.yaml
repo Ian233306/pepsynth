@@ -61,6 +61,12 @@ version: "2026-12-17.8"
 # arg_sulfonyl_transfer 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新
 # 复核签署；其余六条的签署状态与图文均未改动。
 
+# 2026-12-20（第十二轮人工复核签署，经复核人 Ian 确认）：arg_sulfonyl_transfer（覆盖 F-25、F-28、F-29
+# 修正）与 acyl_migration（F-26/F-27 文献注释更正）经 Ian 复查通过并签署 reviewed: true /
+# reviewed_by: Ian / reviewed_on: 2026-12-20；仅改签署标记与页脚状态，未改 pathway / 抑制策略 /
+# 文献 / 图形内容，按 rules/diagrams/review_checklist.md 0.5 不升 mechanisms 版本（仍 2026-12-17.8）。
+# 其余 pyroglutamate、racemization、oxidation 仍为 reviewed: false（复核人/日期为空，草稿—待人工复核）。
+
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
 # 示意图为人工绘制资产（diagrams/*.svg），运行时绝不生成箭头；
@@ -245,9 +251,9 @@ mechanisms:
     diagram:
       file: diagrams/arg_sulfonyl_transfer.svg
       caption: "Arg 磺酰基（Pmc/Pbf）向 Trp 吲哚 C2 转移（Trp(2-Pmc) 型 2-磺酰基吲哚）"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-20"
       note: "静态预置，运行时不生成箭头；Pmc→Trp 为直接文献证据（Stierandova 1994），Pbf 为同类保护基外推；转移位点为吲哚 C2（2-位）磺酰化、N–H 保留，产物结构见 Haug 2002；本图只画分子间转移路径，分子内转移路径从略"
     suppression:
       - 控制去保护与偶联条件
@@ -276,9 +282,9 @@ mechanisms:
     diagram:
       file: diagrams/acyl_migration.svg
       caption: "N→O / O→N 酰基迁移（Ser/Thr 侧链羟基）"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-20"
       note: "静态预置，运行时不生成箭头；图中 R′（肽链）为简写，含 α-羰基，完整写作 –C(=O)–NH–R′"
     suppression:
       - 控制活化试剂用量与反应时间

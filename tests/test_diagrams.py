@@ -27,12 +27,21 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
     lib = mechanisms()
     assert set(EXPECTED) <= set(lib)
     reviewed_keys = {key for key in EXPECTED if (lib[key].get("diagram") or {}).get("reviewed")}
-    assert reviewed_keys == {"aspartimide", "diketopiperazine"}
+    assert reviewed_keys == {
+        "aspartimide",
+        "diketopiperazine",
+        "arg_sulfonyl_transfer",
+        "acyl_migration",
+    }
     for key in EXPECTED:
         diagram = lib[key]["diagram"]
         if key in reviewed_keys:
             assert diagram.get("reviewed_by") == "Ian"
-            expected_on = "2026-12-13" if key == "diketopiperazine" else "2026-12-17"
+            expected_on = {
+                "diketopiperazine": "2026-12-13",
+                "arg_sulfonyl_transfer": "2026-12-20",
+                "acyl_migration": "2026-12-20",
+            }.get(key, "2026-12-17")
             assert diagram.get("reviewed_on") == expected_on
         else:
             assert not diagram.get("reviewed_by")
