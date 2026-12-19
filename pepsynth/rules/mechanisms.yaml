@@ -1,4 +1,4 @@
-version: "2026-12-17.6"
+version: "2026-12-17.7"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -43,6 +43,13 @@ version: "2026-12-17.6"
 # 与 Carpino 2005（DOI:10.1016/j.tetlet.2004.12.089，N→O 方向直接支撑）。按 0.5 升 mechanisms
 # 版本至 2026-12-17.6；arg_sulfonyl_transfer、acyl_migration 仍为 reviewed: false、
 # reviewed_by / reviewed_on 为空，待人工重新复核签署；其余五条的签署状态与图文均未改动。
+# 2026-12-19（第十轮修复 F-28，据《第十轮复审-2026-12-19.md》）：arg_sulfonyl_transfer.svg
+# 右侧稠合环原为四元环（共享边 (598,218)-(590,268) 外仅 2 个顶点 (638,238)、(630,285)），
+# 已补 2 个碳顶点扩为苯六元环（共享边外依次 (645,200)、(684,232)、(676,282)、(629,300)），
+# 吲哚 = 吡咯五元环 + 苯六元环稠合；C2 (555,200)、N–H (520,230) 与箭头①位置不变，
+# 产物/证据行/页脚状态不变。按 0.5 升 mechanisms 版本至 2026-12-17.7；
+# arg_sulfonyl_transfer 仍为 reviewed: false、reviewed_by / reviewed_on 为空，待人工重新
+# 复核签署；其余六条的签署状态与图文均未改动。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。

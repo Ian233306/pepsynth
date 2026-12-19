@@ -46,7 +46,7 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
         root = ET.parse(path).getroot()
         assert root.tag.endswith("svg")
         text = path.read_text(encoding="utf-8")
-        assert "mechanisms@2026-12-17.6" in text
+        assert "mechanisms@2026-12-17.7" in text
         if diagram.get("reviewed"):
             by = str(diagram.get("reviewed_by") or "")
             on = str(diagram.get("reviewed_on") or "")

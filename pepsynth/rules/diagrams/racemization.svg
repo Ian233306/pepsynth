@@ -68,5 +68,5 @@
 
   <text x="24" y="374" font-size="12" fill="#6b7280">R¹ = 氨基酸侧链；R² = N 端保护基或肽链；Ar = 活化酯的芳基氧离去基团。</text>
   <text x="24" y="392" font-size="12" fill="#6b7280">活化/偶联步骤（尤其 His、Cys 等残基与过量碱、长时间反应）最易消旋；片段缩合亦引入；5(4H)-噁唑酮路径从略。</text>
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.6 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.7 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
 </svg>
