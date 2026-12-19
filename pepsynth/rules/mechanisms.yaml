@@ -83,6 +83,12 @@ version: "2026-12-17.10"
 # 仅文献检索状态标注更新，未改 pathway / 抑制策略 / 图形内容与各图 reviewed 状态；
 # 按 0.5 升 mechanisms 版本至 2026-12-17.10。
 
+# 2026-12-20（三张草稿图人工复核签署，经复核人 Ian 确认）：pyroglutamate（覆盖 F-17、F-23、F-24 修正）、
+# racemization（F-18 重画与 F-30 标签修正）、oxidation（F-19 修正）经 Ian 于 2026-12-20 复核通过并签署
+# reviewed: true / reviewed_by: Ian / reviewed_on: 2026-12-20；仅改签署标记与页脚状态，未改 pathway /
+# 抑制策略 / 文献 / 图形内容，按 rules/diagrams/review_checklist.md 0.5 不升 mechanisms 版本（仍 2026-12-17.10）。
+# 至此 7 张图全部已人工复核（reviewed: true）。
+
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
 # 示意图为人工绘制资产（diagrams/*.svg），运行时绝不生成箭头；
@@ -175,9 +181,9 @@ mechanisms:
     diagram:
       file: diagrams/pyroglutamate.svg
       caption: "焦谷氨酸：N 端 Gln 侧链酰胺被 α-氨基进攻并脱 NH3 成环"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-20"
       note: "静态预置，运行时不生成箭头"
     suppression:
       - 避免长时间酸性暴露与加热
@@ -205,9 +211,9 @@ mechanisms:
       file: diagrams/racemization.svg
       caption: "消旋：碱夺取 α-H，经平面烯醇式中间体再质子化"
       note: "静态预置，运行时不生成箭头；本图只画经烯醇式的消旋路径，片段缩合中常见的 5(4H)-噁唑酮路径从略"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-20"
     suppression:
       - 选用低消旋偶联体系（如 DIC/Oxyma、HATU/HOAt、DEPBT）
       - 控制碱用量与温度，缩短活化时间
@@ -237,9 +243,9 @@ mechanisms:
     diagram:
       file: diagrams/oxidation.svg
       caption: "氧化：Met 硫醚→亚砜/砜；Cys 巯基→二硫键二聚"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-20"
       note: "静态预置，运行时不生成箭头；图中仅画 Met 氧化（亚砜/砜）与 Cys 二硫键，硫自由基中间体、Trp 吲哚环氧化产物（羟基吲哚/开环）与 S-烷基化从略"
     suppression:
       - 裂解与纯化中加入抗氧化剂（DTT、硫代硫酸钠等），并选用针对含 Met 序列的裂解液配方

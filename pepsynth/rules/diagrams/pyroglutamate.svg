@@ -9,7 +9,7 @@
   </defs>
   <rect width="1080" height="470" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">焦谷氨酸（Pyroglutamate）</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-20） · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
   <!-- 面板 1：N 端 Gln 底物；加成步骤 ① α-N → 侧链羰基 C、② C=O π → O -->
   <text x="200" y="92" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">N 端 Gln（底物）</text>
@@ -111,5 +111,5 @@
 
   <text x="24" y="418" font-size="12" fill="#6b7280">N 端 Gln：碱性（哌啶脱保护）或弱酸/加热可环化；N 端 Glu：主要经酸性/加热（如 TFA 裂解）脱水环化，速率较慢（条件依赖、待核实）；</text>
   <text x="24" y="436" font-size="12" fill="#6b7280">环化后 N 端不再可偶联。</text>
-  <text x="24" y="458" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.10 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+  <text x="24" y="458" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-17.10 · 已复核（Ian，2026-12-20）；箭头为人工预置，运行时不生成</text>
 </svg>

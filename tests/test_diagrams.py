@@ -27,18 +27,16 @@ def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
     lib = mechanisms()
     assert set(EXPECTED) <= set(lib)
     reviewed_keys = {key for key in EXPECTED if (lib[key].get("diagram") or {}).get("reviewed")}
-    assert reviewed_keys == {
-        "aspartimide",
-        "diketopiperazine",
-        "arg_sulfonyl_transfer",
-        "acyl_migration",
-    }
+    assert reviewed_keys == set(EXPECTED)
     for key in EXPECTED:
         diagram = lib[key]["diagram"]
         if key in reviewed_keys:
             assert diagram.get("reviewed_by") == "Ian"
             expected_on = {
                 "diketopiperazine": "2026-12-13",
+                "pyroglutamate": "2026-12-20",
+                "racemization": "2026-12-20",
+                "oxidation": "2026-12-20",
                 "arg_sulfonyl_transfer": "2026-12-20",
                 "acyl_migration": "2026-12-20",
             }.get(key, "2026-12-17")
@@ -121,9 +119,9 @@ def test_json_contains_nested_diagram() -> None:
     assert dkp["diagram"]["caption"]
 
     pyro = next(m for m in dkp_data["mechanisms"] if m["key"] == "pyroglutamate")
-    assert pyro["diagram"]["reviewed"] is False
-    assert pyro["diagram"]["reviewed_by"] == ""
-    assert pyro["diagram"]["reviewed_on"] == ""
+    assert pyro["diagram"]["reviewed"] is True
+    assert pyro["diagram"]["reviewed_by"] == "Ian"
+    assert pyro["diagram"]["reviewed_on"] == "2026-12-20"
 
 
 def test_store_copies_diagram_assets(tmp_path: Path) -> None:
