@@ -1,4 +1,4 @@
-version: "2026-12-17.8"
+version: "2026-12-17.9"
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -66,6 +66,14 @@ version: "2026-12-17.8"
 # reviewed_by: Ian / reviewed_on: 2026-12-20；仅改签署标记与页脚状态，未改 pathway / 抑制策略 /
 # 文献 / 图形内容，按 rules/diagrams/review_checklist.md 0.5 不升 mechanisms 版本（仍 2026-12-17.8）。
 # 其余 pyroglutamate、racemization、oxidation 仍为 reviewed: false（复核人/日期为空，草稿—待人工复核）。
+
+# 2026-12-20（第十三轮修复 F-30，据《第十三轮复审-2026-12-20.md》）：racemization.svg
+# 箭头①（M 85 268 Q 130 230 188 192）在约 (133,230) 压过 R¹ 标签（原位置 x=146、y=235、
+# text-anchor=end，字形约 x=128–146、y=221–235）。保持箭头①路径不变（B: 直指 α-H），
+# 将 R¹ 标签下移至键端左下方 (146,252)，与箭头①、键线、Cα 标签均不重叠（Chrome 760×440
+# 渲染与局部放大核对）。pyroglutamate、oxidation 经第十三轮复核通过但本轮未签署；
+# 三张草稿（pyroglutamate、racemization、oxidation）仍为 reviewed: false、复核人/日期为空。
+# 按 0.5 升 mechanisms 版本至 2026-12-17.9；其余六张图的签署状态与图文均未改动。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
