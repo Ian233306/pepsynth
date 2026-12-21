@@ -1,0 +1,95 @@
+/* pepsynth 桌面主页样式：极简、1366x768 起可用。 */
+:root {
+  --line: #d8dee6;
+  --muted: #66707a;
+  --accent: #0b62c4;
+  --danger: #b3261e;
+  --bg: #f7f8fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  color: #1c2126;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+header {
+  padding: 12px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+header h1 { margin: 0 0 6px; font-size: 18px; }
+.meta { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.toolbar { margin-top: 8px; display: flex; gap: 16px; align-items: center; }
+.toolbar button {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+.toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+.toolbar a { color: var(--accent); text-decoration: none; }
+.toolbar a:hover { text-decoration: underline; }
+
+main { flex: 1; display: flex; min-height: 0; }
+#report-list {
+  width: 300px;
+  min-width: 240px;
+  border-right: 1px solid var(--line);
+  background: #ffffff;
+  overflow-y: auto;
+  padding: 12px;
+}
+#report-list h2 { margin: 0 0 10px; font-size: 14px; }
+.report-item {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: #fdfdfe;
+}
+.report-item .slug { font-weight: 600; word-break: break-all; }
+.report-item .seq { color: var(--muted); font-size: 12px; word-break: break-all; margin: 4px 0; }
+.report-item .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.report-item select {
+  flex: 1;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.report-item button {
+  padding: 4px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.report-item button:hover { opacity: 0.9; }
+
+#report-view { flex: 1; overflow-y: auto; padding: 16px 24px; }
+.status { margin-bottom: 10px; font-size: 13px; min-height: 18px; }
+.status.error { color: var(--danger); }
+.status.ok { color: #1c7d3d; }
+.muted { color: var(--muted); }
+
+#content { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 18px 22px; }
+#content h1 { font-size: 20px; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
+#content h2 { font-size: 17px; margin-top: 22px; }
+#content h3 { font-size: 15px; margin-top: 18px; }
+#content h4, #content h5, #content h6 { font-size: 14px; margin-top: 14px; }
+#content table { border-collapse: collapse; margin: 10px 0; max-width: 100%; display: block; overflow-x: auto; }
+#content th, #content td { border: 1px solid var(--line); padding: 5px 9px; font-size: 13px; text-align: left; vertical-align: top; }
+#content th { background: #f0f3f7; }
+#content ul, #content ol { padding-left: 22px; }
+#content li { margin: 3px 0; }
+#content img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; margin: 6px 0; }
+#content code { background: #eef1f5; border-radius: 3px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 13px; }
+#content pre { background: #eef1f5; border-radius: 4px; padding: 10px 12px; overflow-x: auto; }
+#content pre code { background: none; padding: 0; }
+#content hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+#content p { line-height: 1.7; margin: 8px 0; }

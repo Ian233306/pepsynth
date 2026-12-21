@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pepsynth · 多肽合成证据工作台</title>
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <header>
+    <h1>pepsynth · 多肽合成证据工作台</h1>
+    <div id="meta" class="meta">正在加载版本与工作区信息…</div>
+    <div class="toolbar">
+      <button id="btn-open-workspace" type="button">打开工作区文件夹</button>
+      <a id="link-draw" href="/draw/">进入交互绘图（Ketcher）</a>
+    </div>
+  </header>
+  <main>
+    <aside id="report-list">
+      <h2>报告列表</h2>
+      <div id="reports"><p class="muted">加载中…</p></div>
+    </aside>
+    <section id="report-view">
+      <div id="status" class="status"></div>
+      <div id="content"><p class="muted">从左侧选择一份报告查看。</p></div>
+    </section>
+  </main>
+  <script src="/app/app.js"></script>
+</body>
+</html>

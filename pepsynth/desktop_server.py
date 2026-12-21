@@ -1,0 +1,351 @@
+"""桌面版本地服务器：只读报告 API + Ketcher 绘图入口，带 token 鉴权。
+
+安全边界（阶段一）：
+- 仅监听 127.0.0.1，不开放 0.0.0.0；Host 头非 127.0.0.1/localhost 一律 403；
+- 所有页面与 /api/* 校验 token：X-Pepsynth-Token 请求头、Cookie ``pepsynth_token=``、
+  或首次 ``?token=`` 查询参数（命中后以 HttpOnly + SameSite=Strict Cookie 建立会话）；
+- 只允许 GET/POST；请求体上限 2 MB（MAX_BODY）；
+- 报告只读：只提供 index.json 中登记的 json/md 与报告资产，无任何写接口
+  （/api/open-workspace 仅调用 os.startfile 打开工作区目录）。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+from . import __version__
+from .ketcher import (
+    KetcherError,
+    STATIC_FILES,
+    check_sequence,
+    convert_structure,
+)
+from .ketcher_server import MAX_BODY, _meta
+from .rules.loader import rules_version as _rules_version
+from .workspace import (
+    WorkspaceError,
+    ensure_workspace,
+    list_reports,
+    resolve_asset,
+    resolve_version_file,
+)
+
+COOKIE_NAME = "pepsynth_token"
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+
+WEB_DIR = Path(__file__).resolve().parent / "web"
+APP_DIR = WEB_DIR / "app"
+APP_FILES: dict[str, tuple[Path, str]] = {
+    "index.html": (APP_DIR / "index.html", "text/html; charset=utf-8"),
+    "app.js": (APP_DIR / "app.js", "text/javascript; charset=utf-8"),
+    "app.css": (APP_DIR / "app.css", "text/css; charset=utf-8"),
+}
+
+ASSET_CONTENT_TYPES = {
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
+
+
+def _desktop_meta(workspace: Path) -> dict[str, Any]:
+    meta = _meta()
+    meta["mode"] = "desktop"
+    meta["workspace"] = str(workspace)
+    meta["rules_version"] = _rules_version()
+    return meta
+
+
+def _open_directory(path: Path) -> None:
+    """打开工作区目录（资源管理器）；测试中会被替换为桩。"""
+    if os.name == "nt":
+        os.startfile(str(path))  # noqa: S606 - 仅本机受信任路径
+    else:
+        opener = "open" if sys.platform == "darwin" else "xdg-open"
+        subprocess.Popen([opener, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _token_matches(expected: str, provided: str) -> bool:
+    import secrets
+
+    if not provided:
+        return False
+    try:
+        return secrets.compare_digest(provided, expected)
+    except Exception:
+        return False
+
+
+def _workspace_error_status(exc: WorkspaceError) -> int:
+    """参数/路径校验类错误 400；报告或文件不存在类错误 404。"""
+    text = str(exc)
+    if "不合法" in text or "越界" in text or "不允许" in text:
+        return 400
+    return 404
+
+
+class DesktopHandler(BaseHTTPRequestHandler):
+    server_version = "pepsynth-desktop/1"
+
+    def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003 - 基类接口
+        return
+
+    # -- 响应辅助 -----------------------------------------------------------
+
+    def _send(self, status: int, body: bytes, content_type: str, cookie: str = "") -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, payload: dict[str, Any], cookie: str = "") -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8", cookie=cookie)
+
+    def _error(self, status: int, message: str) -> None:
+        self._json(status, {"ok": False, "error": message})
+
+    # -- 鉴权 ---------------------------------------------------------------
+
+    def _host_ok(self) -> bool:
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip().lower()
+        if host in ALLOWED_HOSTS:
+            return True
+        self._error(403, f"Host 不允许：{host!r}（仅本机访问）")
+        return False
+
+    def _token_ok(self, qs: dict[str, list[str]]) -> tuple[bool, bool]:
+        """返回 (是否通过, 是否应下发 Cookie)。"""
+        expected = getattr(self.server, "token", "")
+        header = self.headers.get("X-Pepsynth-Token", "")
+        if _token_matches(expected, header):
+            return True, False
+        cookies = {}
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            name, _, value = part.strip().partition("=")
+            if name:
+                cookies[name.strip()] = value.strip()
+        if _token_matches(expected, cookies.get(COOKIE_NAME, "")):
+            return True, False
+        query_token = (qs.get("token") or [""])[0]
+        if _token_matches(expected, query_token):
+            return True, True
+        return False, False
+
+    def _guard(self, qs: dict[str, list[str]]) -> tuple[bool, str]:
+        """Host → token 双重校验；返回 (是否放行, 新 Cookie 或空)。"""
+        if not self._host_ok():
+            return False, ""
+        ok, set_cookie = self._token_ok(qs)
+        if not ok:
+            self._error(
+                401,
+                "缺少或错误的访问 token。请通过桌面窗口或 ?token=<启动时生成的 token> 访问。",
+            )
+            return False, ""
+        cookie = ""
+        if set_cookie:
+            cookie = f"{COOKIE_NAME}={(qs.get('token') or [''])[0]}; Path=/; HttpOnly; SameSite=Strict"
+        return True, cookie
+
+    # -- 请求体 -------------------------------------------------------------
+
+    def _read_json_body(self) -> dict[str, Any] | None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length <= 0:
+            self._error(400, "请求体为空")
+            return None
+        if length > MAX_BODY:
+            self._error(413, f"请求体过大（上限 {MAX_BODY // 1024} KB）")
+            return None
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._error(400, "请求体不是合法的 UTF-8 JSON")
+            return None
+        if not isinstance(payload, dict):
+            self._error(400, "请求体应为 JSON 对象")
+            return None
+        return payload
+
+    # -- 路由 ---------------------------------------------------------------
+
+    def _split_path(self) -> tuple[str, dict[str, list[str]]]:
+        parts = urlsplit(self.path)
+        return parts.path, parse_qs(parts.query, keep_blank_values=True)
+
+    def _static_file(self, entry: tuple[Path, str], rel_name: str) -> None:
+        file_path = entry[0]
+        if not file_path.is_file():
+            self._error(503, f"缺少静态文件：{rel_name}（请重新安装或重新构建前端资源）")
+            return
+        self._send(200, file_path.read_bytes(), entry[1])
+
+    def do_GET(self) -> None:  # noqa: N802 - 基类接口
+        path, qs = self._split_path()
+        ok, cookie = self._guard(qs)
+        if not ok:
+            return
+
+        if path in ("/", "/index.html"):
+            entry = APP_FILES["index.html"]
+            if not entry[0].is_file():
+                self._error(503, "缺少主页静态文件 web/app/index.html")
+                return
+            self._send(200, entry[0].read_bytes(), entry[1], cookie=cookie)
+            return
+        if path in ("/draw/", "/draw/index.html"):
+            entry = STATIC_FILES.get("index.html")
+            if entry is None:
+                self._error(503, "缺少绘图页静态文件 web/ketcher/index.html")
+                return
+            self._send(200, Path(entry[0]).read_bytes(), entry[1], cookie=cookie)
+            return
+        if path.startswith("/static/"):
+            entry = STATIC_FILES.get(path[len("/static/"):])
+            if entry is None:
+                self._error(404, "未找到该静态文件")
+                return
+            self._static_file((Path(entry[0]), entry[1]), path[len("/static/"):])
+            return
+        if path.startswith("/app/"):
+            name = path[len("/app/"):]
+            entry = APP_FILES.get(name)
+            if entry is None:
+                self._error(404, "未找到该静态文件")
+                return
+            self._static_file(entry, name)
+            return
+
+        if path == "/api/meta":
+            self._json(200, _desktop_meta(self.server.workspace))
+            return
+        if path == "/api/reports":
+            try:
+                reports = list_reports(self.server.workspace)
+            except WorkspaceError as exc:
+                self._error(400, str(exc))
+                return
+            self._json(200, {"ok": True, "workspace": str(self.server.workspace), "reports": reports})
+            return
+
+        segments = path.strip("/").split("/")
+        if len(segments) == 5 and segments[0] == "api" and segments[1] == "reports":
+            slug, marker, version = segments[2], segments[3], segments[4]
+            if marker != "versions":
+                self._error(404, "未找到该路径")
+                return
+            fmt = "md" if (qs.get("format") or ["json"])[0] == "md" else "json"
+            try:
+                version_num = int(version)
+                file_path = resolve_version_file(self.server.workspace, slug, version_num, fmt=fmt)
+            except WorkspaceError as exc:
+                self._error(_workspace_error_status(exc), str(exc))
+                return
+            except ValueError:
+                self._error(400, f"版本号不合法：{version!r}（只允许正整数）")
+                return
+            if fmt == "md":
+                self._send(200, file_path.read_bytes(), "text/markdown; charset=utf-8")
+            else:
+                self._send(200, file_path.read_bytes(), "application/json; charset=utf-8")
+            return
+        if len(segments) >= 7 and segments[0] == "api" and segments[1] == "reports" and segments[3] == "versions" and segments[5] == "assets":
+            slug, version, rel = segments[2], segments[4], "/".join(segments[6:])
+            try:
+                version_num = int(version)
+                asset_path = resolve_asset(self.server.workspace, slug, version_num, rel)
+            except WorkspaceError as exc:
+                self._error(_workspace_error_status(exc), str(exc))
+                return
+            except ValueError:
+                self._error(400, f"版本号不合法：{version!r}（只允许正整数）")
+                return
+            content_type = ASSET_CONTENT_TYPES.get(asset_path.suffix.lower(), "application/octet-stream")
+            self._send(200, asset_path.read_bytes(), content_type)
+            return
+
+        self._error(404, "未找到该路径")
+
+    def do_POST(self) -> None:  # noqa: N802 - 基类接口
+        path, qs = self._split_path()
+        ok, _ = self._guard(qs)
+        if not ok:
+            return
+        if path in ("/api/convert", "/api/check"):
+            payload = self._read_json_body()
+            if payload is None:
+                return
+
+            def _text(key: str, default: str = "") -> str:
+                value = payload.get(key, default)
+                return default if value is None else (value if isinstance(value, str) else str(value))
+
+            try:
+                if path == "/api/convert":
+                    result = convert_structure(
+                        _text("struct"),
+                        kind=_text("kind", "residue"),
+                        base=_text("base"),
+                        fmt=_text("format", "auto"),
+                    )
+                else:
+                    result = check_sequence(_text("sequence"))
+            except KetcherError as exc:
+                self._error(400, str(exc))
+                return
+            except Exception as exc:  # pragma: no cover - 防御性
+                print(f"[pepsynth desktop] 内部错误：{exc}", file=sys.stderr)
+                self._error(500, f"服务器内部错误：{exc}")
+                return
+            self._json(200, result)
+            return
+        if path == "/api/open-workspace":
+            try:
+                _open_directory(Path(self.server.workspace))
+            except Exception as exc:
+                self._error(500, f"无法打开工作区目录：{exc}")
+                return
+            self._json(200, {"ok": True, "workspace": str(self.server.workspace)})
+            return
+        self._error(404, "未找到该路径")
+
+    def do_PUT(self) -> None:  # noqa: N802 - 基类接口
+        self._error(405, "只允许 GET/POST")
+
+    do_DELETE = do_PUT
+    do_PATCH = do_PUT
+    do_HEAD = do_PUT
+
+
+class DesktopHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+
+def create_server(
+    host: str = "127.0.0.1", port: int = 0, workspace: Path | str = ".", token: str = ""
+) -> DesktopHTTPServer:
+    if host not in ("127.0.0.1", "localhost"):
+        raise WorkspaceError(f"桌面服务只允许监听本机回环地址，拒绝 {host!r}")
+    server = DesktopHTTPServer((host, port), DesktopHandler)
+    server.workspace = Path(workspace).resolve()
+    server.token = token
+    return server

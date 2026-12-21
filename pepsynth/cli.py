@@ -292,6 +292,12 @@ def _cmd_draw(args: argparse.Namespace) -> int:
     return serve(host=args.host, port=args.port, open_browser=not args.no_browser)
 
 
+def _cmd_desktop(args: argparse.Namespace) -> int:
+    from .desktop import run
+
+    return run(workspace=args.workspace, port=args.port)
+
+
 def _depict_options_from_args(args: argparse.Namespace) -> DepictOptions:
     return DepictOptions(
         cyclization=args.cyclization,
@@ -509,6 +515,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_draw.add_argument("--port", type=int, default=8765, help="绘图服务端口（默认 8765）")
     p_draw.add_argument("--no-browser", action="store_true", help="启动绘图服务后不自动打开浏览器")
     p_draw.set_defaults(func=_cmd_draw)
+
+    p_desktop = sub.add_parser(
+        "desktop", help="打开桌面窗口（只读报告 + 绘图入口；需要 pywebview，安装：pip install -e \".[desktop]\"）"
+    )
+    p_desktop.add_argument(
+        "--workspace", default=None, metavar="PATH",
+        help=r"工作区目录（与 --out 等价；默认 %%USERPROFILE%%\Documents\pepsynth-workspace，可指向已有 out 目录）",
+    )
+    p_desktop.add_argument("--port", type=int, default=0, help="本地服务端口（默认 0 = 系统自动分配）")
+    p_desktop.set_defaults(func=_cmd_desktop)
 
     p_depict = sub.add_parser("depict", help="整肽二维结构式渲染：ProForma 序列 → SVG / PNG（RDKit），可选 SDF 三维构象")
     p_depict.add_argument("sequence", nargs="?", default="", help="ProForma 2.1 序列，如 [Acetyl]-DEVD-[Amidated]")

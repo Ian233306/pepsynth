@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pepsynth"
-version = "0.1.0"
+version = "0.2.0"
 description = "多肽合成方案分析工具 · 证据工作台（序列风险 + 策略候选 + 工业困难点清单）"
 requires-python = ">=3.10"
 dependencies = [
@@ -16,6 +16,7 @@ dependencies = [
 dev = ["pytest>=8"]
 blocks = ["rdkit>=2024.9"]
 draw = ["rdkit>=2024.9"]
+desktop = ["pywebview>=5.0"]
 
 [project.scripts]
 pepsynth = "pepsynth.cli:main"
@@ -24,7 +25,7 @@ pepsynth = "pepsynth.cli:main"
 packages = ["pepsynth", "pepsynth.rules"]
 
 [tool.setuptools.package-data]
-"pepsynth" = ["web/ketcher/*"]
+"pepsynth" = ["web/ketcher/*", "web/app/*"]
 "pepsynth.rules" = ["*.yaml"]
 
 [tool.pytest.ini_options]

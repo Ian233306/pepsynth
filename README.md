@@ -12,6 +12,7 @@
 pip install -e .          # 依赖：peptacular>=5.0、PyYAML>=6.0
 pip install -e ".[dev]"   # 另装 pytest
 pip install -e ".[draw]"  # 另装 RDKit：交互结构绘图（Ketcher）、整肽二维结构式（depict）与 block 命令都需要它（或 .[blocks]）
+pip install -e ".[desktop]"  # 另装 pywebview：桌面窗口（python -m pepsynth desktop），见「桌面版（Windows）」章节
 ```
 
 ## 快速开始
@@ -274,6 +275,47 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 - `[Formula:...]` 是元素组成级对象：能算分子式、分子量并进入 `analyze` 的风险/策略/维度流程；不能区分同分异构体与立体构型，也不能表达保护基、盐形式或标记位点。需要结构级判断（如非天然残基的电荷/侧链反应性）仍按「未知—待验证」处理。
 - 修饰模式要求所绘结构是「碱基 + 修饰」的完整游离氨基酸；若画的是片段（如只有侧链）或保护的氨基酸，会因缺羧基/氮被拒绝或得到不正确的差值式，使用时按整分子绘制并核对差值式与 Δm。
 - 浏览器端交互（点击示例、转换、校验、错误路径）已在本地页面用 DOM/API 验证；内置自动化浏览器当前不可见，未取得页面截图，人工视觉复核（样式、Ketcher 画布渲染细节）留给打开页面的用户。
+
+## 桌面版（Windows）
+
+阶段一范围：原生窗口 + 工作区 + 只读报告列表。不做新建分析、人工签署、证据库界面；化学规则、机制图与 reviewed 状态不受影响，`pepsynth draw` 与全部 CLI 保持原样。
+
+### 安装与启动
+
+```bash
+pip install -e ".[desktop]"    # 另装 pywebview（Windows 走 Edge WebView2 后端，系统需已装 WebView2 Runtime，Win10/11 一般自带）
+python -m pepsynth desktop                    # 默认工作区 %USERPROFILE%\Documents\pepsynth-workspace
+python -m pepsynth desktop --workspace out    # 复用现有 out/ 目录（与 CLI --out 等价）
+python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系统分配）
+```
+
+启动后打开 1400×900 原生窗口（最小 1100×700，标题「pepsynth · 多肽合成证据工作台」）：主页显示工具版本、规则库版本、工作区路径与报告列表，点开报告即渲染 Markdown（机理图等资产按版本取自工作区）；「打开工作区文件夹」调用系统资源管理器；「交互结构绘图」进入 /draw/（与 `pepsynth draw` 同一 Ketcher 页面）。关闭窗口即停止本地服务并退出。缺 pywebview 时给出中文安装提示，不静默失败。
+
+- 工作区 = CLI `--out` 的根目录。首次启动只初始化空目录结构（`reports/`、`blocks/`、`manual.yaml`），不伪造报告；指向已有工作区时直接读取其 `index.json`。
+- 安装目录只读：规则 YAML 与前端静态资源随包分发，可写数据只进工作区。
+- Windows 下用命名互斥量做单实例保护，重复启动弹「已在运行」提示。
+
+### 安全边界
+
+- 内置服务仅监听 127.0.0.1（不开放 0.0.0.0）；每次启动生成随机 token，窗口地址自带该 token，首次访问后换发 HttpOnly + SameSite=Strict Cookie，后续请求凭 Cookie 通过。
+- 页面、静态资源与所有 `/api/*` 都校验 token：缺失或错误返回 401 JSON；Host 不是 127.0.0.1/localhost 返回 403；只允许 GET/POST；请求体上限 2 MB。
+- 报告 API 只读：slug 仅允许 `[a-z0-9-]`，版本号仅正整数，路径穿越（`..`）与白名单外资产类型（仅 svg/png/jpg/jpeg）一律拒绝；除「打开工作区文件夹」这一本地动作外不提供任何写接口。
+- 访问 token 会打印在启动日志，请勿将窗口地址或日志外传。
+
+### 从源码构建发行包（PyInstaller）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
+```
+
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.0-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。
+
+### 已知限制
+
+- 仅 Windows 优先支持（Edge WebView2 后端）；其他平台未做窗口适配。
+- 干净 Windows（无 Python）环境尚未实测；首次双击运行需确认 WebView2 Runtime 存在。
+- 未做代码签名、安装器与自动更新，发行包 zip 解压即用。
+- 桌面版不含 PeptiVerse / AIZynth 等可选后端，也未接入新建分析与人工签署流程。
 
 ## 整肽二维结构式渲染
 
