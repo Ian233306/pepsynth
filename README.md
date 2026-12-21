@@ -12,7 +12,7 @@
 pip install -e .          # 依赖：peptacular>=5.0、PyYAML>=6.0
 pip install -e ".[dev]"   # 另装 pytest
 pip install -e ".[draw]"  # 另装 RDKit：交互结构绘图（Ketcher）、整肽二维结构式（depict）与 block 命令都需要它（或 .[blocks]）
-pip install -e ".[desktop]"  # 另装 pywebview：桌面窗口（python -m pepsynth desktop），见「桌面版（Windows）」章节
+pip install -e ".[desktop]"  # 另装 pywebview + RDKit：桌面窗口（python -m pepsynth desktop，含 /draw/ 换算），见「桌面版（Windows）」章节
 ```
 
 ## 快速开始
@@ -283,7 +283,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 ### 安装与启动
 
 ```bash
-pip install -e ".[desktop]"    # 另装 pywebview（Windows 走 Edge WebView2 后端，系统需已装 WebView2 Runtime，Win10/11 一般自带）
+pip install -e ".[desktop]"    # 另装 pywebview 与 RDKit（Windows 走 Edge WebView2 后端，系统需已装 WebView2 Runtime，Win10/11 一般自带）；RDKit 供 /draw/ 结构换算（/api/convert）使用
 python -m pepsynth desktop                    # 默认工作区 %USERPROFILE%\Documents\pepsynth-workspace
 python -m pepsynth desktop --workspace out    # 复用现有 out/ 目录（与 CLI --out 等价）
 python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系统分配）
@@ -308,7 +308,7 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 ```
 
-产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.0-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.1-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
 
 ### 已知限制
 

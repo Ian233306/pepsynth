@@ -180,6 +180,29 @@ def test_api_report_asset_route(base: str) -> None:
     assert status == 400
 
 
+def test_api_report_asset_version_mismatch(base: str) -> None:
+    # v1 的 URL 不允许访问 v2 目录下的资产（复审 F-36 反例）
+    status, data = _get_json(_auth_url(base, "/api/reports/demo-a/versions/1/assets/assets/v2/aspartimide.svg"))
+    assert status == 400 and data and "不匹配" in data["error"]
+    status, data = _get_json(_auth_url(base, "/api/reports/demo-a/versions/2/assets/assets/v1/aspartimide.svg"))
+    assert status == 400 and "不匹配" in data["error"]
+    # 版本与目录一致但文件不存在 → 404（而非 400）
+    status, data = _get_json(_auth_url(base, "/api/reports/demo-a/versions/1/assets/assets/v1/aspartimide.svg"))
+    assert status == 404 and "资产不存在" in data["error"]
+
+
+def test_resolve_asset_requires_version_dir(ws: Path) -> None:
+    from pepsynth.workspace import WorkspaceError, resolve_asset
+
+    assert resolve_asset(ws, "demo-a", 2, "assets/v2/aspartimide.svg").is_file()
+    with pytest.raises(WorkspaceError, match="不匹配"):
+        resolve_asset(ws, "demo-a", 1, "assets/v2/aspartimide.svg")
+    with pytest.raises(WorkspaceError, match="不匹配"):
+        resolve_asset(ws, "demo-a", 2, "assets/v1/aspartimide.svg")
+    with pytest.raises(WorkspaceError, match="不匹配"):
+        resolve_asset(ws, "demo-a", 2, "aspartimide.svg")
+
+
 def test_no_token_401(base: str) -> None:
     for path in ("/api/reports", "/api/meta", "/", "/draw/", "/static/ui.js"):
         status, data = _get_json(base + path)
@@ -210,6 +233,59 @@ def test_token_via_header_and_cookie(base: str) -> None:
     status, data = _get_json(base + "/api/meta", headers={"Cookie": cookie})
     assert status == 200 and data["mode"] == "desktop" and data["workspace"]
     assert "mechanisms@2026-12-17.10" in data["rules_version"]
+
+
+def test_query_token_sets_cookie_on_all_responses(base: str) -> None:
+    # 复审 F-36：?token= 首次命中任意响应（API/静态/资产）都要换发 Cookie
+    paths = ("/api/meta", "/api/reports", "/app/app.js", "/static/ui.js", "/draw/")
+    for path in paths:
+        status, headers, _ = _get(_auth_url(base, path))
+        assert status == 200, path
+        cookies = headers.get_all("Set-Cookie") or []
+        assert any(
+            c.startswith("pepsynth_token=") and "HttpOnly" in c and "SameSite=Strict" in c for c in cookies
+        ), path + " 未下发 Cookie"
+    status, headers, body = _get(_auth_url(base, "/api/reports/demo-a/versions/2/assets/assets/v2/aspartimide.svg"))
+    assert status == 200 and b"<svg" in body
+    assert any(c.startswith("pepsynth_token=") for c in headers.get_all("Set-Cookie") or [])
+    # 头/Cookie 鉴权不再换发 Cookie
+    status, headers, _ = _get(base + "/api/meta", headers={"X-Pepsynth-Token": TOKEN})
+    assert status == 200 and not (headers.get_all("Set-Cookie") or [])
+
+
+def test_draw_page_has_back_link(base: str) -> None:
+    # 复审 F-33：桌面服务在 /draw/ 顶部注入返回主页链接；原 draw 页面文件不变。
+    # 返回条固定 36px 并把 #app 收窄同样高度，避免 body 多出滚动、条被滚出视口。
+    status, _, body = _get(_auth_url(base, "/draw/"))
+    html = body.decode("utf-8")
+    assert status == 200 and "← 返回报告主页" in html and 'href="/"' in html
+    assert "height:36px" in html and "calc(100vh - 36px)" in html
+    assert "交互结构绘图（Ketcher）" in html
+    from pepsynth.ketcher import STATIC_FILES
+
+    original = Path(STATIC_FILES["index.html"][0]).read_text(encoding="utf-8")
+    assert "返回报告主页" not in original
+    assert "calc(100vh - 36px)" not in original
+
+
+def test_api_convert_smoke(base: str) -> None:
+    # 复审 F-31：desktop 服务器自带 /api/convert（RDKit 路径）——甘氨酸游离氨基酸 → 残基式
+    conn = http.client.HTTPConnection("127.0.0.1", int(base.rsplit(":", 1)[1]), timeout=15)
+    payload = json.dumps({"struct": "NCC(=O)O", "format": "smiles", "kind": "residue", "base": ""}).encode("utf-8")
+    conn.request("POST", "/api/convert?token=" + TOKEN, body=payload, headers={"Content-Type": "application/json"})
+    resp = conn.getresponse()
+    data = json.loads(resp.read().decode("utf-8"))
+    conn.close()
+    assert resp.status == 200
+    assert data["residue_formula"] and data["token"].startswith("X[Formula:")
+
+
+def test_desktop_app_js_render_fixes(base: str) -> None:
+    # 复审 F-34/F-35 的静态回归标记：frontmatter 剥离、blockquote、请求序号
+    status, _, body = _get(_auth_url(base, "/app/app.js"))
+    js = body.decode("utf-8")
+    assert status == 200
+    assert "stripFrontmatter" in js and "blockquote" in js and "requestSeq" in js
 
 
 def test_desktop_static_pages(base: str) -> None:
@@ -270,3 +346,50 @@ def test_desktop_cli_help() -> None:
     sub = next(a for a in parser._subparsers._group_actions if a.dest == "command").choices["desktop"]
     opts = {a.option_strings[0] for a in sub._actions if a.option_strings}
     assert "--workspace" in opts and "--port" in opts
+
+
+def _install_fake_webview(monkeypatch: pytest.MonkeyPatch, *, fail: bool) -> dict:
+    import sys
+    import types
+
+    fake = types.ModuleType("webview")
+    captured: dict = {}
+
+    def create_window(title, url, **kwargs):
+        if fail:
+            raise RuntimeError("WebView2 Runtime not found (simulated)")
+        captured["title"] = title
+        captured["url"] = url
+        return object()
+
+    fake.create_window = create_window
+    fake.start = lambda *a, **k: None
+    monkeypatch.setitem(sys.modules, "webview", fake)
+    return captured
+
+
+def test_desktop_run_window_failure_alert(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # 复审 F-32：窗口启动失败时弹中文提示（含 WebView2 指引）并返回非 0
+    from pepsynth import desktop
+
+    _install_fake_webview(monkeypatch, fail=True)
+    monkeypatch.setattr(desktop, "_acquire_single_instance", lambda: True)
+    alerts: list[str] = []
+    monkeypatch.setattr(desktop, "_alert", lambda msg: alerts.append(msg))
+    rc = desktop.run(workspace=str(tmp_path / "ws"), port=0)
+    assert rc != 0
+    assert alerts and "WebView2 Runtime" in alerts[0] and "webview2" in alerts[0].lower()
+
+
+def test_desktop_run_success_shuts_server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from pepsynth import desktop
+
+    captured = _install_fake_webview(monkeypatch, fail=False)
+    monkeypatch.setattr(desktop, "_acquire_single_instance", lambda: True)
+    monkeypatch.setattr(desktop, "_alert", lambda msg: pytest.fail("不应弹提示：" + msg))
+    rc = desktop.run(workspace=str(tmp_path / "ws"), port=0)
+    assert rc == 0
+    assert captured["title"] == desktop.WINDOW_TITLE
+    url = captured["url"]
+    assert url.startswith("http://127.0.0.1:") and "token=" in url
+    assert (tmp_path / "ws" / "manual.yaml").is_file()

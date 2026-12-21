@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,6 +74,30 @@ def _open_directory(path: Path) -> None:
         subprocess.Popen([opener, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def _draw_page_html() -> bytes:
+    """桌面版 /draw/ 页面：在 Ketcher 页顶部注入「返回报告主页」条（不改原 draw 服务的页面）。
+
+    原 #app 为 height:100vh，注入条会多出 36px 触发 body 滚动、编辑器初始化聚焦时
+    恰好滚过返回条；故同时注入补偿样式把 #app 收窄 36px，使页面恰好无滚动。
+    """
+    entry = STATIC_FILES.get("index.html")
+    if entry is None:
+        return b""
+    html = Path(entry[0]).read_text(encoding="utf-8")
+    bar = (
+        '<div style="display:flex;align-items:center;height:36px;box-sizing:border-box;'
+        'padding:0 16px;background:#111827;">'
+        '<a href="/" style="color:#93c5fd;text-decoration:none;font-size:14px;">← 返回报告主页</a>'
+        "</div>"
+        "<style>#app{height:calc(100vh - 36px) !important}</style>"
+    )
+    if "<body" in html:
+        html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + bar, html, count=1)
+    else:
+        html = bar + html
+    return html.encode("utf-8")
+
+
 def _token_matches(expected: str, provided: str) -> bool:
     import secrets
 
@@ -87,7 +112,7 @@ def _token_matches(expected: str, provided: str) -> bool:
 def _workspace_error_status(exc: WorkspaceError) -> int:
     """参数/路径校验类错误 400；报告或文件不存在类错误 404。"""
     text = str(exc)
-    if "不合法" in text or "越界" in text or "不允许" in text:
+    if "不合法" in text or "越界" in text or "不允许" in text or "不匹配" in text:
         return 400
     return 404
 
@@ -101,6 +126,8 @@ class DesktopHandler(BaseHTTPRequestHandler):
     # -- 响应辅助 -----------------------------------------------------------
 
     def _send(self, status: int, body: bytes, content_type: str, cookie: str = "") -> None:
+        if not cookie:
+            cookie = getattr(self, "_pending_cookie", "")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -146,7 +173,8 @@ class DesktopHandler(BaseHTTPRequestHandler):
         return False, False
 
     def _guard(self, qs: dict[str, list[str]]) -> tuple[bool, str]:
-        """Host → token 双重校验；返回 (是否放行, 新 Cookie 或空)。"""
+        """Host → token 双重校验；通过后把待下发的 Cookie 挂到本请求（_send 统一透传）。"""
+        self._pending_cookie = ""
         if not self._host_ok():
             return False, ""
         ok, set_cookie = self._token_ok(qs)
@@ -159,6 +187,7 @@ class DesktopHandler(BaseHTTPRequestHandler):
         cookie = ""
         if set_cookie:
             cookie = f"{COOKIE_NAME}={(qs.get('token') or [''])[0]}; Path=/; HttpOnly; SameSite=Strict"
+        self._pending_cookie = cookie
         return True, cookie
 
     # -- 请求体 -------------------------------------------------------------
@@ -212,11 +241,11 @@ class DesktopHandler(BaseHTTPRequestHandler):
             self._send(200, entry[0].read_bytes(), entry[1], cookie=cookie)
             return
         if path in ("/draw/", "/draw/index.html"):
-            entry = STATIC_FILES.get("index.html")
-            if entry is None:
+            body = _draw_page_html()
+            if not body:
                 self._error(503, "缺少绘图页静态文件 web/ketcher/index.html")
                 return
-            self._send(200, Path(entry[0]).read_bytes(), entry[1], cookie=cookie)
+            self._send(200, body, "text/html; charset=utf-8")
             return
         if path.startswith("/static/"):
             entry = STATIC_FILES.get(path[len("/static/"):])

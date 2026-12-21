@@ -1,7 +1,7 @@
 /* pepsynth 桌面主页：只读报告列表 + Markdown 渲染。无外部依赖、无 CDN。 */
 "use strict";
 
-var state = { slug: "", version: 0, reports: [] };
+var state = { reports: [] };
 
 function $(id) { return document.getElementById(id); }
 
@@ -17,20 +17,20 @@ function escapeHtml(s) {
   });
 }
 
-function rewriteAssetUrl(src) {
+function rewriteAssetUrl(src, ctx) {
   var s = src.trim();
   if (!/^(assets\/|\.\/assets\/)/i.test(s)) return "";
   var rel = s.replace(/^\.\//, "").replace(/^assets\//i, "assets/");
   var segs = rel.split("/").map(encodeURIComponent);
-  return "/api/reports/" + encodeURIComponent(state.slug) + "/versions/" + state.version + "/assets/" + segs.join("/");
+  return "/api/reports/" + encodeURIComponent(ctx.slug) + "/versions/" + ctx.version + "/assets/" + segs.join("/");
 }
 
-function inlineMd(s) {
+function inlineMd(s, ctx) {
   var out = escapeHtml(s);
   out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-    var url = rewriteAssetUrl(src);
+    var url = rewriteAssetUrl(src, ctx);
     return url ? '<img alt="' + alt + '" src="' + url + '">' : '<span class="muted">[图片省略：' + alt + ']</span>';
   });
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, text, href) {
@@ -40,8 +40,21 @@ function inlineMd(s) {
   return out;
 }
 
-function renderMarkdown(md) {
-  var lines = String(md).replace(/\r\n/g, "\n").split("\n");
+function stripFrontmatter(lines) {
+  if (!lines.length || !/^---\s*$/.test(lines[0])) return lines;
+  var end = -1;
+  for (var j = 1; j < Math.min(lines.length, 60); j++) {
+    if (/^---\s*$/.test(lines[j])) { end = j; break; }
+  }
+  if (end < 0) return lines;
+  for (var k = 1; k < end; k++) {
+    if (/^[A-Za-z_][\w.-]*\s*:/.test(lines[k])) return lines.slice(end + 1);
+  }
+  return lines;
+}
+
+function renderMarkdown(md, ctx) {
+  var lines = stripFrontmatter(String(md).replace(/\r\n/g, "\n").split("\n"));
   var html = [];
   var i = 0;
   function isTableDivider(line) { return /^\s*\|?\s*:?-{2,}[:\s|]*$/.test(line) && line.indexOf("|") >= 0 || /^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(line); }
@@ -59,7 +72,7 @@ function renderMarkdown(md) {
       continue;
     }
     var hm = line.match(/^(#{1,6})\s+(.*)$/);
-    if (hm) { html.push("<h" + hm[1].length + ">" + inlineMd(hm[2]) + "</h" + hm[1].length + ">"); i += 1; continue; }
+    if (hm) { html.push("<h" + hm[1].length + ">" + inlineMd(hm[2], ctx) + "</h" + hm[1].length + ">"); i += 1; continue; }
     if (/^\s*(---+|\*\*\*+)\s*$/.test(line) && line.indexOf("|") < 0) { html.push("<hr>"); i += 1; continue; }
     if (/^\s*\|.*\|?\s*$/.test(line) && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
       var head = splitRow(line);
@@ -67,11 +80,11 @@ function renderMarkdown(md) {
       var rows = [];
       while (i < lines.length && /^\s*\|.*\|?\s*$/.test(lines[i])) { rows.push(splitRow(lines[i])); i += 1; }
       var t = ["<table><thead><tr>"];
-      head.forEach(function (c) { t.push("<th>" + inlineMd(c) + "</th>"); });
+      head.forEach(function (c) { t.push("<th>" + inlineMd(c, ctx) + "</th>"); });
       t.push("</tr></thead><tbody>");
       rows.forEach(function (r) {
         t.push("<tr>");
-        head.forEach(function (_, idx) { t.push("<td>" + inlineMd(r[idx] || "") + "</td>"); });
+        head.forEach(function (_, idx) { t.push("<td>" + inlineMd(r[idx] || "", ctx) + "</td>"); });
         t.push("</tr>");
       });
       t.push("</tbody></table>");
@@ -85,16 +98,25 @@ function renderMarkdown(md) {
       while (i < lines.length) {
         var m2 = lines[i].match(/^\s*([-*]|\d+\.)\s+(.*)$/);
         if (!m2 || /\d/.test(m2[1]) !== ordered) break;
-        items.push("<li>" + inlineMd(m2[2]) + "</li>");
+        items.push("<li>" + inlineMd(m2[2], ctx) + "</li>");
         i += 1;
       }
       html.push(ordered ? "<ol>" + items.join("") + "</ol>" : "<ul>" + items.join("") + "</ul>");
       continue;
     }
+    if (/^\s*>/.test(line)) {
+      var quote = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) {
+        quote.push(lines[i].replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+      html.push("<blockquote>" + inlineMd(quote.join("<br>"), ctx) + "</blockquote>");
+      continue;
+    }
     if (!line.trim()) { i += 1; continue; }
     var para = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|\s*```|\s*\||\s*([-*]|\d+\.)\s)/.test(lines[i])) {
-      para.push(inlineMd(lines[i]));
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|\s*```|\s*\||\s*([-*]|\d+\.)\s|\s*>)/.test(lines[i])) {
+      para.push(inlineMd(lines[i], ctx));
       i += 1;
     }
     html.push("<p>" + para.join("<br>") + "</p>");
@@ -152,17 +174,17 @@ function renderReportList() {
       showReport(r.slug, parseInt(select.value, 10));
     });
     box.appendChild(item);
-    if (!state.slug) {
-      state.slug = r.slug;
-      state.version = r.latest;
+    if (!requestSeq) {
       showReport(r.slug, r.latest);
     }
   });
 }
 
+var requestSeq = 0;
+
 function showReport(slug, version) {
-  state.slug = slug;
-  state.version = version;
+  var seq = ++requestSeq;
+  var ctx = { slug: slug, version: version };
   setStatus("正在加载 " + slug + " v" + version + " …");
   fetch("/api/reports/" + encodeURIComponent(slug) + "/versions/" + version + "?format=md")
     .then(function (resp) {
@@ -176,11 +198,13 @@ function showReport(slug, version) {
       });
     })
     .then(function (md) {
-      $("content").innerHTML = renderMarkdown(md);
+      if (seq !== requestSeq) return;
+      $("content").innerHTML = renderMarkdown(md, ctx);
       $("content").scrollTop = 0;
       setStatus("已加载 " + slug + " v" + version + "（只读快照）", "ok");
     })
     .catch(function (err) {
+      if (seq !== requestSeq) return;
       $("content").innerHTML = '<p class="muted">未加载报告。</p>';
       setStatus("加载失败：" + err.message, "error");
     });

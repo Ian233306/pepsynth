@@ -25,6 +25,13 @@ INSTALL_HINT = (
     "（Windows 使用 Edge WebView2 后端，需要系统已安装 WebView2 Runtime；"
     "Windows 10/11 一般自带，缺失时可从微软官网安装。）"
 )
+WINDOW_FAILURE_HINT = (
+    "pepsynth 桌面窗口启动失败：{err}\n\n"
+    "最常见原因是系统缺少 WebView2 Runtime（Windows 10/11 一般自带）。\n"
+    "请从微软官网下载安装 Evergreen WebView2 Runtime 后重试：\n"
+    "https://developer.microsoft.com/microsoft-edge/webview2/\n\n"
+    "若已安装仍失败，可在终端运行 python -m pepsynth desktop 查看完整报错。"
+)
 
 
 def _acquire_single_instance() -> bool:
@@ -80,15 +87,18 @@ def run(workspace: str | None = None, port: int = 0) -> int:
     print(f"pepsynth 桌面版已启动：工作区 {root}；本地端口 {actual_port}。关闭窗口即退出。")
     print(f"窗口地址（含本次启动的访问 token，勿外传）：{url}")
 
-    window = webview.create_window(
-        WINDOW_TITLE,
-        url,
-        width=1400,
-        height=900,
-        min_size=(1100, 700),
-    )
     try:
+        webview.create_window(
+            WINDOW_TITLE,
+            url,
+            width=1400,
+            height=900,
+            min_size=(1100, 700),
+        )
         webview.start()
+    except Exception as exc:
+        _alert(WINDOW_FAILURE_HINT.format(err=exc))
+        return 3
     finally:
         server.shutdown()
         server.server_close()
