@@ -308,7 +308,7 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 ```
 
-产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.2-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.3-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
 
 ### 已知限制
 

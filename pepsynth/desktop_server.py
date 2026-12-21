@@ -357,6 +357,8 @@ class DesktopHandler(BaseHTTPRequestHandler):
         self._error(404, "未找到该路径")
 
     def do_PUT(self) -> None:  # noqa: N802 - 基类接口
+        # keep-alive 复用同一 handler 时清掉上一请求遗留的待下发 Cookie，405 不带 Set-Cookie
+        self._pending_cookie = ""
         self._error(405, "只允许 GET/POST")
 
     do_DELETE = do_PUT

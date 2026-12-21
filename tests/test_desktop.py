@@ -423,6 +423,37 @@ def test_method_not_allowed(base: str) -> None:
     assert resp.status == 405
 
 
+def test_method_not_allowed_no_stale_cookie(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    # 收尾小修（复审第2回非阻断项）：keep-alive 复用同一 handler 时，405 不得携带
+    # 上一请求遗留的 Set-Cookie。服务默认 HTTP/1.0（每请求即断、handler 不复用），
+    # 这里临时升 HTTP/1.1 使同一 handler 真实复用来复现该场景。
+    from pepsynth import desktop_server
+
+    monkeypatch.setattr(desktop_server.DesktopHandler, "protocol_version", "HTTP/1.1")
+    conn = http.client.HTTPConnection("127.0.0.1", int(base.rsplit(":", 1)[1]), timeout=15)
+    try:
+        conn.request("GET", "/?token=" + TOKEN)
+        resp = conn.getresponse()
+        body = resp.read()
+        assert resp.status == 200 and "报告列表" in body.decode("utf-8")
+        cookies = resp.headers.get_all("Set-Cookie") or []
+        assert any(c.startswith("pepsynth_token=") for c in cookies)
+
+        conn.request("PUT", "/api/reports?token=" + TOKEN, headers={"X-Pepsynth-Token": TOKEN})
+        resp2 = conn.getresponse()
+        resp2.read()
+        assert resp2.status == 405
+        assert not (resp2.headers.get_all("Set-Cookie") or [])
+
+        conn.request("HEAD", "/", headers={"Connection": "close"})
+        resp3 = conn.getresponse()
+        resp3.read()
+        assert resp3.status == 405
+        assert not (resp3.headers.get_all("Set-Cookie") or [])
+    finally:
+        conn.close()
+
+
 def test_open_workspace_requires_token(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
     status, data = _get_json(base + "/api/open-workspace", headers={"Content-Type": "application/json"})
     assert status == 401
