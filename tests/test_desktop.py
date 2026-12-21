@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import http.client
 import json
+import shutil
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -203,6 +205,80 @@ def test_resolve_asset_requires_version_dir(ws: Path) -> None:
         resolve_asset(ws, "demo-a", 2, "aspartimide.svg")
 
 
+@pytest.fixture()
+def ws_legacy(tmp_path: Path) -> Path:
+    """旧版共享资产工作区（复审第2回 F-37）：v10 的 md 引用 assets/<file>（无版本子目录）。"""
+    ensure_workspace(tmp_path)
+    d = tmp_path / "reports" / "old-demo"
+    (d / "assets").mkdir(parents=True)
+    (d / "assets" / "aspartimide.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8")
+    (d / "v10.json").write_text('{"report_version": 10}\n', encoding="utf-8")
+    (d / "v10.md").write_text("# 报告 v10\n\n![机理](assets/aspartimide.svg)\n", encoding="utf-8")
+    index = {
+        "old-demo": {
+            "sequence": "ACDE",
+            "latest": 10,
+            "versions": [
+                {
+                    "version": 10,
+                    "generated_at": "2026-12-10T09:00:00+08:00",
+                    "rules_version": "mechanisms@2026-12-17.10",
+                    "supersedes": None,
+                    "json": "reports/old-demo/v10.json",
+                    "md": "reports/old-demo/v10.md",
+                    "counts": {},
+                }
+            ],
+        }
+    }
+    (tmp_path / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    return tmp_path
+
+
+@pytest.fixture()
+def base_legacy(ws_legacy: Path):
+    server = create_server("127.0.0.1", 0, workspace=ws_legacy, token=TOKEN)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=3)
+
+
+def test_api_report_legacy_shared_asset(base_legacy: str) -> None:
+    # 复审第2回 F-37：旧版（v5~v10）报告的共享资产 assets/<file> 兼容放行
+    status, headers, body = _get(_auth_url(base_legacy, "/api/reports/old-demo/versions/10/assets/assets/aspartimide.svg"))
+    assert status == 200 and "image/svg+xml" in headers.get("Content-Type", "") and b"<svg" in body
+    # 显式版本目录仍按版本校验：v10 请求 assets/v21/... → 400
+    status, data = _get_json(_auth_url(base_legacy, "/api/reports/old-demo/versions/10/assets/assets/v21/aspartimide.svg"))
+    assert status == 400 and "不匹配" in data["error"]
+    # v10 请求 assets/v10/...（目录不存在）→ 404 而非 400
+    status, data = _get_json(_auth_url(base_legacy, "/api/reports/old-demo/versions/10/assets/assets/v10/aspartimide.svg"))
+    assert status == 404 and "资产不存在" in data["error"]
+    # 共享资产不存在 → 404
+    status, data = _get_json(_auth_url(base_legacy, "/api/reports/old-demo/versions/10/assets/assets/nope.svg"))
+    assert status == 404 and "资产不存在" in data["error"]
+    # 共享资产带非白名单扩展名 → 400（suffix 检查对 legacy 分支同样生效）
+    status, data = _get_json(_auth_url(base_legacy, "/api/reports/old-demo/versions/10/assets/assets/v10.json"))
+    assert status == 400 and "类型不允许" in data["error"]
+    # 旧版 md 读取不受影响
+    status, _, body = _get(_auth_url(base_legacy, "/api/reports/old-demo/versions/10?format=md"))
+    assert status == 200 and "assets/aspartimide.svg" in body.decode("utf-8")
+
+
+def test_resolve_asset_legacy_shared(ws_legacy: Path) -> None:
+    from pepsynth.workspace import WorkspaceError, resolve_asset
+
+    assert resolve_asset(ws_legacy, "old-demo", 10, "assets/aspartimide.svg").is_file()
+    with pytest.raises(WorkspaceError, match="不匹配"):
+        resolve_asset(ws_legacy, "old-demo", 10, "assets/v21/aspartimide.svg")
+    with pytest.raises(WorkspaceError, match="资产不存在"):
+        resolve_asset(ws_legacy, "old-demo", 10, "assets/missing.svg")
+
+
 def test_no_token_401(base: str) -> None:
     for path in ("/api/reports", "/api/meta", "/", "/draw/", "/static/ui.js"):
         status, data = _get_json(base + path)
@@ -286,6 +362,33 @@ def test_desktop_app_js_render_fixes(base: str) -> None:
     js = body.decode("utf-8")
     assert status == 200
     assert "stripFrontmatter" in js and "blockquote" in js and "requestSeq" in js
+
+
+def test_app_js_blockquote_multiline_render(tmp_path: Path) -> None:
+    # 复审第2回 F-38：多行 blockquote 逐行渲染，连接符 <br> 不得被 escapeHtml 转成字面量。
+    # 行为级回归：用 Node 执行 app.js 中不依赖 document 的渲染函数（fetchJson 之前的头部切片）。
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 不可用，跳过 app.js 行为级渲染回归")
+    from pepsynth.desktop_server import APP_DIR
+
+    js = (APP_DIR / "app.js").read_text(encoding="utf-8")
+    head = js[: js.index("function fetchJson")]
+    script = head + (
+        "\nvar out = renderMarkdown('> 定位：C 末端\\n> 证据：文献 X\\n\\n普通段落。', { slug: 's', version: 1 });"
+        "\nif (out.indexOf('<blockquote>定位：C 末端<br>证据：文献 X</blockquote>') < 0) {"
+        "\n  console.error('BAD-BLOCKQUOTE: ' + out); process.exit(1);"
+        "\n}"
+        "\nif (out.indexOf('&lt;br&gt;') >= 0) {"
+        "\n  console.error('ESCAPED-BR: ' + out); process.exit(2);"
+        "\n}"
+        "\nconsole.log('RENDER-OK');"
+    )
+    path = tmp_path / "render_check.js"
+    path.write_text(script, encoding="utf-8")
+    proc = subprocess.run([node, str(path)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, (proc.stdout or "") + (proc.stderr or "")
+    assert "RENDER-OK" in proc.stdout
 
 
 def test_desktop_static_pages(base: str) -> None:

@@ -110,7 +110,7 @@ function renderMarkdown(md, ctx) {
         quote.push(lines[i].replace(/^\s*>\s?/, ""));
         i += 1;
       }
-      html.push("<blockquote>" + inlineMd(quote.join("<br>"), ctx) + "</blockquote>");
+      html.push("<blockquote>" + quote.map(function (q) { return inlineMd(q, ctx); }).join("<br>") + "</blockquote>");
       continue;
     }
     if (!line.trim()) { i += 1; continue; }

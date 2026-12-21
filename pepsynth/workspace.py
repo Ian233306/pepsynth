@@ -129,21 +129,30 @@ def resolve_version_file(root: Path, slug: str, version: int, fmt: str = "json")
 
 
 def resolve_asset(root: Path, slug: str, version: int, rel: str) -> Path:
-    """解析 reports/<slug>/ 下某版本的资产；rel 必须落在 assets/v{version}/ 下。"""
+    """解析 reports/<slug>/ 下某版本的资产。
+
+    新版（v11+）rel 必须落在 assets/v{version}/ 下；旧版报告（v5~v10）的图片为
+    共享格式 assets/<file>（无版本子目录），以 len(parts)==2 兼容放行（只读）。
+    """
     check_slug(slug)
     if not isinstance(version, int) or isinstance(version, bool) or version <= 0:
         raise WorkspaceError(f"版本号不合法：{version!r}（只允许正整数）")
     rel = (rel or "").strip().replace("\\", "/")
     if not rel or rel.startswith("/") or ".." in rel.split("/") or not Path(rel).suffix:
         raise WorkspaceError(f"资产路径不合法：{rel!r}")
+    if Path(rel).suffix.lower() not in ASSET_SUFFIXES:
+        raise WorkspaceError(f"资产类型不允许：{rel!r}（仅 {'/'.join(ASSET_SUFFIXES)}）")
     parts = rel.split("/")
+    report_dir = Path(root) / "reports" / slug
+    if len(parts) == 2 and parts[0] == "assets":
+        path = _resolve_inside(report_dir, rel)
+        if not path.is_file():
+            raise WorkspaceError(f"资产不存在：{rel}")
+        return path
     if len(parts) < 3 or parts[0] != "assets" or parts[1] != f"v{version}":
         raise WorkspaceError(
             f"资产路径与请求版本不匹配：{rel!r}（版本 v{version} 的资产必须位于 assets/v{version}/ 下）"
         )
-    if Path(rel).suffix.lower() not in ASSET_SUFFIXES:
-        raise WorkspaceError(f"资产类型不允许：{rel!r}（仅 {'/'.join(ASSET_SUFFIXES)}）")
-    report_dir = Path(root) / "reports" / slug
     path = _resolve_inside(report_dir, rel)
     if not path.is_file():
         raise WorkspaceError(f"资产不存在：{rel}")
