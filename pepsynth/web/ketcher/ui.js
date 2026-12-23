@@ -84,6 +84,9 @@
         if (meta.assets && meta.assets.available === false) {
           setStatus($('convert-status'), '缺少前端静态资源：' + (meta.assets.missing || []).join('、'), 'err');
         }
+        if (meta.report_generation) {
+          $('gen-row').hidden = false;
+        }
       })
       .catch((err) => {
         $('meta-info').textContent = '元数据加载失败：' + errMsg(err);
@@ -292,6 +295,84 @@
     }
   }
 
+  async function doGenerate() {
+    const seq = $('check-input').value.trim();
+    const errBox = $('gen-error');
+    const out = $('gen-result');
+    errBox.hidden = true;
+    if (!seq) {
+      out.hidden = true;
+      errBox.textContent = '请输入 ProForma 序列。';
+      errBox.hidden = false;
+      return;
+    }
+    $('gen-btn').disabled = true;
+    setStatus($('gen-status'), '正在生成结构式与报告…', '');
+    try {
+      const resp = await fetch('/api/generate-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sequence: seq }),
+      });
+      let data = null;
+      try { data = await resp.json(); } catch (err) { data = null; }
+      if (!resp.ok || !data || !data.ok) {
+        out.hidden = true;
+        errBox.textContent = (data && data.error) ? data.error : `生成失败（HTTP ${resp.status}）`;
+        errBox.hidden = false;
+        setStatus($('gen-status'), '生成失败', 'err');
+        return;
+      }
+      out.hidden = false;
+      out.replaceChildren();
+      if (data.structure_molblock && window.__pepsynthKetcherReady && window.ketcher) {
+        try {
+          await window.ketcher.setMolecule(data.structure_molblock);
+        } catch (canvasErr) {
+          out.appendChild(el('div', 'warn-item', '结构已生成，但载入左侧画板失败：' + errMsg(canvasErr)));
+        }
+      }
+      if (data.structure_svg) {
+        const svgBox = el('div', 'structure-svg');
+        const raw = String(data.structure_svg);
+        const idx = raw.indexOf('<svg');
+        svgBox.innerHTML = idx >= 0 ? raw.slice(idx) : raw; // 服务端 RDKit 本地生成，无脚本
+        out.appendChild(svgBox);
+      }
+      const kv = el('div', 'kv');
+      const add = (label, value) => {
+        const line = el('div', '');
+        line.appendChild(el('b', '', label + '：'));
+        line.appendChild(document.createTextNode(value));
+        kv.appendChild(line);
+      };
+      add('报告版本', `${data.slug} v${data.version}（已写入工作区，主页报告列表可见）`);
+      add('结构形式', data.structure_status === '已渲染' ? data.structure_form : '未渲染');
+      add('规范化序列', data.proforma);
+      add('残基数', String(data.length));
+      if (data.mono_mass !== null && data.mono_mass !== undefined) {
+        add('单同位素质量', `${Number(data.mono_mass).toFixed(4)} Da`);
+      }
+      if (data.avg_mass !== null && data.avg_mass !== undefined) {
+        add('平均质量', `${Number(data.avg_mass).toFixed(4)} Da`);
+      }
+      if (data.formula) add('分子式', data.formula);
+      add('证据概况', `风险项 ${data.risk_count} 项；待验证 ${data.to_verify_count} 项`);
+      if (data.structure_reason) {
+        out.appendChild(el('div', 'warn-item', '结构式未渲染：' + data.structure_reason));
+      }
+      out.appendChild(kv);
+      setStatus($('gen-status'), `报告已生成：${data.slug} v${data.version}`, 'ok');
+    } catch (err) {
+      out.hidden = true;
+      errBox.textContent = '请求失败：' + errMsg(err);
+      errBox.hidden = false;
+      setStatus($('gen-status'), '请求失败', 'err');
+    } finally {
+      $('gen-btn').disabled = false;
+    }
+  }
+
   function onReady() {
     if (state.ready) return;
     state.ready = true;
@@ -309,6 +390,7 @@
     });
     $('convert-btn').addEventListener('click', doConvert);
     $('check-btn').addEventListener('click', doCheck);
+    $('gen-btn').addEventListener('click', doGenerate);
     $('check-input').addEventListener('keydown', (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') doCheck();
     });

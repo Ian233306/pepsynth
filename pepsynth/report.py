@@ -94,6 +94,10 @@ def _structure_lines(
         else:
             how += "；仅线性前体结构"
         out.append(f"- 渲染方式：{how}")
+        out.append(
+            "- 残基标注：每个残基的 α-碳附近标有单字母简写，与上方「裸序列」自左向右逐位一一对应"
+            "（非天然残基/别名统一记作 X；个别无 α-碳的残基标在骨架 N 上）"
+        )
         if st.overlay:
             ov = st.overlay
             out.append(
@@ -431,6 +435,7 @@ def render_json(report: Report, assets: dict[str, str] | None = None) -> dict:
     if isinstance(structure, dict):
         svg = structure.pop("svg", "")
         sdf = structure.pop("sdf", "")
+        structure.pop("molblock", "")
         structure["file"] = (
             assets.get("structure") if structure.get("status") == "已渲染" and svg else None
         )

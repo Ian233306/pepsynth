@@ -527,3 +527,80 @@ def test_desktop_run_success_shuts_server(monkeypatch: pytest.MonkeyPatch, tmp_p
     url = captured["url"]
     assert url.startswith("http://127.0.0.1:") and "token=" in url
     assert (tmp_path / "ws" / "manual.yaml").is_file()
+
+
+def _post_json(base: str, path: str, payload: dict, token: str = TOKEN):
+    conn = http.client.HTTPConnection("127.0.0.1", int(base.rsplit(":", 1)[1]), timeout=60)
+    conn.request(
+        "POST",
+        path + "?token=" + token,
+        body=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    resp = conn.getresponse()
+    data = json.loads(resp.read().decode("utf-8"))
+    conn.close()
+    return resp.status, data
+
+
+def test_api_meta_report_generation_flag(base: str) -> None:
+    status, data = _get_json(_auth_url(base, "/api/meta"))
+    assert status == 200
+    assert data["mode"] == "desktop"
+    assert data["report_generation"] is True
+
+
+def test_api_generate_report_creates_version(base: str, ws: Path) -> None:
+    status, data = _post_json(base, "/api/generate-report", {"sequence": "KLLLFHD"})
+    assert status == 200 and data["ok"] is True
+    assert data["slug"].startswith("klllfhd-")
+    assert data["version"] == 1
+    assert data["length"] == 7
+    assert data["structure_status"] == "已渲染" and "<svg" in data["structure_svg"]
+    # 画板 molblock：锚点 alias 单字母与裸序列逐位一致
+    molblock = data["structure_molblock"]
+    assert molblock and "V2000" in molblock
+    alias_letters = []
+    mb_lines = molblock.splitlines()
+    for i, line in enumerate(mb_lines):
+        if line.startswith("A  ") and line[3:].strip().isdigit():
+            alias_letters.append(mb_lines[i + 1].strip())
+    assert alias_letters == ["K", "L", "L", "L", "F", "H\u200b", "D"]
+    assert data["proforma"] == "KLLLFHD"
+    assert data["report_url"] == f"/api/reports/{data['slug']}/versions/1?format=md"
+    # 报告已落盘（json/md/结构式资产）并登记进 index.json
+    slug_dir = ws / "reports" / data["slug"]
+    assert (slug_dir / "v1.json").is_file() and (slug_dir / "v1.md").is_file()
+    assert (slug_dir / "assets" / "v1" / "structure.svg").is_file()
+    # molblock 仅作为 API 响应载体，不进落盘 JSON 正文
+    saved = json.loads((slug_dir / "v1.json").read_text(encoding="utf-8"))
+    assert "molblock" not in saved["structure"]
+    index = json.loads((ws / "index.json").read_text(encoding="utf-8"))
+    assert data["slug"] in index and index[data["slug"]]["latest"] == 1
+    # 同序列再次生成 → 追加 v2，不覆盖 v1
+    status, data2 = _post_json(base, "/api/generate-report", {"sequence": "KLLLFHD"})
+    assert status == 200 and data2["version"] == 2
+    assert (slug_dir / "v1.json").is_file() and (slug_dir / "v2.json").is_file()
+    # report_url 可经只读 API 取回 Markdown 正文
+    status, headers, body = _get(_auth_url(base, data["report_url"]))
+    assert status == 200 and "KLLLFHD" in body.decode("utf-8")
+
+
+def test_api_generate_report_invalid_sequence(base: str) -> None:
+    status, data = _post_json(base, "/api/generate-report", {"sequence": "ZZZ"})
+    assert status == 400 and data["ok"] is False
+    assert "解析失败" in data["error"] or "未知" in data["error"]
+
+
+def test_api_generate_report_requires_token(base: str) -> None:
+    conn = http.client.HTTPConnection("127.0.0.1", int(base.rsplit(":", 1)[1]), timeout=15)
+    conn.request(
+        "POST",
+        "/api/generate-report",
+        body=json.dumps({"sequence": "A"}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    resp = conn.getresponse()
+    resp.read()
+    conn.close()
+    assert resp.status == 401

@@ -4661,3 +4661,132 @@ def test_direction5_options_context_report_cli_and_cache(tmp_path: Path, capsys)
     r_resin = depict_peptide("GK", options=DepictOptions(resin="wang"))
     assert r_resin["form"] == "线性前体 + 树脂结合态" and r_resin["formula"] != r_salt["formula"]
 
+
+
+# ---------------------------------------------------------------------------
+# 残基单字母标注（atomNote）：与裸序列逐位一致，全有或全无
+# ---------------------------------------------------------------------------
+
+
+def _note_letters(mol) -> list[tuple[str, int]]:
+    return [
+        (a.GetProp("atomNote"), a.GetIdx())
+        for a in mol.GetAtoms()
+        if a.HasProp("atomNote")
+    ]
+
+
+def test_residue_letter_notes_linear_matches_stripped() -> None:
+    info, mol = build_peptide("[Acetyl]-X[Aib]DGMCWKRHD-[Amidated]")
+    notes = _note_letters(mol)
+    assert "".join(letter for letter, _ in notes) == "XDGMCWKRHD"
+    assert len(notes) == 10
+    idxs = [idx for _, idx in notes]
+    assert idxs == sorted(idxs)
+    svg = render_structure_svg(mol, *canvas_size(mol, 1400, None))
+    assert "<svg" in svg
+
+
+def test_residue_letter_notes_edit_paths_match_stripped() -> None:
+    cases = [
+        ("RGD", "RGD", DepictOptions(cyclization="head-to-tail")),
+        ("CGC", "CGC", DepictOptions(disulfides=("1-3",))),
+        ("D", "D", DepictOptions(lactams=("N-1",))),
+        ("AX[S5]AX[R8]A", "AXAXA", DepictOptions(staples=("2-4",))),
+        ("K", "K", DepictOptions(labels=("Biotin@K1",))),
+        ("K", "K", DepictOptions(labels=("DOTA@K1",), metals=("Ga",))),
+        ("K", "K", DepictOptions(salts=("hcl:1",))),
+        ("K", "K", DepictOptions(protected="fmoc-tbu")),
+        ("GK", "GK", DepictOptions(resin="wang")),
+    ]
+    for seq, want, opts in cases:
+        _info, mol = build_peptide(seq, options=opts)
+        notes = _note_letters(mol)
+        assert "".join(letter for letter, _ in notes) == want, seq
+
+
+def test_residue_letter_notes_beta_amino_acid_falls_back_to_backbone_n() -> None:
+    _info, mol = build_peptide("X[5-Ava]GX[3-I-Tyr]")
+    notes = _note_letters(mol)
+    assert "".join(letter for letter, _ in notes) == "XGX"
+    first_symbol = mol.GetAtomWithIdx(notes[0][1]).GetSymbol()
+    assert first_symbol == "N"  # 5-Ava 无 α-碳，标注回退到骨架 N
+
+
+def test_residue_letter_notes_leave_smiles_and_mass_untouched() -> None:
+    info, mol = build_peptide("X[Aib]G")
+    bare = Chem.MolFromSmiles(info["smiles"])
+    assert bare is not None
+    assert rdMolDescriptors.CalcMolFormula(bare) == info["formula"]
+    assert abs(float(Descriptors.ExactMolWt(bare)) - info["mono_mass"]) < 1e-6
+
+
+# ---------------------------------------------------------------------------
+# 画板 molblock：锚点带 molFileAlias 单字母，Ketcher 载入用
+# ---------------------------------------------------------------------------
+
+
+def _alias_pairs(molblock: str) -> list[tuple[str, str]]:
+    lines = molblock.splitlines()
+    pairs: list[tuple[str, str]] = []
+    for i, line in enumerate(lines):
+        if line.startswith("A  ") and line[3:].strip().isdigit():
+            pairs.append((line[3:].strip(), lines[i + 1].strip()))
+    return pairs
+
+
+def test_molblock_alias_letters_match_stripped() -> None:
+    info, _mol = build_peptide("LLDHFD")
+    molblock = info["molblock"]
+    assert molblock.startswith("\n") or "V2000" in molblock.splitlines()[3]
+    pairs = _alias_pairs(molblock)
+    assert [letter for _idx, letter in pairs] == ["L", "L", "D", "H\u200b", "F", "D"]
+    # alias 原子序号（molfile 1 基）与 atomNote 锚点（RDKit 0 基）一致
+    _info2, mol = build_peptide("LLDHFD")
+    note_idxs = sorted(idx for _letter, idx in _note_letters(mol))
+    assert sorted(int(idx) - 1 for idx, _letter in pairs) == note_idxs
+    # molblock 可被 RDKit 正常回读（Ketcher 之外的消费方不受 alias 影响）
+    parsed = Chem.MolFromMolBlock(molblock)
+    assert parsed is not None
+    assert parsed.GetNumAtoms() == mol.GetNumAtoms()
+
+
+def test_molblock_alias_edit_paths_match_stripped() -> None:
+    for seq, want, opts in [
+        ("RGD", "RGD", DepictOptions(cyclization="head-to-tail")),
+        ("CGC", "CGC", DepictOptions(disulfides=("1-3",))),
+        ("K", "K", DepictOptions(protected="fmoc-tbu")),
+    ]:
+        info, _mol = build_peptide(seq, options=opts)
+        pairs = _alias_pairs(info["molblock"])
+        assert [letter for _idx, letter in pairs] == list(want), seq
+
+
+def test_molblock_alias_props_do_not_leak_into_smiles_or_later_exports() -> None:
+    info, mol = build_peptide("LLDHFD")
+    assert info["molblock"]
+    assert all(not a.HasProp("molFileAlias") for a in mol.GetAtoms())
+    assert not any("molFileAlias" in line for line in info["molblock"].splitlines() if line.startswith("M  "))
+
+
+def test_describe_structure_carries_molblock_for_rendered() -> None:
+    from pepsynth.parsing import parse_sequence
+
+    st = describe_structure(parse_sequence("LLDHFD"))
+    assert st.status == "已渲染"
+    assert st.molblock
+    assert [letter for _idx, letter in _alias_pairs(st.molblock)] == ["L", "L", "D", "H\u200b", "F", "D"]
+
+
+def test_molblock_his_alias_avoids_ketcher_h_subscript() -> None:
+    # Ketcher 对文本恰为 "H" 的 alias 追加 implicitH+1 下标（bundle flQ 渲染 Q+1），
+    # 组氨酸锚点会显示成 H2；alias 以零宽空格结尾规避，其余字母不受影响
+    info, _mol = build_peptide("KLLLFHD")
+    letters = [letter for _idx, letter in _alias_pairs(info["molblock"])]
+    assert letters == ["K", "L", "L", "L", "F", "H\u200b", "D"]
+    assert all(letter != "H" for letter in letters)
+    # chiral flag 置 1：Ketcher 显示 ABS（绝对构型）而非误导性的 AND Enantiomer
+    counts = info["molblock"].splitlines()[3]
+    assert counts[12:15] == "  1"
+    parsed = Chem.MolFromMolBlock(info["molblock"])
+    assert parsed is not None

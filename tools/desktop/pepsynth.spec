@@ -12,6 +12,7 @@ ROOT = Path(SPECPATH).resolve().parent.parent  # 仓库根（tools/desktop 的�
 
 datas = [
     (str(ROOT / "pepsynth" / "rules" / "*.yaml"), "pepsynth/rules"),
+    (str(ROOT / "pepsynth" / "rules" / "diagrams"), "pepsynth/rules/diagrams"),
     (str(ROOT / "pepsynth" / "web" / "ketcher"), "pepsynth/web/ketcher"),
     (str(ROOT / "pepsynth" / "web" / "app"), "pepsynth/web/app"),
 ]

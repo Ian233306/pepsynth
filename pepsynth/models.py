@@ -319,6 +319,7 @@ class StructureDepiction:
     formula_delta: str = ""  # 相对线性前体的分子式变化说明（空表示无变化）
     conformer: dict | None = None  # 三维构象元数据（仅 --conformer-3d 时生成）
     sdf: str = ""  # 三维构象 SDF 正文，落盘时写入 assets/v{N}/structure_3d.sdf，不进 JSON 正文
+    molblock: str = ""  # 二维坐标 molblock（残基锚点带 alias 单字母），供画板载入；不进 JSON 正文
     metadata: list[dict] = field(default_factory=list)  # 实际用到的保护基/金属的证据元数据（已核实→conclusion；未核实→待验证）
     to_verify: list[str] = field(default_factory=list)  # 未核实元数据生成的待验证项（已人工签署的移出）
     overlay: dict | None = None  # 模板 overlay 信息 {file, name, version}（未使用为 None）

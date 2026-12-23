@@ -102,7 +102,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 
 ## 输出内容
 
-1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。另附 **1.1 二维结构式（线性前体 / 结构变化 / 保护形式）**：SVG 图、模板来源、一致性校验、规范 SMILES，保护基/金属的证据元数据（已人工核实并签署的脱除条件/正交性写成「已核实结论」，未核实的列「待验证」）；使用 `--overlay` 时标注模板 overlay 与「用户自定义模板（未经内置核验）」及其来源；以及可选的三维构象元数据与 SDF 链接（见下文「整肽二维结构式渲染」）。
+1. **序列档案**：长度、分子量（单同位素/平均）、化学式、pH 依赖净电荷、GRAVY、疏水占比、β-折叠倾向、等电点、不稳定指数。含非天然残基时相关指标**显式排除并标注**，不填充。另附 **1.1 二维结构式（线性前体 / 结构变化 / 保护形式）**：SVG 图、模板来源、一致性校验、规范 SMILES，保护基/金属的证据元数据（已人工核实并签署的脱除条件/正交性写成「已核实结论」，未核实的列「待验证」）、残基单字母标注（与裸序列逐位对应）；使用 `--overlay` 时标注模板 overlay 与「用户自定义模板（未经内置核验）」及其来源；以及可选的三维构象元数据与 SDF 链接（见下文「整肽二维结构式渲染」）。
 2. **序列风险清单**（25 条规则）：聚集热点、Asp-Gly/Asp-小侧链、DKP、焦谷氨酸、Ser/Thr O-酰化与酰基迁移、氧化、消旋、位阻簇、Arg 磺酰基转移、非天然残基类别、环化/标记上下文。
 3. **合成策略候选**（2–5 条）：Fmoc/Boc-SPPS、树脂与 linker、保护基策略、片段化与偶联计划；长度 ≥40 残基时强制包含片段缩合或 NCL 方案。
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
@@ -152,7 +152,7 @@ pepsynth/
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG；7 张全部已人工复核：aspartimide Ian / 2026-12-17、diketopiperazine 沿用 Ian / 2026-12-13、arg_sulfonyl_transfer 与 acyl_migration Ian / 2026-12-20、pyroglutamate 与 racemization 与 oxidation Ian / 2026-12-20）
-tests/            457 个用例（参数化展开后；268 个测试函数）
+tests/            488 个用例（参数化展开后；299 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
@@ -232,6 +232,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 2. **示例**：Aib、β-Ala、Sar、Nle；磷酸化 Ser、乙酰化 Lys、N-甲基 Gly、Met 亚砜。点击即载入画布。
 3. **转换**：`window.ketcher.getMolfile()` 取当前画布 → `POST /api/convert` → 显示 ProForma 片段、所绘分子式/单同位素质量/平均质量、手性中心、残基式或碱基+差值式、解析校验、规范 SMILES、提示与警告；可一键复制或「带入序列校验」。
 4. **序列校验**：`POST /api/check`，把片段拼进序列（如 `GX[Formula:C4H7NO]`、`GS[Formula:HO3P]G`）后给出长度、分子式、单同位素/平均质量、逐残基解析结果及末端修饰。
+5. **生成二维结构式与报告（仅桌面版，CLI `draw` 模式不显示）**：`POST /api/generate-report`，把输入序列跑完整 `analyze` 管线（含 manual.yaml 合入与规则库/机理图），结果按同一 slug 追加新版本报告写入工作区（不覆盖已有版本），绘图页内嵌展示整肽二维结构式（SVG）与质量/分子式/风险项摘要；生成的报告回到主页报告列表即可查看。生成成功后会把带残基单字母标注的 molblock 载入左侧 Ketcher 画板（每个残基的 Cα 锚点以 alias 方式显示单字母、替换该碳原子的元素符号显示；只改显示不改分子结构，与 SVG 的 atomNote 逐位一致，全有或全无）。默认按线性前体、pH 7.0 生成；环化/保护/盐等结构选项仍走 CLI。
 
 `draw --convert` 的输入可以是 SMILES、molfile（V2000/V3000，`--format auto` 自动判别；Ketcher 导出的 molfile 首行空标题行、无首行空行的版本均可）、或 `.mol` / `.sdf` 文件路径（`-` 读标准输入）。
 
@@ -278,7 +279,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 
 ## 桌面版（Windows）
 
-阶段一范围：原生窗口 + 工作区 + 只读报告列表。不做新建分析、人工签署、证据库界面；化学规则、机制图与 reviewed 状态不受影响，`pepsynth draw` 与全部 CLI 保持原样。
+阶段一范围：原生窗口 + 工作区 + 报告列表（只读查看；绘图页可按当前序列一键生成新版本报告）。不做新建分析、人工签署、证据库界面；化学规则、机制图与 reviewed 状态不受影响，`pepsynth draw` 与全部 CLI 保持原样。
 
 ### 安装与启动
 
@@ -289,7 +290,7 @@ python -m pepsynth desktop --workspace out    # 复用现有 out/ 目录（与 C
 python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系统分配）
 ```
 
-启动后打开 1400×900 原生窗口（最小 1100×700，标题「pepsynth · 多肽合成证据工作台」）：主页显示工具版本、规则库版本、工作区路径与报告列表，点开报告即渲染 Markdown（机理图等资产按版本取自工作区）；「打开工作区文件夹」调用系统资源管理器；「交互结构绘图」进入 /draw/（与 `pepsynth draw` 同一 Ketcher 页面）。关闭窗口即停止本地服务并退出。缺 pywebview 时给出中文安装提示，不静默失败。
+启动后打开 1400×900 原生窗口（最小 1100×700，标题「pepsynth · 多肽合成证据工作台」）：主页显示工具版本、规则库版本、工作区路径与报告列表，点开报告即渲染 Markdown（机理图等资产按版本取自工作区）；「打开工作区文件夹」调用系统资源管理器；「交互结构绘图」进入 /draw/（与 `pepsynth draw` 同一 Ketcher 页面；桌面模式下多一个「生成二维结构式与报告」按钮）。关闭窗口即停止本地服务并退出。缺 pywebview 时给出中文安装提示，不静默失败。
 
 - 工作区 = CLI `--out` 的根目录。首次启动只初始化空目录结构（`reports/`、`blocks/`、`manual.yaml`），不伪造报告；指向已有工作区时直接读取其 `index.json`。
 - 安装目录只读：规则 YAML 与前端静态资源随包分发，可写数据只进工作区。
@@ -299,7 +300,7 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 
 - 内置服务仅监听 127.0.0.1（不开放 0.0.0.0）；每次启动生成随机 token，窗口地址自带该 token，首次访问后换发 HttpOnly + SameSite=Strict Cookie，后续请求凭 Cookie 通过。
 - 页面、静态资源与所有 `/api/*` 都校验 token：缺失或错误返回 401 JSON；Host 不是 127.0.0.1/localhost 返回 403；只允许 GET/POST；请求体上限 2 MB。
-- 报告 API 只读：slug 仅允许 `[a-z0-9-]`，版本号仅正整数，路径穿越（`..`）与白名单外资产类型（仅 svg/png/jpg/jpeg）一律拒绝；除「打开工作区文件夹」这一本地动作外不提供任何写接口。
+- 报告 API 只读：slug 仅允许 `[a-z0-9-]`，版本号仅正整数，路径穿越（`..`）与白名单外资产类型（仅 svg/png/jpg/jpeg）一律拒绝；除「打开工作区文件夹」这一本地动作外，唯一的写接口是绘图页的 `POST /api/generate-report`——按输入序列跑完整 `analyze` 管线并追加新版本报告（不覆盖已有版本）。
 - 访问 token 会打印在启动日志，请勿将窗口地址或日志外传。
 
 ### 从源码构建发行包（PyInstaller）
@@ -308,7 +309,7 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 ```
 
-产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.3-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.6-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
 
 ### 已知限制
 
@@ -319,7 +320,7 @@ powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 
 ## 整肽二维结构式渲染
 
-把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺与侧链-主链内酰胺、烃基订书肽、二芳基醚、标记/偶联物（含离散聚合度 PEG）、保护形式与保护基覆盖、金属螯合物与盐形式，并按需生成三维构象（SDF，单一构象或 `--conformer-ensemble` 构象系综）；也可用本地 YAML overlay（`--overlay FILE`）追加自定义模板（只增不改，报告标注「用户自定义模板，未经内置核验」）；自动并入 `analyze` 报告。
+把 ProForma 序列直接画成整肽二维结构式（SVG / PNG），可显式叠加头尾成环、二硫键、侧链内酰胺与侧链-主链内酰胺、烃基订书肽、二芳基醚、标记/偶联物（含离散聚合度 PEG）、保护形式与保护基覆盖、金属螯合物与盐形式，并在图中为每个残基标注单字母简写（与裸序列自左向右逐位对应，别名/非天然残基统一记作 X）；也可用本地 YAML overlay（`--overlay FILE`）追加自定义模板（只增不改，报告标注「用户自定义模板，未经内置核验」）；自动并入 `analyze` 报告。
 
 ```bash
 pip install -e ".[draw]"          # 需要 RDKit（与 draw / block 命令共用）

@@ -5,8 +5,9 @@
 - 所有页面与 /api/* 校验 token：X-Pepsynth-Token 请求头、Cookie ``pepsynth_token=``、
   或首次 ``?token=`` 查询参数（命中后以 HttpOnly + SameSite=Strict Cookie 建立会话）；
 - 只允许 GET/POST；请求体上限 2 MB（MAX_BODY）；
-- 报告只读：只提供 index.json 中登记的 json/md 与报告资产，无任何写接口
-  （/api/open-workspace 仅调用 os.startfile 打开工作区目录）。
+- 报告默认只读：只提供 index.json 中登记的 json/md 与报告资产；唯一的写接口是
+  POST /api/generate-report（按当前序列跑完整分析管线，追加新版本报告，
+  不覆盖已有版本）；/api/open-workspace 仅调用 os.startfile 打开工作区目录。
 """
 
 from __future__ import annotations
@@ -29,7 +30,11 @@ from .ketcher import (
     convert_structure,
 )
 from .ketcher_server import MAX_BODY, _meta
+from .models import AnalysisContext
+from .parsing import ParseError, parse_sequence
+from .pipeline import analyze
 from .rules.loader import rules_version as _rules_version
+from .store import ReportStore, load_manual, slugify
 from .workspace import (
     WorkspaceError,
     ensure_workspace,
@@ -62,6 +67,7 @@ def _desktop_meta(workspace: Path) -> dict[str, Any]:
     meta["mode"] = "desktop"
     meta["workspace"] = str(workspace)
     meta["rules_version"] = _rules_version()
+    meta["report_generation"] = True
     return meta
 
 
@@ -115,6 +121,48 @@ def _workspace_error_status(exc: WorkspaceError) -> int:
     if "不合法" in text or "越界" in text or "不允许" in text or "不匹配" in text:
         return 400
     return 404
+
+
+def generate_report(workspace: Path, sequence: str) -> dict[str, Any]:
+    """按当前序列跑完整分析管线并落盘新版本报告（与 CLI analyze 同流程）。
+
+    返回绘图页展示用的摘要；结构式未渲染时 svg 为空、reason 照常返回。
+    """
+    parsed = parse_sequence(sequence)
+    store = ReportStore(workspace)
+    slug = slugify(sequence)
+    manual = load_manual(store.manual_path, [sequence, parsed.stripped])
+    report = analyze(
+        sequence,
+        AnalysisContext(),
+        manual=manual,
+        report_version=store.latest_version(slug) + 1,
+        supersedes=store.last_report_path(slug),
+        slug=slug,
+    )
+    store.save(report)
+    profile = report.profile
+    structure = report.structure
+    counts = report.counts()
+    rendered = structure.status == "已渲染"
+    return {
+        "ok": True,
+        "slug": slug,
+        "version": report.report_version,
+        "proforma": profile.proforma,
+        "length": profile.length,
+        "mono_mass": profile.mw_monoisotopic,
+        "avg_mass": profile.mw_average,
+        "formula": profile.formula,
+        "risk_count": counts["risk_count"],
+        "to_verify_count": counts["to_verify_count"],
+        "structure_status": structure.status,
+        "structure_form": structure.form,
+        "structure_reason": "" if rendered else structure.reason,
+        "structure_svg": structure.svg if rendered else "",
+        "structure_molblock": structure.molblock if rendered else "",
+        "report_url": f"/api/reports/{slug}/versions/{report.report_version}?format=md",
+    }
 
 
 class DesktopHandler(BaseHTTPRequestHandler):
@@ -343,6 +391,26 @@ class DesktopHandler(BaseHTTPRequestHandler):
             except Exception as exc:  # pragma: no cover - 防御性
                 print(f"[pepsynth desktop] 内部错误：{exc}", file=sys.stderr)
                 self._error(500, f"服务器内部错误：{exc}")
+                return
+            self._json(200, result)
+            return
+        if path == "/api/generate-report":
+            payload = self._read_json_body()
+            if payload is None:
+                return
+            sequence = payload.get("sequence")
+            sequence = sequence.strip() if isinstance(sequence, str) else ""
+            if not sequence:
+                self._error(400, '缺少序列：请求体应为 {"sequence": "<ProForma 序列>"}')
+                return
+            try:
+                result = generate_report(self.server.workspace, sequence)
+            except ParseError as exc:
+                self._error(400, f"序列解析失败：{exc}")
+                return
+            except Exception as exc:
+                print(f"[pepsynth desktop] 生成报告失败：{exc}", file=sys.stderr)
+                self._error(500, f"生成报告失败：{exc}")
                 return
             self._json(200, result)
             return

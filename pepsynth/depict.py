@@ -3910,6 +3910,68 @@ def _compute_form(plan: _Plan) -> str:
     return " + ".join(parts)
 
 
+def _alpha_anchor(mol: Any, n_idx: int) -> int:
+    """从残基骨架 N 出发定位单字母标注锚点：优先唯一 Cα（自身无羰基且邻接羰基碳），无则标注在 N 上。"""
+
+    def _has_carbonyl(idx: int) -> bool:
+        atom = mol.GetAtomWithIdx(idx)
+        return any(
+            bond.GetBondTypeAsDouble() == 2.0
+            and mol.GetAtomWithIdx(bond.GetOtherAtomIdx(idx)).GetSymbol() == "O"
+            for bond in atom.GetBonds()
+        )
+
+    cands: list[int] = []
+    for nb in mol.GetAtomWithIdx(n_idx).GetNeighbors():
+        if nb.GetSymbol() != "C" or _has_carbonyl(nb.GetIdx()):
+            continue
+        for cc in nb.GetNeighbors():
+            if cc.GetSymbol() == "C" and _has_carbonyl(cc.GetIdx()):
+                cands.append(nb.GetIdx())
+                break
+    return cands[0] if len(cands) == 1 else n_idx
+
+
+def _annotate_residue_letters(Chem: Any, parsed: ParsedSequence, plan: _Plan, mol: Any) -> dict[int, int] | None:
+    """在各残基骨架锚点原子写入 atomNote=单字母简写（与 parsed.stripped 逐位一致）。
+
+    两路径：编辑态经片段 props（res/role=bb_n）定位；拼接态按各模板独立原子数累加推算
+    骨架 N 序号（SMILES 原子顺序即出现顺序）。任何残基锚点缺失则整体放弃标注——
+    部分标注会破坏逐位对应，比不标注更糟。返回 {残基位置: 锚点原子序号}；放弃时返回 None。
+    """
+    letters = parsed.stripped
+    if not letters:
+        return None
+    if _has_edits(plan):
+        bb_n: dict[int, int] = {}
+        for residue in parsed.residues:
+            found = _atoms_with(mol, res=residue.pos, role="bb_n")
+            if not found:
+                return
+            bb_n[residue.pos] = found[0]
+    else:
+        pieces = [plan.prefix, *(unit for _r, unit, _k in plan.units), plan.suffix]
+        counts: list[int] = []
+        for piece in pieces:
+            frag = Chem.MolFromSmiles(piece) if piece else None
+            if piece and frag is None:
+                return
+            counts.append(frag.GetNumAtoms() if frag is not None else 0)
+        offset = counts[0]
+        bb_n = {}
+        for (residue, _unit, _k), cnt in zip(plan.units, counts[1:-1]):
+            bb_n[residue.pos] = offset
+            offset += cnt
+    anchors: dict[int, int] = {}
+    for residue in parsed.residues:
+        if residue.pos not in bb_n:
+            return None
+        anchor = _alpha_anchor(mol, bb_n[residue.pos])
+        mol.GetAtomWithIdx(anchor).SetProp("atomNote", letters[residue.pos - 1])
+        anchors[residue.pos] = anchor
+    return anchors
+
+
 def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) -> tuple[dict, Any]:
     opts = _normalize_options(options)
     plan = _resolve(parsed, opts)
@@ -4131,6 +4193,7 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             + custom_txt
         )
 
+    anchors = _annotate_residue_letters(Chem, parsed, plan, mol)
     avg_mass = avg_ref if (not has_edits and plan.protected_form is None) else float(Descriptors.MolWt(mol))
     warnings = _stereo_warnings(Chem, plan)
     try:
@@ -4140,6 +4203,36 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
             rdCoordGen.AddCoords(mol)
     except Exception:  # noqa: BLE001 - 布局引擎失败时回退 RDKit 默认布局（仅影响排版）
         rdDepictor.Compute2DCoords(mol)
+
+    # 供 Ketcher 画板载入的 molblock：锚点原子写 molFileAlias（单字母），Ketcher 显示时替换元素符号；
+    # 只影响显示，不改变任何原子/键。molblock 生成后立即清除 alias 属性，避免随 3D SDF 等后续导出泄漏。
+    molblock = ""
+    if anchors:
+        try:
+            from rdkit import rdBase as _rdBase
+
+            for idx in anchors.values():
+                atom = mol.GetAtomWithIdx(idx)
+                alias = atom.GetProp("atomNote")
+                if alias == "H":
+                    # 裸 "H" 会被 Ketcher 追加氢数下标（bundle flQ 渲染 implicitH+1）显示成 H2；
+                    # 追加零宽空格使其按普通文本渲染，画布上仍显示为 H
+                    alias += "\u200b"
+                atom.SetProp("molFileAlias", alias)
+            with _rdBase.BlockLogs():
+                molblock = Chem.MolToMolBlock(mol)
+            # V2000 counts 行第 5 字段（chiral flag）置 1： depiction 定义了绝对立体，
+            # Ketcher 对 flag=0 的手性原子显示误导性的 "AND Enantiomer"，flag=1 显示 ABS
+            lines = molblock.splitlines()
+            if len(lines) > 3 and lines[3].endswith("V2000"):
+                cnt = lines[3]
+                lines[3] = cnt[:12] + "  1" + cnt[15:]
+                molblock = "\n".join(lines)
+        except Exception:  # noqa: BLE001 - molblock 仅供画板载入，失败不阻塞渲染
+            molblock = ""
+        finally:
+            for idx in anchors.values():
+                mol.GetAtomWithIdx(idx).ClearProp("molFileAlias")
 
     form = _compute_form(plan)
     metadata = _structure_metadata(plan, tpl)
@@ -4156,6 +4249,7 @@ def _build_parsed(parsed: ParsedSequence, options: DepictOptions | None = None) 
         "avg_mass": avg_mass,
         "formal_charge": int(expected_charge),
         "smiles": Chem.MolToSmiles(mol),
+        "molblock": molblock,
         "template_version": depiction_template_version(),
         "source": DEPICTION_SOURCE,
         "warnings": warnings,
@@ -4580,6 +4674,7 @@ def describe_structure(
         avg_mass=res["avg_mass"],
         formal_charge=res.get("formal_charge", 0),
         smiles=res["smiles"],
+        molblock=res.get("molblock", ""),
         template_version=res["template_version"],
         source=res["source"],
         warnings=list(res["warnings"]),
