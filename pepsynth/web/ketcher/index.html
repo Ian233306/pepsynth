@@ -48,6 +48,7 @@
         <h2>3. 转换为 ProForma 片段</h2>
         <div class="row">
           <button id="convert-btn" type="button" disabled>转换为 ProForma 片段</button>
+          <button class="secondary" id="reset-canvas-btn" type="button" hidden>清空/重新开始绘图</button>
           <span class="status" id="convert-status">正在加载 Ketcher…</span>
         </div>
         <div id="result-error" class="err-item" hidden></div>
@@ -78,6 +79,21 @@
         </div>
         <div id="check-error" class="err-item" hidden></div>
         <div id="check-result" hidden style="margin-top:8px"></div>
+        <div class="row" id="gen-opts" hidden style="margin-top:8px">
+          <label for="gen-cyc">环化</label>
+          <select id="gen-cyc">
+            <option value="none">无（线性）</option>
+            <option value="head-to-tail">首尾酰胺环（头尾成环）</option>
+            <option value="sidechain">侧链内酰胺</option>
+            <option value="disulfide">二硫键</option>
+            <option value="staple">烃基订书肽</option>
+            <option value="diaryl-ether">二芳基醚</option>
+            <option value="triazole">三唑环化</option>
+            <option value="thioether">硫醚环化</option>
+          </select>
+          <input id="gen-pairs" hidden placeholder="配对位点">
+          <input id="gen-labels" hidden placeholder="反应标记，如 Azide@N, Alkyne@K1">
+        </div>
         <div class="row" id="gen-row" hidden style="margin-top:8px">
           <button class="secondary" id="gen-btn" type="button">生成二维结构式与报告</button>
           <span class="status" id="gen-status"></span>

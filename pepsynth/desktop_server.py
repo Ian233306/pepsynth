@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -123,8 +124,47 @@ def _workspace_error_status(exc: WorkspaceError) -> int:
     return 404
 
 
-def generate_report(workspace: Path, sequence: str) -> dict[str, Any]:
+_CYCLIZATION_CHOICES = (
+    "none", "head-to-tail", "sidechain", "disulfide",
+    "staple", "diaryl-ether", "triazole", "thioether",
+)
+_PAIR_KEYS = ("disulfides", "lactams", "staples", "diaryl_ethers", "triazoles", "thioethers")
+
+# 生成管线串行化（复审 F-41）：ThreadingHTTPServer 下并发同 slug 请求会让
+# 「latest_version → analyze → save」交叉读写，分配出重复版本号并互相覆盖文件。
+_GENERATION_LOCK = threading.Lock()
+
+
+def _generation_context_kwargs(options: dict[str, Any]) -> dict[str, Any]:
+    """把一键生成的结构选项映射成 AnalysisContext 参数；非法输入抛 ValueError（端点转 400）。
+
+    配对/标记字符串的化学合法性由 depict 层校验，坏配对最终以「未渲染 + 原因」出现在报告里，
+    与 CLI 行为一致；这里只挡住类型/数量/长度明显不合法的请求。
+    """
+    cyc = options.get("cyclization", "none")
+    if cyc not in _CYCLIZATION_CHOICES:
+        raise ValueError(f"未知环化方式：{cyc}（可选：{', '.join(_CYCLIZATION_CHOICES)}）")
+    kwargs: dict[str, Any] = {"cyclization": cyc}
+    for key in (*_PAIR_KEYS, "labels"):
+        vals = options.get(key)
+        if not vals:
+            continue
+        if not isinstance(vals, list) or not all(isinstance(v, str) for v in vals):
+            raise ValueError(f"{key} 必须是字符串数组")
+        if len(vals) > 24:
+            raise ValueError(f"{key} 条目过多（上限 24）")
+        for v in vals:
+            if not v.strip() or len(v) > 64:
+                raise ValueError(f"{key} 含空条目或条目超过 64 字符")
+        kwargs[key] = vals
+    return kwargs
+
+
+def generate_report(workspace: Path, sequence: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
     """按当前序列跑完整分析管线并落盘新版本报告（与 CLI analyze 同流程）。
+
+    options 为可选结构选项（环化方式与配对/标记列表），映射成 AnalysisContext 后与
+    CLI 传参等价；配对字符串的化学校验在 depict 层，失败以「未渲染 + 原因」返回。
 
     返回绘图页展示用的摘要；结构式未渲染时 svg 为空、reason 照常返回。
     """
@@ -132,15 +172,16 @@ def generate_report(workspace: Path, sequence: str) -> dict[str, Any]:
     store = ReportStore(workspace)
     slug = slugify(sequence)
     manual = load_manual(store.manual_path, [sequence, parsed.stripped])
-    report = analyze(
-        sequence,
-        AnalysisContext(),
-        manual=manual,
-        report_version=store.latest_version(slug) + 1,
-        supersedes=store.last_report_path(slug),
-        slug=slug,
-    )
-    store.save(report)
+    with _GENERATION_LOCK:
+        report = analyze(
+            sequence,
+            AnalysisContext(**(_generation_context_kwargs(options) if options else {})),
+            manual=manual,
+            report_version=store.latest_version(slug) + 1,
+            supersedes=store.last_report_path(slug),
+            slug=slug,
+        )
+        store.save(report)
     profile = report.profile
     structure = report.structure
     counts = report.counts()
@@ -403,10 +444,17 @@ class DesktopHandler(BaseHTTPRequestHandler):
             if not sequence:
                 self._error(400, '缺少序列：请求体应为 {"sequence": "<ProForma 序列>"}')
                 return
+            options = payload.get("options")
+            if options is not None and not isinstance(options, dict):
+                self._error(400, 'options 必须是对象：{"cyclization": ..., "disulfides": [...], ...}')
+                return
             try:
-                result = generate_report(self.server.workspace, sequence)
+                result = generate_report(self.server.workspace, sequence, options)
             except ParseError as exc:
                 self._error(400, f"序列解析失败：{exc}")
+                return
+            except ValueError as exc:
+                self._error(400, str(exc))
                 return
             except Exception as exc:
                 print(f"[pepsynth desktop] 生成报告失败：{exc}", file=sys.stderr)

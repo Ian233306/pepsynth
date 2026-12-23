@@ -232,7 +232,8 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 2. **示例**：Aib、β-Ala、Sar、Nle；磷酸化 Ser、乙酰化 Lys、N-甲基 Gly、Met 亚砜。点击即载入画布。
 3. **转换**：`window.ketcher.getMolfile()` 取当前画布 → `POST /api/convert` → 显示 ProForma 片段、所绘分子式/单同位素质量/平均质量、手性中心、残基式或碱基+差值式、解析校验、规范 SMILES、提示与警告；可一键复制或「带入序列校验」。
 4. **序列校验**：`POST /api/check`，把片段拼进序列（如 `GX[Formula:C4H7NO]`、`GS[Formula:HO3P]G`）后给出长度、分子式、单同位素/平均质量、逐残基解析结果及末端修饰。
-5. **生成二维结构式与报告（仅桌面版，CLI `draw` 模式不显示）**：`POST /api/generate-report`，把输入序列跑完整 `analyze` 管线（含 manual.yaml 合入与规则库/机理图），结果按同一 slug 追加新版本报告写入工作区（不覆盖已有版本），绘图页内嵌展示整肽二维结构式（SVG）与质量/分子式/风险项摘要；生成的报告回到主页报告列表即可查看。生成成功后会把带残基单字母标注的 molblock 载入左侧 Ketcher 画板（每个残基的 Cα 锚点以 alias 方式显示单字母、替换该碳原子的元素符号显示；只改显示不改分子结构，与 SVG 的 atomNote 逐位一致，全有或全无）。默认按线性前体、pH 7.0 生成；环化/保护/盐等结构选项仍走 CLI。
+5. **生成二维结构式与报告（仅桌面版，CLI `draw` 模式不显示）**：`POST /api/generate-report`，把输入序列跑完整 `analyze` 管线（含 manual.yaml 合入与规则库/机理图），结果按同一 slug 追加新版本报告写入工作区（不覆盖已有版本；生成管线已加锁串行化，多个请求并发提交同一序列时按到达顺序分配 v1…vN，不会出现重复版本号或互相覆盖），绘图页内嵌展示整肽二维结构式（SVG）与质量/分子式/风险项摘要；生成的报告回到主页报告列表即可查看。生成成功后会把带残基单字母标注的 molblock 载入左侧 Ketcher 画板（每个残基的 Cα 锚点以 alias 方式显示单字母、替换该碳原子的元素符号显示；只改显示不改分子结构，与 SVG 的 atomNote 逐位一致，全有或全无）。默认按线性前体、pH 7.0 生成。整肽载入画板后画板处于「整肽生成结果」状态：「转换为 ProForma 片段」与「填入下方序列」被禁用（整肽不是单个残基，不能按单残基换算）并显示提示，可用「清空/重新开始绘图」清空画板恢复残基绘制；「校验序列」与「生成二维结构式与报告」不受影响。UI 生成的报告 slug 由规范化序列派生（`slugify(序列)`），不并入 CLI `--name` 指定的自定义 slug——同名序列的 UI 生成与 CLI 生成会落到同一 slug 下续接版本号。
+6. **环化方式（0.2.7 起，桌面版一键生成可选）**：「生成二维结构式与报告」旁可选环化——无（线性）/ 首尾酰胺环 / 侧链内酰胺 / 二硫键 / 烃基订书肽 / 二芳基醚 / 三唑环化 / 硫醚环化；配对环化需填配对位点（如二硫 `1-3`、内酰胺 `1-5`、订书肽 `4-8`），三唑/硫醚另需反应标记（如 `Azide@N, Alkyne@K1`，硫醚用 `Maleimide@位置`）。选项与 CLI 对应参数（`--cyclization`、`--disulfides` 等）等价，映射成 AnalysisContext 后进同一 `analyze` 管线；非法环化方式或明显不合法的请求（类型/数量/长度）返回 400，配对位点的化学合法性由 depict 层校验，坏配对不中断生成——报告照常落盘，结构式记「未渲染」并附原因，与 CLI 行为一致。保护形式/盐/螯合等其余结构选项仍走 CLI。
 
 `draw --convert` 的输入可以是 SMILES、molfile（V2000/V3000，`--format auto` 自动判别；Ketcher 导出的 molfile 首行空标题行、无首行空行的版本均可）、或 `.mol` / `.sdf` 文件路径（`-` 读标准输入）。
 
@@ -309,7 +310,7 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 ```
 
-产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.6-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.8-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
 
 ### 已知限制
 

@@ -13,7 +13,7 @@
     { mode: 'modification', label: 'Met 亚砜（+O）', base: 'M', smiles: 'CS(=O)CC[C@@H](N)C(=O)O' },
   ];
 
-  const state = { ready: false, busy: false, lastAutoCheck: '', lastToken: '' };
+  const state = { ready: false, busy: false, peptideCanvas: false, lastAutoCheck: '', lastToken: '' };
 
   function $(id) { return document.getElementById(id); }
 
@@ -85,6 +85,7 @@
           setStatus($('convert-status'), '缺少前端静态资源：' + (meta.assets.missing || []).join('、'), 'err');
         }
         if (meta.report_generation) {
+          $('gen-opts').hidden = false;
           $('gen-row').hidden = false;
         }
       })
@@ -156,11 +157,22 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    $('convert-btn').disabled = busy || !state.ready;
+    $('convert-btn').disabled = busy || state.peptideCanvas || !state.ready;
+  }
+
+  // F-39：画板载入整肽生成结果后不是单残基，禁止按单残基换算；清空画板后恢复。
+  function setPeptideCanvas(on) {
+    state.peptideCanvas = on;
+    $('convert-btn').disabled = on || state.busy || !state.ready;
+    $('use-token-btn').disabled = on;
+    $('reset-canvas-btn').hidden = !on;
+    if (on) {
+      setStatus($('convert-status'), '画板已载入整肽生成结果——整肽不是单个残基，不能转换为 ProForma 片段；点击「清空/重新开始绘图」恢复残基绘制。', 'warn');
+    }
   }
 
   async function doConvert() {
-    if (!state.ready || state.busy) return;
+    if (!state.ready || state.busy || state.peptideCanvas) return;
     setBusy(true);
     setStatus($('convert-status'), '正在读取画布并换算…', '');
     try {
@@ -228,6 +240,7 @@
     setStatus($('convert-status'), `正在载入示例：${ex.label}…`, '');
     try {
       await window.ketcher.setMolecule(ex.smiles);
+      setPeptideCanvas(false);
       setStatus($('convert-status'), `已载入示例：${ex.label}；点击「转换为 ProForma 片段」`, 'ok');
     } catch (err) {
       setStatus($('convert-status'), '载入示例失败：' + errMsg(err), 'err');
@@ -295,6 +308,48 @@
     }
   }
 
+  const GEN_PAIR_KEY = {
+    sidechain: 'lactams',
+    disulfide: 'disulfides',
+    staple: 'staples',
+    'diaryl-ether': 'diaryl_ethers',
+    triazole: 'triazoles',
+    thioether: 'thioethers',
+  };
+  const GEN_PAIR_PLACEHOLDER = {
+    sidechain: '内酰胺配对，如 1-5 或 N-2、1-C',
+    disulfide: '二硫配对（Cys 位置），如 1-3 或 1-3, 2-5',
+    staple: '订书肽配对（S5/R8 位置），如 4-8',
+    'diaryl-ether': '二芳基醚配对（3-I-Tyr 与 Tyr），如 2-9',
+    triazole: '三唑配对，如 N-2 或 3-5',
+    thioether: '硫醚配对，如 2-5 或 N-6',
+  };
+  const splitList = (raw) => String(raw).split(/[,\s，、;；]+/).filter(Boolean);
+
+  function generationOptions(errBox) {
+    const cyc = $('gen-cyc').value;
+    const options = { cyclization: cyc };
+    if (GEN_PAIR_KEY[cyc]) {
+      const pairs = splitList($('gen-pairs').value);
+      if (!pairs.length) {
+        errBox.textContent = '该环化方式需要至少一个配对位点（如 1-3）。';
+        errBox.hidden = false;
+        return null;
+      }
+      options[GEN_PAIR_KEY[cyc]] = pairs;
+    }
+    if (cyc === 'triazole' || cyc === 'thioether') {
+      const labels = splitList($('gen-labels').value);
+      if (!labels.length) {
+        errBox.textContent = '三唑/硫醚环化需要反应标记（如 Azide@N, Alkyne@K1；硫醚用 Maleimide@位置）。';
+        errBox.hidden = false;
+        return null;
+      }
+      options.labels = labels;
+    }
+    return options;
+  }
+
   async function doGenerate() {
     const seq = $('check-input').value.trim();
     const errBox = $('gen-error');
@@ -306,13 +361,18 @@
       errBox.hidden = false;
       return;
     }
+    const options = generationOptions(errBox);
+    if (!options) {
+      out.hidden = true;
+      return;
+    }
     $('gen-btn').disabled = true;
     setStatus($('gen-status'), '正在生成结构式与报告…', '');
     try {
       const resp = await fetch('/api/generate-report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sequence: seq }),
+        body: JSON.stringify({ sequence: seq, options }),
       });
       let data = null;
       try { data = await resp.json(); } catch (err) { data = null; }
@@ -328,6 +388,7 @@
       if (data.structure_molblock && window.__pepsynthKetcherReady && window.ketcher) {
         try {
           await window.ketcher.setMolecule(data.structure_molblock);
+          setPeptideCanvas(true);
         } catch (canvasErr) {
           out.appendChild(el('div', 'warn-item', '结构已生成，但载入左侧画板失败：' + errMsg(canvasErr)));
         }
@@ -376,7 +437,7 @@
   function onReady() {
     if (state.ready) return;
     state.ready = true;
-    $('convert-btn').disabled = false;
+    $('convert-btn').disabled = state.peptideCanvas;
     setStatus($('convert-status'), 'Ketcher 已就绪，请绘制结构或点击示例', 'ok');
   }
 
@@ -389,8 +450,31 @@
       r.addEventListener('change', () => setKind(currentKind()));
     });
     $('convert-btn').addEventListener('click', doConvert);
+    $('reset-canvas-btn').addEventListener('click', async () => {
+      if (!state.ready || !window.ketcher) return;
+      try {
+        // Ketcher 3.21 实例 API 没有 clear()：改用空 V2000 molblock 覆盖画布（0 原子 0 键）。
+        if (typeof window.ketcher.clear === 'function') {
+          await window.ketcher.clear();
+        } else {
+          await window.ketcher.setMolecule(['', '', '', '  0  0  0  0  0  0  0  0  0  0999 V2000', 'M  END', ''].join('\n'));
+        }
+      } catch (err) {
+        setStatus($('convert-status'), '清空画板失败：' + errMsg(err), 'err');
+        return;
+      }
+      setPeptideCanvas(false);
+      setStatus($('convert-status'), '画板已清空，可重新绘制或点击示例', 'ok');
+    });
     $('check-btn').addEventListener('click', doCheck);
     $('gen-btn').addEventListener('click', doGenerate);
+    $('gen-cyc').addEventListener('change', () => {
+      const cyc = $('gen-cyc').value;
+      const pairs = $('gen-pairs');
+      pairs.hidden = !GEN_PAIR_KEY[cyc];
+      if (GEN_PAIR_KEY[cyc]) pairs.placeholder = GEN_PAIR_PLACEHOLDER[cyc];
+      $('gen-labels').hidden = cyc !== 'triazole' && cyc !== 'thioether';
+    });
     $('check-input').addEventListener('keydown', (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') doCheck();
     });

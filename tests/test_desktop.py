@@ -604,3 +604,111 @@ def test_api_generate_report_requires_token(base: str) -> None:
     resp.read()
     conn.close()
     assert resp.status == 401
+
+
+def test_api_generate_report_cyclization_options(base: str, ws: Path) -> None:
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "RGD", "options": {"cyclization": "head-to-tail"}},
+    )
+    assert status == 200 and data["ok"] is True
+    assert data["structure_status"] == "已渲染"
+    assert data["structure_form"] == "头尾成环"
+    assert "<svg" in data["structure_svg"]
+    molblock = data["structure_molblock"]
+    assert molblock and "V2000" in molblock
+    alias_letters = []
+    mb_lines = molblock.splitlines()
+    for i, line in enumerate(mb_lines):
+        if line.startswith("A  ") and line[3:].strip().isdigit():
+            alias_letters.append(mb_lines[i + 1].strip())
+    assert alias_letters == ["R", "G", "D"]
+
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "CGC", "options": {"cyclization": "disulfide", "disulfides": ["1-3"]}},
+    )
+    assert status == 200 and data["ok"] is True
+    assert data["structure_status"] == "已渲染"
+    assert data["structure_form"] == "线性前体 + 二硫键"
+
+
+def test_api_generate_report_bad_pair_reports_unrendered(base: str) -> None:
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "CGC", "options": {"cyclization": "disulfide", "disulfides": ["9-9"]}},
+    )
+    assert status == 200 and data["ok"] is True
+    assert data["structure_status"] == "未渲染"
+    assert "9-9" in data["structure_reason"]
+    assert data["structure_svg"] == ""
+    assert data["structure_molblock"] == ""
+
+
+def test_api_generate_report_unknown_cyclization_rejected(base: str) -> None:
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "RGD", "options": {"cyclization": "nope"}},
+    )
+    assert status == 400 and data["ok"] is False
+    assert "未知环化方式" in data["error"]
+
+
+def test_api_generate_report_bad_options_shape_rejected(base: str) -> None:
+    # options 非对象
+    status, data = _post_json(base, "/api/generate-report", {"sequence": "CGC", "options": "1-3"})
+    assert status == 400 and data["ok"] is False
+    # 配对列表不是字符串数组
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "CGC", "options": {"cyclization": "disulfide", "disulfides": "1-3"}},
+    )
+    assert status == 400 and data["ok"] is False
+    assert "字符串数组" in data["error"]
+
+
+def test_generate_report_concurrent_versions(base: str, ws: Path) -> None:
+    # 复审 F-41：ThreadingHTTPServer 下并发 generate-report 不得分配重复版本号。
+    # 「latest_version → analyze → save」已被 _GENERATION_LOCK 串行化，
+    # 4 线程同序列应得到 v1..v4，落盘文件与 index.json 登记一一对应。
+    from concurrent.futures import ThreadPoolExecutor
+
+    from pepsynth.desktop_server import generate_report
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(lambda _: generate_report(ws, "KLLLFHD"), range(4)))
+    slugs = {r["slug"] for r in results}
+    assert len(slugs) == 1
+    slug = slugs.pop()
+    assert sorted(r["version"] for r in results) == [1, 2, 3, 4]
+    slug_dir = ws / "reports" / slug
+    assert sorted(p.name for p in slug_dir.glob("v*.json")) == ["v1.json", "v2.json", "v3.json", "v4.json"]
+    index = json.loads((ws / "index.json").read_text(encoding="utf-8"))
+    entry = index[slug]
+    assert entry["latest"] == 4
+    assert sorted(v["version"] for v in entry["versions"]) == [1, 2, 3, 4]
+
+
+def test_desktop_ui_peptide_canvas_state_marks(base: str) -> None:
+    # 复审 F-39 的静态回归标记：整肽生成结果状态、清空/重新开始绘图按钮
+    status, _, body = _get(_auth_url(base, "/static/ui.js"))
+    js = body.decode("utf-8")
+    assert status == 200
+    assert "setPeptideCanvas" in js
+    assert "清空/重新开始绘图" in js
+    assert "peptideCanvas" in js
+    # Ketcher 3.21 实例无 clear()：须有空 V2000 molblock 覆盖画布的兜底
+    assert "0999 V2000" in js
+    status, _, body = _get(_auth_url(base, "/draw/"))
+    html = body.decode("utf-8")
+    assert status == 200
+    assert 'id="reset-canvas-btn"' in html
+    status, _, body = _get(_auth_url(base, "/static/app.css"))
+    css = body.decode("utf-8")
+    assert status == 200
+    assert ".status.warn" in css
