@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-14T03:52:29+00:00",
+  "cyc": {
+    "zip": {
+      "present": true,
+      "entries": 22361,
+      "testzip_bad": null,
+      "bytes": 32146910
+    },
+    "mol_files": {
+      "vacuum": 7451,
+      "chloroform": 7451,
+      "water": 7451
+    },
+    "smiles_lines": 8466,
+    "inventory_status": {
+      "chloroform|cached": 20,
+      "chloroform|no_3DPSA": 1015,
+      "chloroform|ok": 7431,
+      "vacuum|404": 1015,
+      "vacuum|cached": 20,
+      "vacuum|ok": 7431,
+      "water|cached": 20,
+      "water|no_3DPSA": 1015,
+      "water|ok": 7431
+    },
+    "mol_z_nonzero_zero": 0,
+    "missing_rows": 3045
+  },
+  "dbaasp": {
+    "zip": {
+      "present": true,
+      "entries": 9681,
+      "testzip_bad": null,
+      "bytes": 162352613
+    },
+    "pdb_files": 593,
+    "pdb_cif_files": 6,
+    "md_files": 9069,
+    "inventory_status": {
+      "md|ERROR": 1,
+      "md|cached": 1,
+      "md|ok": 9068,
+      "pdb|ok": 593,
+      "pdb_cif|ok": 6
+    },
+    "missing_rows": 1
+  }
+}

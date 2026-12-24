@@ -1,0 +1,2257 @@
+{
+  "generated_at": "2026-12-24T17:01:15+00:00",
+  "base": "D:\\ai项目\\多肽合成\\data\\external",
+  "databases": {
+    "cycpeptmpdb": {
+      "source": "http://cycpeptmpdb.com/download/",
+      "license_note": "下载页与 Usage 页未找到明确许可文本；按论文引用，公开再分发前需向作者确认。",
+      "files": [
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_All.csv",
+          "bytes": 913500,
+          "sha256": "08b15b32cf099f434020f5401c963f5f030ed347991d724469c290bf60dc5b1d",
+          "rows": 385,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_A.csv",
+          "bytes": 97749,
+          "sha256": "664583aa50ce3c4a921a1f6396b83f74c21f8bbc95733a5a8ead5d8695fe2ccd",
+          "rows": 34,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_C.csv",
+          "bytes": 10361,
+          "sha256": "e1b5e6486c3969ee6f5b30abf34a37cab080f72769a099bf555483636c21b608",
+          "rows": 4,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_D.csv",
+          "bytes": 20956,
+          "sha256": "906dfa843a9dc6394c9f0946e9e5ceca9cea9baa988a83f1157f420f6ee2d931",
+          "rows": 6,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_E.csv",
+          "bytes": 10192,
+          "sha256": "a7e795729be9bf4d51428d80bfd6fc45b9b3235104b7cb74f8c0f29c5850d5cb",
+          "rows": 5,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_F.csv",
+          "bytes": 141476,
+          "sha256": "9d1a095348cb912c3bf8e97035c103e77f8a61aa5d208e7b87b4e2920755185d",
+          "rows": 63,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_G.csv",
+          "bytes": 99855,
+          "sha256": "9df940aa42dda3d8a3256c7736ef4f9d9891ae5c511dde5f096ef12415656653",
+          "rows": 47,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_H.csv",
+          "bytes": 7289,
+          "sha256": "9a0129e6638b66494cfac226a4c037c19ef6ef35a79b45556544840ea62c1297",
+          "rows": 3,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_I.csv",
+          "bytes": 20297,
+          "sha256": "6405dd0152af4b73e71d84e61b1dd4ff3376e2b3021b20077916390aa8abfc07",
+          "rows": 8,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_K.csv",
+          "bytes": 22096,
+          "sha256": "3afd6a43bcf5be009b4f6c988c039704e0930052c88a5ff822ae0cb7091af81b",
+          "rows": 13,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_L.csv",
+          "bytes": 128004,
+          "sha256": "f1d8b46d9e562792d33d46e22bbce5a181af58260ab8d8218b4bfd4f18e30ace",
+          "rows": 19,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_M.csv",
+          "bytes": 7138,
+          "sha256": "7be3e45c011029e6650a645410eb34dd9e589ebb2c759de99f46be883e4c3467",
+          "rows": 3,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_N.csv",
+          "bytes": 13238,
+          "sha256": "846a8b5c720b85c5980f04b862a1763dc682e87f61a52ba355a9133a8d944a19",
+          "rows": 7,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_P.csv",
+          "bytes": 70798,
+          "sha256": "3fcc010b25d377c9ffbc2d5af411893015f657c689cfe9a2768a063a11b2b9af",
+          "rows": 12,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_Q.csv",
+          "bytes": 18324,
+          "sha256": "b297f01fab9e95cbe86658f41cd97f1db33698bab9a4692c9428c62a6345e5f9",
+          "rows": 10,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_R.csv",
+          "bytes": 8991,
+          "sha256": "467a6f611bccace6ba5fc3b43446027e03d96d440b49310fda8e35844b08e716",
+          "rows": 4,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_S.csv",
+          "bytes": 49802,
+          "sha256": "550ebf502a163827700774f85004986370e8beb43ffbdefa867361c1f1de7e5b",
+          "rows": 29,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_T.csv",
+          "bytes": 30302,
+          "sha256": "7e75003789dcc4675107dcbefcc4e49dc17513ba241c58fa6c8f11187dd8af83",
+          "rows": 6,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_V.csv",
+          "bytes": 33545,
+          "sha256": "794241a48b3f8a69f1a68104fd003a4253768489796433b31049921e8a199aa5",
+          "rows": 15,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_W.csv",
+          "bytes": 15226,
+          "sha256": "9f4c9cdba1f92f856f5dfcd8d996689915b77c60babfd3c3ee2e3f4b5fbaf68d",
+          "rows": 8,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_X.csv",
+          "bytes": 140219,
+          "sha256": "f8a432eca0f65c6be7d642bab212ba012aac1412acdafc3e55761beb042e58cf",
+          "rows": 78,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Monomer_Analog_Y.csv",
+          "bytes": 21462,
+          "sha256": "365a1aeaa4b9192c463f81240d6c9807daba4a1f246e9326a7f2dc8ad4bb587f",
+          "rows": 11,
+          "cols": 229,
+          "header": [
+            "ID",
+            "Symbol",
+            "Version",
+            "PubChem_CID",
+            "IUPAC_Condensed",
+            "Compound_Name",
+            "IUPAC_Name",
+            "Natural_Analog",
+            "replaced_SMILES",
+            "CXSMILES",
+            "Monomer_Type",
+            "Polymer_Type"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Peptide_All.csv",
+          "bytes": 19068277,
+          "sha256": "54e2be28199c0c3a8d6d0923192161d418eca8efd5c9b804e9bceae2faa52e51",
+          "rows": 8466,
+          "cols": 247,
+          "header": [
+            "ID",
+            "Source",
+            "Year",
+            "Version",
+            "Original_Name_in_Source_Literature",
+            "Structurally_Unique_ID",
+            "Same_Peptides_ID",
+            "Same_Peptides_Source",
+            "Same_Peptides_Permeability",
+            "Same_Peptides_Assay",
+            "SMILES",
+            "HELM"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Peptide_Assay_Caco2.csv",
+          "bytes": 3280677,
+          "sha256": "730d2dafa9e66a4cb748318214435b3b2fbbead9d711b8f0595b80a7987bf36a",
+          "rows": 1332,
+          "cols": 247,
+          "header": [
+            "ID",
+            "Source",
+            "Year",
+            "Version",
+            "Original_Name_in_Source_Literature",
+            "Structurally_Unique_ID",
+            "Same_Peptides_ID",
+            "Same_Peptides_Source",
+            "Same_Peptides_Permeability",
+            "Same_Peptides_Assay",
+            "SMILES",
+            "HELM"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Peptide_Assay_MDCK.csv",
+          "bytes": 152338,
+          "sha256": "89648bb87a413e1b445f99ca25c43e5156ba63b8777e10b9de60d4598e5a5957",
+          "rows": 64,
+          "cols": 247,
+          "header": [
+            "ID",
+            "Source",
+            "Year",
+            "Version",
+            "Original_Name_in_Source_Literature",
+            "Structurally_Unique_ID",
+            "Same_Peptides_ID",
+            "Same_Peptides_Source",
+            "Same_Peptides_Permeability",
+            "Same_Peptides_Assay",
+            "SMILES",
+            "HELM"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Peptide_Assay_PAMPA.csv",
+          "bytes": 16110622,
+          "sha256": "02da1cfc18a92b3ae6e70152445b23c05ce6bb0b6ed10fc7c9e141fbd9462fde",
+          "rows": 7298,
+          "cols": 247,
+          "header": [
+            "ID",
+            "Source",
+            "Year",
+            "Version",
+            "Original_Name_in_Source_Literature",
+            "Structurally_Unique_ID",
+            "Same_Peptides_ID",
+            "Same_Peptides_Source",
+            "Same_Peptides_Permeability",
+            "Same_Peptides_Assay",
+            "SMILES",
+            "HELM"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/CycPeptMPDB_Peptide_Assay_RRCK.csv",
+          "bytes": 403995,
+          "sha256": "36daeeccbb7dd6fba4ac24129e42facc7ed7509f247bd37865b5daba2b183a04",
+          "rows": 186,
+          "cols": 247,
+          "header": [
+            "ID",
+            "Source",
+            "Year",
+            "Version",
+            "Original_Name_in_Source_Literature",
+            "Structurally_Unique_ID",
+            "Same_Peptides_ID",
+            "Same_Peptides_Source",
+            "Same_Peptides_Permeability",
+            "Same_Peptides_Assay",
+            "SMILES",
+            "HELM"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/structures_inventory.csv",
+          "bytes": 5106183,
+          "sha256": "e34ed075234fe1d7339ff01681ac52eb3799ef02d108f1f0dc0e8a40b5bae7a5",
+          "rows": 25398,
+          "cols": 8,
+          "header": [
+            "id",
+            "variant",
+            "status",
+            "bytes",
+            "sha256",
+            "note",
+            "url",
+            "checked_at"
+          ]
+        },
+        {
+          "path": "cycpeptmpdb/structures_missing.csv",
+          "bytes": 371524,
+          "sha256": "2390b7eea62992f09580999addbc0a9ae454b4ab6f6c9c89f29fd7ade3d51d68",
+          "rows": 3045,
+          "cols": 5,
+          "header": [
+            "id",
+            "variant",
+            "reason",
+            "url",
+            "checked_at"
+          ]
+        }
+      ],
+      "coverage": {
+        "peptide_all_unique_ids": 8466,
+        "assay_union_unique_ids": 8466,
+        "assay_ids_not_in_all": 0,
+        "monomer_all_rows": 385,
+        "monomer_types": {
+          "Backbone": 374,
+          "Terminal": 11
+        },
+        "monomer_natural_analog_populated": 385,
+        "monomer_analog_files": 21,
+        "monomer_analog_union_ids": 385,
+        "monomer_analog_covers_all": true
+      },
+      "structures": {
+        "source": {
+          "download_page": "http://cycpeptmpdb.com/download/",
+          "peptide_page_pattern": "http://cycpeptmpdb.com/peptides/id_<ID>/",
+          "mol_patterns": {
+            "vacuum": "http://cycpeptmpdb.com/static//peptides/mol/CycPeptMPDB_ID_<ID>.mol",
+            "chloroform": "http://cycpeptmpdb.com/static//peptides/mol_CHCl3/CycPeptMPDB_ID_<ID>_CHCl3.mol",
+            "water": "http://cycpeptmpdb.com/static//peptides/mol_H2O/CycPeptMPDB_ID_<ID>_H2O.mol"
+          }
+        },
+        "files_present": {
+          "vacuum_mol": 7451,
+          "chloroform_mol": 7451,
+          "water_mol": 7451
+        },
+        "expected": {
+          "smiles_helm": 8466,
+          "vacuum_mol": 7451,
+          "chloroform_mol": 7451,
+          "water_mol": 7451,
+          "note": "1,015 条肽的 CHCl3/H2O 3DPSA 为空且无任何官方 3D MOL（vacuum 亦 404）；三个变体期望数均为 7,451。"
+        },
+        "download_summary": {
+          "generated_at": "2026-12-13T17:59:02+00:00",
+          "source_csv": "CycPeptMPDB_Peptide_All.csv",
+          "source_url_pattern": "http://cycpeptmpdb.com/static//peptides/{folder}/{file}",
+          "ids": 8466,
+          "variants": [
+            "vacuum",
+            "chloroform",
+            "water"
+          ],
+          "counts": {
+            "chloroform|cached": 20,
+            "chloroform|no_3DPSA": 1015,
+            "chloroform|ok": 7431,
+            "vacuum|404": 1015,
+            "vacuum|cached": 20,
+            "vacuum|ok": 7431,
+            "water|cached": 20,
+            "water|no_3DPSA": 1015,
+            "water|ok": 7431
+          },
+          "bytes_downloaded_this_run": 125995796,
+          "circuit_open": false
+        },
+        "smiles_package": {
+          "generated_at": "2026-12-13T17:45:10+00:00",
+          "source_csv": "CycPeptMPDB_Peptide_All.csv",
+          "source_url": "http://cycpeptmpdb.com/download/",
+          "rows_in_source": 8466,
+          "smiles_rows": 8466,
+          "bad_rows": [],
+          "smiles_file": {
+            "name": "cycpeptmpdb_smiles.smi",
+            "bytes": 1532782,
+            "sha256": "f1f40a0e4d537336844b3671bb08b67397d5ee3b4da784da89315bf5ac8071a8"
+          },
+          "helm_file": {
+            "name": "cycpeptmpdb_helm.csv",
+            "bytes": 5825820,
+            "sha256": "2c541c9a971cc8268a62551c8bd520622907334be89ac6024588e965b505e512"
+          },
+          "format_note": "SMILES file: <SMILES>\\t<CycPeptMPDB_ID_#>; HELM CSV preserves official HELM/URL/Sequence columns."
+        },
+        "rdkit_check": {
+          "checked": 8466,
+          "bad": 0,
+          "bad_examples": [],
+          "tool": "RDKit",
+          "rdkit_version": "2026.09.3",
+          "checked_at": "2026-12-13T17:54:05+00:00"
+        },
+        "inventory": {
+          "path": "cycpeptmpdb/structures_inventory.csv",
+          "bytes": 5106183,
+          "sha256": "e34ed075234fe1d7339ff01681ac52eb3799ef02d108f1f0dc0e8a40b5bae7a5",
+          "rows": 25398
+        },
+        "missing": {
+          "path": "cycpeptmpdb/structures_missing.csv",
+          "bytes": 371524,
+          "sha256": "2390b7eea62992f09580999addbc0a9ae454b4ab6f6c9c89f29fd7ade3d51d68",
+          "rows": 3045
+        },
+        "zip": {
+          "path": "cycpeptmpdb/CycPeptMPDB_3D_SMILES.zip",
+          "bytes": 32146910,
+          "sha256": "1c3c6b45b52a946e143d3bd5ea538451e2c77c6351bc0538029f1bad99118262",
+          "mol_counts": {
+            "vacuum": 7451,
+            "chloroform": 7451,
+            "water": 7451
+          }
+        },
+        "notes": [
+          "MOL 文件为 CycPeptMPDB 官方逐肽 3D 结构（真空/氯仿/水），未在本地生成构象。",
+          "SMILES/HELM 来自官方 CycPeptMPDB_Peptide_All.csv，SMILES 共 8,466 条。",
+          "下载器校验 M  END、原子数与 z 坐标非零；氯仿/水缺失由官方 3DPSA 列为空决定。"
+        ]
+      }
+    },
+    "npmmpd": {
+      "source": "https://swemacrocycledb.com/download",
+      "license_note": "About 页未找到明确许可文本；站点声明数据可下载用于建模；公开再分发前需核实论文/Figshare 许可。",
+      "files": [
+        {
+          "path": "npmmpd/Overall.csv",
+          "bytes": 3706444,
+          "sha256": "d81c634610dcb85f52e30b81b15852bacd704d929bf113329415645e50fd6763",
+          "rows": 6585,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/PAMPA.csv",
+          "bytes": 2239651,
+          "sha256": "349f1bccff2b00f0534d54ddbdcaa4239c54b2224192366c62cf708258be69dc",
+          "rows": 3985,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/Caco-2.csv",
+          "bytes": 1054381,
+          "sha256": "42ede53e989ba3714d7311331a30bfd6da4288cfcfe4fc542914cd2610e916f2",
+          "rows": 1808,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/MDCK.csv",
+          "bytes": 375072,
+          "sha256": "2b13985137e63461ff26bee04205925f0cff482772f478de22dcc4247d0694e4",
+          "rows": 679,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/RRCK.csv",
+          "bytes": 4376,
+          "sha256": "c4e37b7538edc13e6fd23cc659c608791810b7ce3c922ec5b1bac96aa4b314a4",
+          "rows": 7,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/Others.csv",
+          "bytes": 65460,
+          "sha256": "6b08273a4e59714c00678298a882bab96c832f879c610d20ef0ec28e986cfbad",
+          "rows": 106,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2.csv",
+          "bytes": 1054381,
+          "sha256": "42ede53e989ba3714d7311331a30bfd6da4288cfcfe4fc542914cd2610e916f2",
+          "rows": 1808,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_er.csv",
+          "bytes": 223468,
+          "sha256": "f267baad568b0cadb80b4bc9a630f1bab9b22cfff1d8bf8ef9db0d5ee7f34683",
+          "rows": 405,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_er_plus.csv",
+          "bytes": 78051,
+          "sha256": "fd538603eba20f5d66af1ac5568b902c70b78f252ec3854cb351cf2999307bf5",
+          "rows": 132,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp.csv",
+          "bytes": 60454,
+          "sha256": "3715a00071c3f21e364ec2b31213d278c35652bcdcdbc5de4369596a6af2d0f7",
+          "rows": 101,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp_ab.csv",
+          "bytes": 317585,
+          "sha256": "f744f657ad5d743e07eca7409d28449e54c6538e09f48c8e40f3578529811a35",
+          "rows": 526,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp_ab_plus.csv",
+          "bytes": 84980,
+          "sha256": "29a6e4c85830fac8d63f7e97035a6bc2075c4826b22f8fe810ac0c6af4412cf0",
+          "rows": 144,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp_ba.csv",
+          "bytes": 218831,
+          "sha256": "e0aec70e78ce24deaba595bd705351fc4295d10f469961fa6f62665eab67e8ff",
+          "rows": 373,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp_ba_plus.csv",
+          "bytes": 73964,
+          "sha256": "62274a8ab4e4616553924f275e7686d7af91c24cb9ccd816eb8a8ecdac0653ef",
+          "rows": 126,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/caco_2_log_papp_plus.csv",
+          "bytes": 1262,
+          "sha256": "da46500f837141ee706cf6595d33b57be4fd1e02693bad7c3380d0f85d263de3",
+          "rows": 1,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck.csv",
+          "bytes": 375072,
+          "sha256": "2b13985137e63461ff26bee04205925f0cff482772f478de22dcc4247d0694e4",
+          "rows": 679,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_er.csv",
+          "bytes": 138513,
+          "sha256": "59a9b6a79ab955d2c9382cfce674d9a36e4aa24538c49d45ec4cec62c6c2d623",
+          "rows": 269,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_er_plus.csv",
+          "bytes": 4533,
+          "sha256": "45a261d080bc4987775546c894ecd32d42d9dad443108f26387bf83b8c7e0d34",
+          "rows": 5,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_log_papp.csv",
+          "bytes": 41876,
+          "sha256": "bdef1c762b9c5adcca1df9b1c01e3128f632e377610199bc381b2c4216d0bfed",
+          "rows": 62,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_log_papp_ab.csv",
+          "bytes": 162293,
+          "sha256": "38d585364326f0e82f2bf3785d51be392036595eba647fe7b575b422d9825d0f",
+          "rows": 299,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_log_papp_ab_plus.csv",
+          "bytes": 4624,
+          "sha256": "770086009486dd170851385d7d5640ca6fd8e8f03feaef9b79579c4453eaaa9a",
+          "rows": 5,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_log_papp_ba.csv",
+          "bytes": 22210,
+          "sha256": "c26b75e21fffd137b9c4548238fdb69f98e9b5f85bbf142b7d0d79577eb63057",
+          "rows": 34,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/mdck_log_papp_ba_plus.csv",
+          "bytes": 4635,
+          "sha256": "fa2857f81993a11f4249ee78d24a264393e58cf81338cf2c2390b520b15c3779",
+          "rows": 5,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/others.csv",
+          "bytes": 65460,
+          "sha256": "6b08273a4e59714c00678298a882bab96c832f879c610d20ef0ec28e986cfbad",
+          "rows": 106,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/others_er.csv",
+          "bytes": 29341,
+          "sha256": "e5ad3db9b452939542c19da1cfba256e55f349c118824f16c37df518d8ebab05",
+          "rows": 46,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/others_log_papp.csv",
+          "bytes": 32159,
+          "sha256": "a02549baec3cd94ab41bcb77cc28696d9568840c5bb6ac5800b0478e117a8099",
+          "rows": 52,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/others_log_papp_ab.csv",
+          "bytes": 2878,
+          "sha256": "b199e2b3e4eccc1d58a534fad8dec9e16e029d23c035e95ae5ea39f571ec9ca6",
+          "rows": 4,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/others_log_papp_ba.csv",
+          "bytes": 2888,
+          "sha256": "fdc2939debedb8dfaec80d0f016f3fe3513f966abf5e47bf48ff7bb6967dbf9e",
+          "rows": 4,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/pampa.csv",
+          "bytes": 2239651,
+          "sha256": "349f1bccff2b00f0534d54ddbdcaa4239c54b2224192366c62cf708258be69dc",
+          "rows": 3985,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/pampa_log_papp.csv",
+          "bytes": 243573,
+          "sha256": "3df12c1f9d5b7572b38dac35d7f84b7ec217cd372e1d248764137cb1ceb06638",
+          "rows": 355,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/pampa_log_peff.csv",
+          "bytes": 1996680,
+          "sha256": "b3b7c70506e76a7521d2ad2205e654aab532962993a29dc3ea45586a90ea3827",
+          "rows": 3630,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/rrck.csv",
+          "bytes": 4376,
+          "sha256": "c4e37b7538edc13e6fd23cc659c608791810b7ce3c922ec5b1bac96aa4b314a4",
+          "rows": 7,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/rrck_er.csv",
+          "bytes": 2124,
+          "sha256": "1fb1b7a0f79dab77f6135686c6aff4745088b69338bb448696d7cc9d3de40fe2",
+          "rows": 3,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/rrck_log_papp_ab.csv",
+          "bytes": 1729,
+          "sha256": "b1d143c46236b63225cd4eb036b04f6181fb185ae49ee371b4185009e9542a1a",
+          "rows": 2,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        },
+        {
+          "path": "npmmpd/endpoints/rrck_log_papp_ba.csv",
+          "bytes": 1727,
+          "sha256": "a5e9d6f10f13a6c1f3db0d50b77ab4d5917ebfd5fce8029faec0558f662d4494",
+          "rows": 2,
+          "cols": 41,
+          "header": [
+            "ID",
+            "Original_ID",
+            "Common_name",
+            "SMILES",
+            "Standardise_SMILES",
+            "Value",
+            "Unit",
+            "Endpoint",
+            "Standardized_Value",
+            "Standardized_Endpoint",
+            "No_symbol_Value",
+            "Assay"
+          ]
+        }
+      ],
+      "coverage": {
+        "overall_rows": 6585,
+        "overall_unique_ids": 4776,
+        "assays": {
+          "PAMPA": 3985,
+          "Caco-2": 1808,
+          "MDCK": 679,
+          "RRCK": 7,
+          "Others": 106
+        },
+        "endpoint_files": 29,
+        "endpoint_note": "endpoints/ 下 29 个 CSV 是同一批数据的多端点视图，存在重叠，不能相加；顶层 PAMPA/Caco-2/MDCK/RRCK/Others 按 assay 互斥，合计 6,585 行。",
+        "site_note": "站点 About 页仍写 4,602 unique / 5,638 datapoints；当前下载文件为 4,776 unique / 6,585 rows（Last Data Update June 2026）。"
+      }
+    },
+    "hemolytik": {
+      "source": "https://webs.iiitd.edu.in/raghava/hemolytik/",
+      "detail_source": "https://webs.iiitd.edu.in/raghava/hemolytik/display.php?details=<ID>",
+      "availability": "unavailable",
+      "availability_note": "2026-12-15 Ian 决定先记为不可用数据源：官方站点（webs.iiitd.edu.in/raghava/hemolytik/ 及父路径）与旧域名 crdd.osdd.net/raghava/hemolytik/ 均不可达，Wayback 无结构 ZIP 快照。保留本地已下载部分（序列表、6 分表、HemoPI FASTA、134 条详情），不再安排抓取/下载；若站点恢复或获官方数据副本再重开。",
+      "license_note": "Acknowledgment 页未找到明确许可文本；免费学术访问；公开再分发前需核实。",
+      "files": [
+        {
+          "path": "hemolytik/allsequences.txt",
+          "bytes": 169018,
+          "sha256": "dadb9335819fa46d14b539164a454927975a2716d3bc9aa64b9ebda01874adad",
+          "rows": 2970,
+          "cols": 7,
+          "header": [
+            "ID",
+            "SEQ",
+            "Cter-modification",
+            "Nter-modification",
+            "Linear/Cyclic",
+            "L/D/Mix",
+            "Non-natural-modification"
+          ]
+        },
+        {
+          "path": "hemolytik/naturalseqD.txt",
+          "bytes": 1222,
+          "sha256": "3e5667f5c28cab00fb60899948109030a8c908654b47c7ae2d943725fca9370a",
+          "rows": 44,
+          "cols": 2,
+          "header": [
+            "ID",
+            "SEQ"
+          ]
+        },
+        {
+          "path": "hemolytik/naturalseqL.txt",
+          "bytes": 63229,
+          "sha256": "5be3edbe83ca2ae2bb6a1464828a8557370e9ce35227b00793270ce5e069b71e",
+          "rows": 2388,
+          "cols": 2,
+          "header": [
+            "ID",
+            "SEQ"
+          ]
+        },
+        {
+          "path": "hemolytik/naturalseqmix.txt",
+          "bytes": 5846,
+          "sha256": "db1cb7a6689cf7cee96a63370e61d8a7f59376eea5b36ef8a9faf2ddf717c150",
+          "rows": 281,
+          "cols": 2,
+          "header": [
+            "ID",
+            "SEQ"
+          ]
+        },
+        {
+          "path": "hemolytik/nonnaturalseqD.txt",
+          "bytes": 120,
+          "sha256": "84d508c39ab7721fdf47d92cb32bcaa4c58f434be0ec63d8da018af579f729dd",
+          "rows": 2,
+          "cols": 3,
+          "header": [
+            "ID",
+            "SEQ",
+            "Non-natural-modification"
+          ]
+        },
+        {
+          "path": "hemolytik/nonnaturalseqL.txt",
+          "bytes": 14516,
+          "sha256": "db6ee2946d26b44d4756ddf668e63f701e383e288ee5c7708c2125b37fef4691",
+          "rows": 180,
+          "cols": 3,
+          "header": [
+            "ID",
+            "SEQ",
+            "Non-natural-modification"
+          ]
+        },
+        {
+          "path": "hemolytik/nonnaturalseqmix.txt",
+          "bytes": 3153,
+          "sha256": "4cffba4739a25a90fac191270ce183861d70183ad05cd7732364fec60dcb1a18",
+          "rows": 55,
+          "cols": 3,
+          "header": [
+            "ID",
+            "SEQ",
+            "Non-natural-modification"
+          ]
+        },
+        {
+          "path": "hemolytik/hemopi/ds1_main_main_neg.fa",
+          "bytes": 18571,
+          "sha256": "d5d0a12c4585fcd7b72278379cd6f9369bd67bd2353b0e836fff91a9e71171ab",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds1_main_main_pos.fa",
+          "bytes": 18571,
+          "sha256": "d5d0a12c4585fcd7b72278379cd6f9369bd67bd2353b0e836fff91a9e71171ab",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds1_validation_validation_neg.fa",
+          "bytes": 4689,
+          "sha256": "bdeecc735d94710bfee74ae1aa515dc3f5e08714e1286c082325c6148a3b2bc8",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds1_validation_validation_pos.fa",
+          "bytes": 4689,
+          "sha256": "bdeecc735d94710bfee74ae1aa515dc3f5e08714e1286c082325c6148a3b2bc8",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds2_main_main_neg.fa",
+          "bytes": 18806,
+          "sha256": "4f37b525986cbc484e98e8d0f9fcf970ee6794441b28ced04ed18d2c7f449b79",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds2_main_main_pos.fa",
+          "bytes": 18806,
+          "sha256": "4f37b525986cbc484e98e8d0f9fcf970ee6794441b28ced04ed18d2c7f449b79",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds2_validation_validation_neg.fa",
+          "bytes": 4463,
+          "sha256": "696025ee77dacad98a1a4b4270e2682119bacbebe3f15aac01ce9edbbb4013f5",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds2_validation_validation_pos.fa",
+          "bytes": 4463,
+          "sha256": "696025ee77dacad98a1a4b4270e2682119bacbebe3f15aac01ce9edbbb4013f5",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds3_main_main_neg.fa",
+          "bytes": 18757,
+          "sha256": "c1fbbe932f17de7d097a8f74d9e58eed5566679ae0824c8c6cb7ec372deb0dbf",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds3_main_main_pos.fa",
+          "bytes": 18757,
+          "sha256": "c1fbbe932f17de7d097a8f74d9e58eed5566679ae0824c8c6cb7ec372deb0dbf",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds3_validation_validation_neg.fa",
+          "bytes": 4681,
+          "sha256": "121d58140d3b164c292eceabb9e4111cc6770dcdfacbf299de73eb5509dd6391",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds3_validation_validation_pos.fa",
+          "bytes": 4681,
+          "sha256": "121d58140d3b164c292eceabb9e4111cc6770dcdfacbf299de73eb5509dd6391",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds4_main_main_neg.fa",
+          "bytes": 18791,
+          "sha256": "2ea59d13d82cc25c723a508866b8c7f7ca79c2f66f06fe303ba549072d5e4731",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds4_main_main_pos.fa",
+          "bytes": 18791,
+          "sha256": "2ea59d13d82cc25c723a508866b8c7f7ca79c2f66f06fe303ba549072d5e4731",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds4_validation_validation_neg.fa",
+          "bytes": 4387,
+          "sha256": "bcb552013683262937d7e8518a4b22aae5030db41fa3af4a8e6768498d61e513",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds4_validation_validation_pos.fa",
+          "bytes": 4387,
+          "sha256": "bcb552013683262937d7e8518a4b22aae5030db41fa3af4a8e6768498d61e513",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds5_main_main_neg.fa",
+          "bytes": 18623,
+          "sha256": "63f53a81e5d6c12ed78316190231cd95dfc352b337487995103788e2593ab603",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds5_main_main_pos.fa",
+          "bytes": 18623,
+          "sha256": "63f53a81e5d6c12ed78316190231cd95dfc352b337487995103788e2593ab603",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/ds5_validation_validation_neg.fa",
+          "bytes": 4547,
+          "sha256": "6b4a0731610d8f55bca8269e9b2bb023f6679eaf8b19d0440c9101f21c77c346",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/ds5_validation_validation_pos.fa",
+          "bytes": 4547,
+          "sha256": "6b4a0731610d8f55bca8269e9b2bb023f6679eaf8b19d0440c9101f21c77c346",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_1_dataset_main_neg.fa",
+          "bytes": 16627,
+          "sha256": "ac422da76e9c48f55f56de5abb2d169ad97f928d01835ece00c2bcd8f2477de4",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_1_dataset_main_pos.fa",
+          "bytes": 16356,
+          "sha256": "7e59f6f1b73bb681b7e0a3be6acfb811ccdfbfbcbeb94641ba264b4baff34a76",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_1_dataset_validation_neg.fa",
+          "bytes": 3918,
+          "sha256": "c02e6e50d7fe74389f231e035bbcbf8db06c1e5579c28d2f9ac4c8e870a2eb95",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_1_dataset_validation_pos.fa",
+          "bytes": 4037,
+          "sha256": "ba42d37a79b6b788e44d62b6d1d05a63fc86d5c00339963b414efd449a577e3c",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_2_dataset_main_neg.fa",
+          "bytes": 13417,
+          "sha256": "7a824f6aeea766d7a091ab9956c7aed532e8e2dfb93e858e9a343a8df676c294",
+          "sequences": 370
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_2_dataset_main_pos.fa",
+          "bytes": 16356,
+          "sha256": "1f5496f3f9748609913ca135c44974960c8fccf6323ba2b21a617a5162576f5a",
+          "sequences": 442
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_2_dataset_validation_neg.fa",
+          "bytes": 3179,
+          "sha256": "fa1882f0991c7162dd58d638cef1e8e63f008dfabefe765323284ad8fc48bebf",
+          "sequences": 92
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_2_dataset_validation_pos.fa",
+          "bytes": 4037,
+          "sha256": "a0ed325a408bc0fec9b25eb153bacf0e8ae495d86bf37835608d8c1be19dd948",
+          "sequences": 110
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_3_dataset_main_neg.fa",
+          "bytes": 19806,
+          "sha256": "056fb10149b7ac96eb2302582b0a43b9e58df86f48f3ebe861a20c1efca8601b",
+          "sequences": 590
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_3_dataset_main_pos.fa",
+          "bytes": 26387,
+          "sha256": "5646c9fb9494b17d235c601af3a2d01137064dd2cba69a18ee5f2460c46216a2",
+          "sequences": 708
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_3_dataset_validation_neg.fa",
+          "bytes": 4874,
+          "sha256": "0d2ebdb3cbe984f7543e7e20c12d3630acb6200ac7f9221f86c610abef7a607b",
+          "sequences": 148
+        },
+        {
+          "path": "hemolytik/hemopi/HemoPI_3_dataset_validation_pos.fa",
+          "bytes": 6597,
+          "sha256": "c8dd2f9f1bfd9fe594decc5c3d16762164f1bd639027dc6bb7640084c2b3d111",
+          "sequences": 177
+        },
+        {
+          "path": "hemolytik/hemolytik_details.jsonl",
+          "bytes": 112755,
+          "sha256": "e5cfa236455838a6a58e04378ec26f9895c04b2d78d2cdc503a2040859be3efa",
+          "rows": 134,
+          "unique_ids": 134
+        }
+      ],
+      "details_raw": {
+        "file_count": 134,
+        "total_bytes": 2465571,
+        "digest": "6bfe5eeb3667f0d1f113963ff00c6a5a19c9c7e903ddb61824e1609ba134230e"
+      },
+      "coverage": {
+        "allsequences_rows": 2970,
+        "nonnatural_modified_rows": 237,
+        "linear_cyclic": {
+          "Linear": 2669,
+          "Cyclic": 301
+        },
+        "stereochemistry": {
+          "L": 2583,
+          "Mix": 340,
+          "D": 47
+        },
+        "split_tables_sum": 2950,
+        "split_note": "六张 natural/non-natural 分表合计 2,950，比总表少 20 条；分表含重复序列（naturalseqL 2,388 行仅 1,519 个唯一序列），且 naturalseqL 从 ID 1002 开始。总表 allsequences.txt 为权威序列清单。",
+        "detail_rows": {
+          "rows": 134,
+          "unique_ids": 134
+        }
+      },
+      "structures": {
+        "status": "unavailable",
+        "downloaded": 0,
+        "official_zips": [
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/allstructures.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/naturallinear.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/naturalcyclic.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/nonnaturalcyclic.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/nonnaturallinear.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/Dlinear.zip",
+          "https://webs.iiitd.edu.in/raghava/hemolytik/str_mod/Dcyclic.zip"
+        ],
+        "last_probe": "2026-12-13 UTC: HTTPS SSLEOFError; HTTP RemoteDisconnected. 2026-12-15 复核: webs.iiitd.edu.in/raghava/（父路径）与旧官方域名 crdd.osdd.net/raghava/hemolytik/ 同样失败（HTTPS SSLEOFError / HTTP RemoteDisconnected）；Wayback 仅存首页快照（2026-11-02），7 个 ZIP 在 webs/crdd 两域名下均无快照。未使用代理/缓存绕过。",
+        "user_report": "2026-12-15 用户报告 Hemolytik 网站已关闭。",
+        "note": "2026-12-15 Ian 决定先记为不可用数据源；结构 ZIP 0/7、详情 134/2,970 保留为缺口记录，不再追补。若站点恢复或获官方数据副本，放入 str_mod/ 后重跑校验与清单。"
+      }
+    },
+    "dbaasp": {
+      "source": "https://dbaasp.org/exports/",
+      "license_note": "DBAASP Terms: data openly available and may be accessed, downloaded, copied, used, adapted, and redistributed without restriction; attribution required.",
+      "files": [
+        {
+          "path": "dbaasp/dbaasp_antibiofilm.csv",
+          "bytes": 238523,
+          "sha256": "def7e92d0dc7740c73474dc5c42905b8ed91b2b8f98b5b919b89584b5e5f5e5f",
+          "rows": 2606,
+          "cols": 10,
+          "header": [
+            "Peptide ID",
+            "Peptide Sequence",
+            "Target Species",
+            "Activity Measure",
+            "Activity",
+            "Unit",
+            "Medium",
+            "CFU",
+            "Note",
+            "Reference"
+          ]
+        },
+        {
+          "path": "dbaasp/dbaasp_fasta.fasta",
+          "bytes": 1345915,
+          "sha256": "b37d83b7d3f88e20e0e57d7769a4905841106ca10435603093c30f0096789e5b",
+          "sequences": 24871
+        },
+        {
+          "path": "dbaasp/dbaasp_hemolytic_cytotoxic.csv",
+          "bytes": 1746463,
+          "sha256": "f7fd6487a02237d5247cd3d850972a3b841c7bdbda0718c1711921db6df17327",
+          "rows": 23692,
+          "cols": 8,
+          "header": [
+            "Peptide ID",
+            "Peptide Sequence",
+            "Target Cell",
+            "Activity Measure for Lysis",
+            "Peptide Concentration",
+            "Unit",
+            "Note",
+            "Reference"
+          ]
+        },
+        {
+          "path": "dbaasp/dbaasp_peptides.csv",
+          "bytes": 2756273,
+          "sha256": "8e9a363d75a9bd25149b87ead402dad949a20783ab1e93a884ae23ac53aed913",
+          "rows": 25542,
+          "cols": 9,
+          "header": [
+            "ID",
+            "COMPLEXITY",
+            "NAME",
+            "N TERMINUS",
+            "SEQUENCE",
+            "C TERMINUS",
+            "SYNTHESIS TYPE",
+            "TARGET GROUP",
+            "TARGET OBJECT"
+          ]
+        },
+        {
+          "path": "dbaasp/dbaasp_target_activity.csv",
+          "bytes": 17559833,
+          "sha256": "2c75ac30561e6af6a3416700fab6b431136da5cb20b7cdb37ab1d37e0a71321b",
+          "rows": 197338,
+          "cols": 13,
+          "header": [
+            "Peptide ID",
+            "Peptide Sequence",
+            "Target Species",
+            "Activity Measure",
+            "Activity",
+            "Unit",
+            "pH",
+            "Ionic Strength mM",
+            " \"Salt Type\"",
+            "Medium",
+            "CFU",
+            "Note"
+          ]
+        }
+      ],
+      "raw_segments": {
+        "file_count": 119,
+        "total_bytes": 29356039,
+        "digest": "2e370d868a9a9418e5e89a860ff88b891f9a2b4cba664f5eb86d8dd3478e3217"
+      },
+      "export_manifest": "dbaasp/export_manifest.json",
+      "coverage": {
+        "peptides_rows": 25542,
+        "peptides_unique_ids": 25542,
+        "hemolytic_cytotoxic_rows": 23692,
+        "hemolytic_cytotoxic_unique_ids": 14221,
+        "target_activity_rows": 197338,
+        "target_activity_unique_ids": 24919,
+        "antibiofilm_rows": 2606,
+        "antibiofilm_unique_ids": 773,
+        "fasta_sequences": 24871,
+        "fasta_missing_vs_peptides": 671,
+        "multichain_rows": 675,
+        "fasta_note": "FASTA 共 24,871 条；671 条多链记录（Multimer 435 + Multi-Peptide 236）未进入 FASTA，其序列仍在 dbaasp_peptides.csv 中以空格分隔多链。非核糖体肽 FASTA 前缀为 DBAASPN_，核糖体为 DBAASPR_，合成为 DBAASPS_。",
+        "complexity": {
+          "Multimer": 439,
+          "Multi-Peptide": 236,
+          "Monomer": 24867
+        },
+        "synthesis_type": {
+          "Ribosomal": 3329,
+          "Synthetic": 21364,
+          "Nonribosomal": 849
+        },
+        "sequence_features": {
+          "contains_space": 675,
+          "contains_X": 4829,
+          "contains_lowercase": 3463
+        },
+        "hemolytic_activity_measures_top": [
+          [
+            "50% Hemolysis",
+            4114
+          ],
+          [
+            "IC50",
+            1775
+          ],
+          [
+            "10% Hemolysis",
+            1668
+          ],
+          [
+            "0% Hemolysis",
+            1354
+          ],
+          [
+            "-",
+            1174
+          ],
+          [
+            "5% Hemolysis",
+            812
+          ],
+          [
+            "50% Cell death",
+            766
+          ],
+          [
+            "50% Cytotoxicity",
+            572
+          ],
+          [
+            "<5% Hemolysis",
+            503
+          ],
+          [
+            "100% Hemolysis",
+            423
+          ],
+          [
+            "1% Hemolysis",
+            340
+          ],
+          [
+            "2% Hemolysis",
+            299
+          ]
+        ],
+        "target_activity_measures_top": [
+          [
+            "MIC",
+            142133
+          ],
+          [
+            "MBC",
+            13866
+          ],
+          [
+            "IC50",
+            10347
+          ],
+          [
+            "-",
+            6850
+          ],
+          [
+            "LC",
+            2124
+          ],
+          [
+            "MIC50",
+            1769
+          ],
+          [
+            "MIC90",
+            1693
+          ],
+          [
+            "MFC",
+            1280
+          ],
+          [
+            "IC50 I",
+            1139
+          ],
+          [
+            "EC50",
+            1047
+          ],
+          [
+            "LD50",
+            907
+          ],
+          [
+            "LC50",
+            755
+          ]
+        ]
+      },
+      "structures": {
+        "source": {
+          "detail_api": "https://dbaasp.org/peptides/<id>",
+          "pdb_download": "https://files.rcsb.org/download/<PDBID>.pdb",
+          "md_representative_api": "https://dbaasp.org/peptides/<entity_id>/mds-models/representative-structure"
+        },
+        "detail_extract": {
+          "rows": 25542,
+          "unique_ids": 25542
+        },
+        "detail_download_summary": {
+          "generated_at": "2026-12-13T18:25:31+00:00",
+          "source_ids": 25542,
+          "already_done": 9691,
+          "attempted": 15851,
+          "ok": 15851,
+          "missing_http_4xx": 0,
+          "errors": 0,
+          "rows_total": 25542,
+          "workers": 6,
+          "circuit_open": false,
+          "output": "dbaasp_details.jsonl"
+        },
+        "smiles": {
+          "peptides_with_top_level": 25272,
+          "top_level_entries": 47252,
+          "peptides_with_monomer_level": 675,
+          "monomer_level_entries": 2816,
+          "unique_smi_lines": 47252,
+          "bad_smiles_entries": 0,
+          "smi_file": {
+            "name": "dbaasp_smiles_top_level.smi",
+            "bytes": 19045753,
+            "sha256": "76e343898ca434b64da79ce47649e82f169c5cbba068e3ba31b7d802887a2578"
+          },
+          "csv_file": {
+            "name": "dbaasp_smiles_all.csv",
+            "bytes": 28078248,
+            "sha256": "4b04303eb46585465765c97f4801946411f00ea93f9d347e68ed51585792b237"
+          }
+        },
+        "rdkit_check": {
+          "checked": 50068,
+          "bad": 0,
+          "bad_examples": [],
+          "tool": "RDKit",
+          "rdkit_version": "2026.09.3",
+          "checked_at": "2026-12-13T18:26:16+00:00"
+        },
+        "pdb_index": {
+          "pdb_references": 763,
+          "unique_pdb_ids": 599,
+          "peptides_with_pdb": 641,
+          "resolved_overrides": 1,
+          "index_file": {
+            "name": "dbaasp_pdb_index.csv",
+            "bytes": 95349,
+            "sha256": "cfb2b7c520c22baf55da6cb09a7a9da899af5c1743d714e2fec0837fafdf2d2b"
+          },
+          "ids_file": {
+            "name": "dbaasp_pdb_ids.txt",
+            "lines": 599,
+            "sha256": "6674e89af5c4f9577ca124f322ee9e49b7371a8cad63febc50a6a576fd0a2c9b"
+          }
+        },
+        "md_index": {
+          "entities": 9257,
+          "unique_entity_ids": 9070,
+          "peptide_entities": 9070,
+          "monomer_entities": 187,
+          "peptides_with_md": 9276,
+          "index_file": {
+            "name": "dbaasp_md_index.csv",
+            "bytes": 1817696,
+            "sha256": "24f4fe3ee60b93edcb7b8a739bd35a6e7ebb9c7c6c6a869ef7435897eb7c78ef"
+          },
+          "ids_file": {
+            "name": "dbaasp_md_entity_ids.txt",
+            "lines": 9257,
+            "sha256": "6ad8a774360fc87f6f4ff0c36c7efe25a94aa423ffd74b571bc13a66f967064e"
+          }
+        },
+        "files_present": {
+          "pdb": 593,
+          "pdb_cif": 6,
+          "md_representative": 9069
+        },
+        "download_summary": {
+          "generated_at": "2026-12-13T18:34:23+00:00",
+          "jobs": 9070,
+          "kinds": [
+            "md"
+          ],
+          "ok": 8353,
+          "cached": 716,
+          "missing_or_4xx": 0,
+          "errors": 1,
+          "bytes_downloaded": 195976587,
+          "workers": 4,
+          "circuit_open": false
+        },
+        "inventory": {
+          "path": "dbaasp/structures/dbaasp_structures_inventory.csv",
+          "bytes": 2147498,
+          "sha256": "fe2b26806576eafa1d9d99852cad673cb1cef21cf2d274d4eeacb4ac4069456b",
+          "rows": 9669
+        },
+        "missing": {
+          "path": "dbaasp/structures/dbaasp_structures_missing.csv",
+          "bytes": 165,
+          "sha256": "ef359908a73f246e45bd06a51214479fc2a0f662e23a4f4f70ee31637961f9ce",
+          "rows": 1
+        },
+        "zip": {
+          "path": "dbaasp/DBAASP_3D_SMILES.zip",
+          "bytes": 162352613,
+          "sha256": "7fe3c943c34a00a87482f6a9bedfdb0921a7c89a38e9d29136c001170c1905ef",
+          "pdb_files": 593,
+          "pdb_cif_files": 6,
+          "md_representative_files": 9069
+        },
+        "notes": [
+          "SMILES 从 DBAASP 详情 API 逐条提取；同一肽可有多条互变异构体 SMILES，按官方 smiles.id 标注。",
+          "多链肽的 SMILES/PDB 在 monomer 级；索引同时保留 peptide_id 与 monomer_id，不把单体 SMILES 拼成复合物 SMILES。",
+          "实验 3D 结构从 RCSB 下载标准 4 字符 PDB；DBAASP 的 1XKM_1 等链后缀映射到 1XKM。",
+          "6 个条目 RCSB 仅提供 mmCIF（4V7L、8AN9、8ANO、8AOO、9D7R、9DFC），以官方 .cif 放入 pdb_cif/。",
+          "名称/URL 冲突见 pdb_id_resolution.json：77NRF_2 为笔误，实际条目 7NRF；2NOV 保留（2N0V 亦存在，pdbFileUrl 指向 2NOV）；4 条 pdbUrl 为 UNRE 占位。",
+          "MD 模型仅打包官方 representative PDB（约 10–35 KB/条）；DCD/PSF 轨迹已索引但未下载。"
+        ]
+      }
+    },
+    "pubchem_monomers": {
+      "source": "https://pubchem.ncbi.nlm.nih.gov/rest/pug",
+      "license_note": "PubChem 数据为公共领域声明（无使用限制）；逐条记录含 CID 与 source_url 可回溯官方条目。",
+      "files": [
+        {
+          "path": "pubchem_monomers/monomers.csv",
+          "bytes": 104369,
+          "sha256": "cced94ea7b7976e4b38e8800b803431853076d7c50efffca4d0b582b2555ae60"
+        },
+        {
+          "path": "pubchem_monomers/raw/pubchem_monomers.jsonl",
+          "bytes": 215706,
+          "sha256": "2da5c9b83ea94a156294000728a3aef9b7090764123b33aaf58c128a0f0f2c5b"
+        },
+        {
+          "path": "pubchem_monomers/provenance.json",
+          "bytes": 69045,
+          "sha256": "4fd38e5d7d0232c90511e48a7dd2cc5be03073bfa1ce481104dc589e7f02dba3"
+        },
+        {
+          "path": "pubchem_monomers/README.md",
+          "bytes": 3244,
+          "sha256": "517f9aaee4cb66f34e4ff7ddc9e7149e9fa7aaae135c478975e11a3e8d05927c"
+        },
+        {
+          "path": "pubchem_monomers/SHA256SUMS.txt",
+          "bytes": 11163,
+          "sha256": "111331b1b263edbb97b155c79fe1fc179598f4a9be536608f692e949213ba56f"
+        },
+        {
+          "path": "pubchem_monomers/PubChem_ProtectedAminoAcids.zip",
+          "bytes": 376470,
+          "sha256": "d2ff745ce366e7eb55ad47a81a967ffd2134f08bafb8b895af06e46218877b8d"
+        }
+      ],
+      "coverage": {
+        "targets": 129,
+        "retrieved": 129,
+        "status_counts": {
+          "verified": 128,
+          "not_found": 1
+        },
+        "sdf_3d": 128,
+        "sdf_2d": 0,
+        "csv_rows": 129,
+        "generated_at": "2026-12-24T16:59:36+00:00",
+        "zip_sha256": "d2ff745ce366e7eb55ad47a81a967ffd2134f08bafb8b895af06e46218877b8d"
+      }
+    }
+  },
+  "checks": {
+    "pubchem_monomers_all_retrieved": true,
+    "pubchem_monomers_csv_rows_match_targets": true,
+    "pubchem_monomers_sdf_per_target": true,
+    "pubchem_monomers_no_parse_or_stereo_failures": true,
+    "cyc_assay_union_matches_all": true,
+    "cyc_monomer_analog_covers_all": true,
+    "cyc_smiles_rows_8466": true,
+    "cyc_smiles_rdkit_parseable": true,
+    "cyc_vacuum_mol_7451": true,
+    "cyc_chloroform_mol_7451": true,
+    "cyc_water_mol_7451": true,
+    "npmmpd_assay_rows_sum": 6585,
+    "npmmpd_assay_sum_equals_overall": true,
+    "dbaasp_peptides_unique_25542": true,
+    "dbaasp_hemolytic_unique_14221": true,
+    "dbaasp_fasta_sequences_24871": true,
+    "dbaasp_detail_rows_25542": true,
+    "dbaasp_smiles_rdkit_parseable": true,
+    "dbaasp_pdb_files_match_index": true,
+    "dbaasp_md_files_match_index": true,
+    "hemolytik_detail_complete": false,
+    "hemolytik_split_sum_matches_all": false,
+    "hemolytik_structure_zips_present": false
+  },
+  "known_gaps": [
+    "CycPeptMPDB 3D 结构为逐肽 MOL（真空/氯仿/水），非单一 SDF 批量包；1,015 条肽官方无任何 3D MOL（真空 404、CHCl3/H2O 3DPSA 为空）。",
+    "CycPeptMPDB 3D MOL 只做格式与坐标非零检查，未做几何优化、手性或构象一致性复核。",
+    "Hemolytik 六张分表并非总表完整分区（少 20 条，且含重复序列）；以 allsequences.txt 为准。",
+    "Hemolytik 活性值需逐条详情页解析；当前仅 134/2,970，站点在抓取 134 条后触发限流/TLS 拒绝；2026-12-15 用户报告网站已关闭、Ian 决定先记为不可用数据源，剩余 2,836 条不再追补（缺口保留记录）。",
+    "Hemolytik 官方结构 ZIP（str_mod/allstructures.zip 及六个分类包）0/7：2026-12-13 探测 HTTPS SSLEOFError、HTTP RemoteDisconnected，2026-12-15 复核父路径与旧域名 crdd.osdd.net 同样不可达，用户报告网站已关闭；Wayback 无 ZIP 快照；未使用代理/缓存绕过；2026-12-15 Ian 决定先记为不可用数据源，不再追补（缺口保留记录）。",
+    "NPMMPD 站点当前数据量大于 About/论文中的 4,602 unique / 5,638 datapoints；清单同时保留两组数字。",
+    "CycPeptMPDB/NPMMPD/Hemolytik 未找到明确再分发许可；公开再分发前需向数据方确认。",
+    "DBAASP SMILES 从详情 API 逐条提取；同一肽可有多条互变异构体 SMILES；部分肽无 SMILES/PDB/MD 模型，已在索引与缺口清单中保留。",
+    "DBAASP 实验 PDB 以 RCSB 4 字符标准条目打包（链后缀映射到标准 ID）；6 个条目仅 RCSB mmCIF（已放入 pdb_cif/）；77NRF_2→7NRF 名称笔误已按 pdbUrl 解析，2NOV/2N0V 歧义保留名称 ID，4 条 pdbUrl 为 UNRE 占位。",
+    "DBAASP MD 仅打包 representative PDB，DCD/PSF 轨迹已索引但未下载；个别实体 presign/S3 返回 404（如 peptide 806），记入 missing CSV。",
+    "DBAASP FASTA 为 24,871 条，少于肽表 25,542：671 条多链记录未导出到 FASTA，但序列仍保存在 dbaasp_peptides.csv（多链以空格分隔）。",
+    "DBAASP target-activity 覆盖 24,919 个肽，623 个肽无靶标活性记录；antibiofilm 覆盖 773 个肽。",
+    "3D 结构仅做格式与坐标非零检查，未做外部几何/能量复核；未知性质仍应显示「未知—待验证」。",
+    "本次仅完成数据下载与校验，尚未把外部数据规范化或接入 pepsynth。",
+    "PubChem 单体包：1 个目标官方无条目（not_found，别名轨迹见 pubchem_monomers/provenance.json）；status_counts 其余项见 coverage。",
+    "结构数据三层架构：building-block 级官方机读数据 = PubChem 单体包（129 目标，SMILES/InChI/SDF）；环肽/修饰肽参考结构 = CycPeptMPDB + DBAASP 结构包；完整受保护肽整肽结构 = pepsynth depict 管线按需生成（外部源只到单体级，无全保护肽收录）；三层组合说明见 STRUCTURE_SOURCES.md。"
+  ]
+}

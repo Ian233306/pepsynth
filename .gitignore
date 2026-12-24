@@ -22,4 +22,9 @@ data/public/backtest_rows.csv
 .peptiverse/
 
 # 外部数据库批量下载（体积大、可重新拉取；原始 URL 与校验见本地 manifest）
-data/external/
+# 数据产物（原始表/结构包/SDF/raw）保持本地；脚本、文档与校验清单入库
+data/external/*
+!data/external/scripts/
+!data/external/MANIFEST.json
+!data/external/STRUCTURE_VERIFICATION.json
+!data/external/*.md
