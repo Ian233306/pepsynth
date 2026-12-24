@@ -18,6 +18,7 @@ strategies:
       c_term_form: [amide]
       length_max: 40
     resin_linker: Rink Amide MBHA 或 Rink Amide ChemMatrix（PEG 基质，溶胀好）
+    resin_family: [ps, peg]      # Rink Amide MBHA=PS / ChemMatrix=PEG
     protection: Fmoc/tBu 正交；Cys 用 Trt 或 Acm；His 用 Trt；Arg 用 Pbf；Trp 用 Boc 或不保护
     fragmentation: 不片段化，全长度逐残基合成
     coupling_plan: 默认单偶联；位阻残基与疏水热点双偶联；Asp-Gly 位点避免碱性长时间暴露
@@ -44,6 +45,7 @@ strategies:
       c_term_form: [acid]
       length_max: 40
     resin_linker: Wang 树脂（聚苯乙烯或 PEG 基质）
+    resin_family: [ps, peg]      # 聚苯乙烯或 PEG 基质
     protection: Fmoc/tBu 正交；Cys 用 Trt 或 Acm；His 用 Trt；Arg 用 Pbf
     fragmentation: 不片段化，全长度逐残基合成
     coupling_plan: 默认单偶联；位阻残基与疏水热点双偶联
@@ -69,6 +71,7 @@ strategies:
       c_term_form: [acid]
       length_max: 60
     resin_linker: 2-氯三苯甲基氯（2-CTC）树脂
+    resin_family: [ps]           # 2-CTC 为 PS 低载量基质
     protection: Fmoc/tBu 或 Fmoc/侧链酸敏感保护；可在温和酸条件下脱除 linker 而保留侧链保护
     fragmentation: 可作为片段合成的固相载体，温和裂解得到带保护基的片段
     coupling_plan: 默认单偶联；位阻残基双偶联
@@ -95,6 +98,7 @@ strategies:
       c_term_form: [amide]
       length_max: 60
     resin_linker: Sieber Amide 或 PAL 树脂
+    resin_family: [ps]           # Sieber/PAL 为 PS 基质
     protection: Fmoc/tBu 正交；侧链保护可在温和酸条件下保留
     fragmentation: 可作为片段合成的固相载体
     coupling_plan: 默认单偶联；位阻残基双偶联
@@ -120,6 +124,7 @@ strategies:
     applies_when:
       c_term_form: [amide]
     resin_linker: MBHA 树脂
+    resin_family: [ps]           # MBHA 为 PS 基质
     protection: Boc/Bzl 正交；侧链多用苄基类保护
     fragmentation: 不片段化
     coupling_plan: 默认单偶联；需耐受 TFA 反复去保护
@@ -145,6 +150,7 @@ strategies:
     applies_when:
       length_min: 30
     resin_linker: 片段用 2-CTC 或 Sieber 等温和裂解树脂合成；液相缩合
+    resin_family: [ps]           # 片段树脂 2-CTC/Sieber 为 PS
     protection: 片段保留侧链保护，缩合位点正交脱保护
     fragmentation: 按 10–20 残基切分，避开 Asp-Gly、Pro、N 端位阻位点作为切点
     coupling_plan: 片段缩合需更强活化体系；控制浓度以抑制环化与聚集
@@ -172,6 +178,7 @@ strategies:
       length_min: 30
       min_cys: 1
     resin_linker: 两段分别固相合成；N 段为硫酯或可原位生成硫酯的 linker
+    resin_family: [ps]           # 两段常规 PS/PEG 固相合成，默认按 PS 记
     protection: N 段 C 端硫酯；C 段 N 端为 Cys；侧链保护需与连接条件兼容
     fragmentation: 在 Cys 位点切分，连接后可能需要脱硫以得到天然残基
     coupling_plan: 连接在变性条件下进行；需控制浓度与 pH
@@ -197,6 +204,7 @@ strategies:
     applies_when:
       requires_cyclization: true
     resin_linker: 依据 C 端形式选择；头尾环化常配合 2-CTC 或 Sieber 等温和裂解树脂
+    resin_family: [ps]           # 环化常配 2-CTC/Sieber（PS）
     protection: 环化位点需正交保护（如侧链 Alloc/ivDde、Mtt），主链用 Fmoc
     fragmentation: 视长度决定是否先片段化再环化
     coupling_plan: 环化前先线性肽纯化；固相环化（假稀释）或溶液相高稀释环化
@@ -221,6 +229,7 @@ strategies:
     applies_when:
       requires_label: true
     resin_linker: 依据 C 端形式选择；需保留可正交脱除的偶联位点
+    resin_family: [ps, peg]      # 依 C 端形式，同 RINK/WANG
     protection: 偶联位点用正交保护基（如 Mtt、Mmt、ivDde、Alloc）
     fragmentation: 视长度决定是否片段化
     coupling_plan: 肽合成并纯化后再引入标记物，避免标记物干扰 SPPS 条件
@@ -245,6 +254,7 @@ fallbacks:
     method: Fmoc-SPPS
     recommended: false
     resin_linker: 依 C 端形式选择 Rink Amide 或 Wang
+    resin_family: [ps, peg]      # 依 C 端形式 Rink Amide 或 Wang
     protection: Fmoc/tBu 正交
     fragmentation: 不片段化
     coupling_plan: 关键位点双偶联
@@ -265,6 +275,7 @@ fallbacks:
     method: 待人工指定
     recommended: false
     resin_linker: 待人工指定
+    resin_family: []
     protection: 待人工指定
     fragmentation: 待人工指定
     coupling_plan: 待人工指定

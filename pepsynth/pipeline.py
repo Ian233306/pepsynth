@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from . import __version__
+from .coupling import coupling_advice, swelling_advice
 from .depict import describe_structure, options_from_context, sign_structure_metadata
 from .dimensions import build_dimensions
 from .models import AnalysisContext, ManualEntry, MechanismRef, Report
@@ -144,4 +145,6 @@ def analyze(
         manual_entries=applied,
         properties=props,
         structure=structure,
+        coupling_advice=coupling_advice(risks),
+        swelling_advice=swelling_advice(strategies),
     )

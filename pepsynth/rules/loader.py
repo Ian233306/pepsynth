@@ -11,7 +11,14 @@ import yaml
 
 RULES_DIR = Path(__file__).parent
 
-_FILES = ("sequence_risks", "mechanisms", "strategies", "dimensions", "blocks")
+_FILES = (
+    "sequence_risks",
+    "mechanisms",
+    "strategies",
+    "dimensions",
+    "blocks",
+    "coupling_solvency",
+)
 
 # YAML 折叠标量（>）会把换行替换成空格，中文句子中间因此多出空格。
 # 只删除「两侧都是中日韩字符或全角标点」的空格，不影响中英混排与化学式。

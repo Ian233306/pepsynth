@@ -2604,6 +2604,8 @@ def test_annotate_sign_protecting_group_and_metal(tmp_path: Path, capsys) -> Non
         + sum(len(s.to_verify) for s in rep.strategies)
         + len(rep.properties.gaps)
         + len(st.to_verify)
+        + sum(len(c.to_verify) for c in rep.coupling_advice)
+        + sum(len(a.to_verify) for a in rep.swelling_advice)
     )
 
     # 金属签署：key 大小写不敏感（ga → Ga）

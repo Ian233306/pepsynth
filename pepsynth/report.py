@@ -292,6 +292,59 @@ def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str
         out.extend(_bullets(s.to_verify, "  "))
         out.append("")
 
+    # 3.x 缩合试剂建议（规则库转录，未经核验）
+    advice_base = len(report.strategies)
+    out.append(f"### 3.{advice_base + 1} 缩合试剂建议（按已触发风险场景）")
+    out.append("")
+    out.append(
+        "以下为规则库（coupling_solvency）对已收录对策与文献的整理转录，全部条目 "
+        "verified=false，未经逐条核验；使用前须按各条待验证项人工核对。"
+    )
+    out.append("")
+    for c in report.coupling_advice:
+        out.append(f"- **{c.key} {c.name}** · 匹配：{c.matched_by}")
+        if c.matched_risks:
+            out.append(f"  - 触发风险：{'、'.join(c.matched_risks)}")
+        out.append(f"  - 首选：{c.first_choice}")
+        if c.alternatives:
+            out.append("  - 备选：")
+            out.extend(_bullets(c.alternatives, "    "))
+        out.append(f"  - 依据：{c.rationale}")
+        if c.literature:
+            out.append("  - 来源文献（未经核验）：")
+            out.extend(_bullets(c.literature, "    "))
+        else:
+            out.append("  - 来源文献：库内暂无对应文献条目，待补")
+        if c.to_verify:
+            out.append("  - 待验证：")
+            out.extend(_bullets(c.to_verify, "    "))
+    out.append("")
+
+    out.append(f"### 3.{advice_base + 2} 树脂溶胀与溶剂体系（按候选策略树脂）")
+    out.append("")
+    out.append(
+        "以下为规则库（coupling_solvency）按树脂材质整理的溶胀/溶剂参考，全部条目 "
+        "verified=false，未经逐条核验；溶胀状态以所用树脂牌号的实测为准。"
+    )
+    out.append("")
+    for a in report.swelling_advice:
+        out.append(f"- **{a.key} {a.name}** · 匹配策略：{'、'.join(a.matched_strategies)}")
+        out.append(f"  - 适用树脂：{a.resins}")
+        out.append(f"  - 溶胀：{a.swelling}")
+        out.append(f"  - 偶联溶剂：{a.coupling_solvent}")
+        if a.notes:
+            out.append("  - 注意：")
+            out.extend(_bullets(a.notes, "    "))
+        if a.literature:
+            out.append("  - 来源文献（未经核验）：")
+            out.extend(_bullets(a.literature, "    "))
+        else:
+            out.append("  - 来源文献：库内暂无对应文献条目，待补")
+        if a.to_verify:
+            out.append("  - 待验证：")
+            out.extend(_bullets(a.to_verify, "    "))
+    out.append("")
+
     # 4 维度
     out.append(f"## 4. 工业困难点清单（{len(report.dimensions)} 维）")
     out.append("")

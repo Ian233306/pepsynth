@@ -44,6 +44,7 @@ def _build(tpl: dict[str, Any], recommended: bool | None = None) -> Strategy:
         name=tpl["name"],
         method=tpl["method"],
         resin_linker=tpl.get("resin_linker", ""),
+        resin_family=list(tpl.get("resin_family", [])),
         protection=tpl.get("protection", ""),
         fragmentation=tpl.get("fragmentation", ""),
         coupling_plan=tpl.get("coupling_plan", ""),

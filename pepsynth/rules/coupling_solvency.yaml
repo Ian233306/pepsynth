@@ -1,0 +1,118 @@
+version: 2026-12-24.1
+# 缩合试剂场景建议与树脂溶胀溶剂表。
+# 全部条目 verified=false：为规则库已有对策文本与已收录文献的整理转录，
+# 未经逐条核验；使用前须按 to_verify 人工核对，签署前不得视为已确认工艺。
+
+# 缩合试剂建议：scenario 为匹配键（coupling.py 按已触发风险 id 推导场景）。
+# default 恒触发；其余场景由对应风险 id 触发，多个场景命中时逐条并列输出。
+coupling_reagents:
+  - key: CR-DEFAULT
+    verified: false
+    scenario: default
+    name: 常规偶联基准体系
+    matched_by: 所有序列（基准建议）
+    first_choice: DIC/Oxyma Pure（各 1.0-1.2 当量，DMF，常规室温偶联）
+    alternatives:
+      - HATU/DIPEA（0.9-1.0 当量偶联试剂 + 约 2 当量碱）
+      - 疏水/簇集区段提高当量至约 2+2 并延长偶联时间
+    rationale: Oxyma 为低敏感度添加剂，DIC/Oxyma 是 Fmoc-SPPS 常规偶联的通用基线体系；HATU 作为备选强活化体系。
+    literature: []
+    to_verify:
+      - 核对当量、偶联时长与所用树脂载量及仪器平台的匹配
+      - 补充常规偶联体系的综述级文献来源
+
+  - key: CR-RACEMIZATION
+    verified: false
+    scenario: racemization
+    name: 消旋风险位点偶联体系
+    matched_by: 触发 RSK-RAC-01（His）/ RSK-RAC-02（Cys）/ RSK-NNA-02（D-构型）
+    first_choice: DIC/Oxyma Pure；强消旋风险位点（His/Cys/D-构型）改用 HATU/HOAt 或 DEPBT
+    alternatives:
+      - HATU/HOAt（约 0.9-1.0 当量 + 约 2 当量 DIPEA）
+      - DEPBT（对消旋具有显著抵抗性的偶联试剂）
+    rationale: 选用低消旋偶联体系，同时控制碱用量与温度、缩短活化时间；His 位点评估侧链保护（Trt/Tos/Boc）；D-构型残基规划手性分析监测。
+    literature:
+      - Yang Y et al. (2022) Org. Process Res. Dev. DOI:10.1021/acs.oprd.2c00144；Ye YH et al. (2005) Biopolymers. DOI:10.1002/bip.20201
+      - Kaiser T et al. (1996) Tetrahedron Lett. DOI:10.1016/0040-4039(95)02406-9
+    to_verify:
+      - 核对消旋抑制结论的适用条件（温度、碱、活化时间）与文献原文一致
+      - 结合序列确认是否需要手性 HPLC 或水解后手性分析
+
+  - key: CR-STERIC
+    verified: false
+    scenario: steric
+    name: 位阻位点偶联体系
+    matched_by: 触发 RSK-COU-01（位阻残基连续簇）/ RSK-NNA-01（α,α-二取代残基）
+    first_choice: HATU/DIPEA 强活化体系 + 该区段双偶联或延长偶联
+    alternatives:
+      - PyBOP/DIPEA
+      - DIC/Oxyma Pure 提高当量双偶联；必要时降低树脂载量
+    rationale: 位阻残基区段需要更强活化体系并配合双偶联/延长偶联；降低载量可减少分子间聚集对偶联的抑制。
+    literature: []
+    to_verify:
+      - 补充位阻偶联体系的文献来源（当前为规则库工程实践转录）
+      - 核对双偶联次数与时长是否与本序列聚集风险匹配
+
+  - key: CR-N-METHYL
+    verified: false
+    scenario: n_methyl
+    name: N-甲基化/环状仲胺残基偶联体系
+    matched_by: 触发 RSK-NNA-03
+    first_choice: HATU 或 COMU 强活化体系 + 双偶联/延长偶联
+    alternatives:
+      - 提高氨基酸当量（约 3-5 当量）并延长偶联时间
+      - 评估微波辅助偶联（Palasek 2007 条件体系）
+    rationale: 仲胺偶联速率低，需要强活化体系、更高当量与更长反应时间；同时评估该位点 DKP 风险与 linker 选择。
+    literature:
+      - Palasek SA et al. (2007) J. Peptide Sci. DOI:10.1002/psc.804
+    to_verify:
+      - 核对微波条件与本序列兼容性（热敏感残基如 Cys/Trp）
+      - 补充 N-甲基残基偶联动力学的专门文献来源
+
+  - key: CR-DKP
+    verified: false
+    scenario: dkp
+    name: DKP 风险（倒二 Pro）偶联与脱保护体系
+    matched_by: 触发 RSK-SID-04
+    first_choice: 改用对 DKP 稳定的 linker（2-CTC、Sieber）；首批偶联配合温和脱保护（如 2% DBU / 5% 哌嗪 / NMP）
+    alternatives:
+      - Oxyma Pure 快速脱保护体系，缩短裸胺暴露时间
+      - 必要时先在溶液中制备二肽再上树脂
+    rationale: DKP 由 N 端裸胺分子内进攻 C 端酯键形成；选用酸性裂解 linker 与快速/温和脱保护可抑制环化。
+    literature:
+      - Wang J et al. (2022) ACS Omega. DOI:10.1021/acsomega.2c05915；Yang Y et al. (2022) ACS Omega. DOI:10.1021/acsomega.2c00214
+    to_verify:
+      - 核对脱保护试剂配比与文献原文一致
+      - 结合目标 C 端形式确认 linker 替代方案（2-CTC 为酸敏感 linker）
+
+# 树脂溶胀与溶剂体系：resin_family 为匹配键（策略模板 resin_family 列表的交集匹配）。
+swelling_solvents:
+  - key: SW-PS
+    verified: false
+    resin_family: ps
+    name: 聚苯乙烯（PS）基质树脂
+    resins: Wang、Rink Amide MBHA、2-CTC（低载量）、Sieber、MBHA 等聚苯乙烯基质树脂
+    swelling: DMF、NMP、DCM 均可良好溶胀；DCM 中溶胀最佳，DCM/DMF 混合溶剂可改善强疏水序列的溶胀与聚集
+    coupling_solvent: DMF 或 NMP；强疏水/位阻序列可用 DCM/DMF（约 1:1）混合
+    notes:
+      - PS 基质在极性溶剂中溶胀度差异较大，切换溶剂前需确认溶胀状态
+      - 降低树脂载量可缓解聚集诱导的偶联不完全
+    literature: []
+    to_verify:
+      - 补充溶胀性质的定量文献来源（当前为通用工程实践转录）
+      - 按所选树脂的实际载量与交联度核对溶剂适用性
+
+  - key: SW-PEG
+    verified: false
+    resin_family: peg
+    name: PEG 基质树脂
+    resins: ChemMatrix、TentaGel 等 PEG/聚酰胺基质树脂
+    swelling: DMF、NMP 及含水溶剂均可良好溶胀，对疏水肽与水相兼容性优于 PS 基质；DCM 中溶胀较差
+    coupling_solvent: DMF 或 NMP；需 DCM 时先评估溶胀状态
+    notes:
+      - PEG 基质亲水性强，疏水序列在其中的聚集倾向通常低于 PS 基质
+      - 同一序列在 PS 与 PEG 基质上的聚集表现可能不同，切换基质需重新评估
+    literature: []
+    to_verify:
+      - 补充 PEG 基质溶胀与溶剂兼容性的文献来源（当前为通用工程实践转录）
+      - 核对所选树脂牌号是否为 PEG 基质及其载量

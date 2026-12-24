@@ -107,6 +107,45 @@ class SequenceProfile:
 
 
 # --------------------------------------------------------------------------
+# 缩合试剂 / 溶剂溶胀建议
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class CouplingAdvice:
+    """缩合试剂场景建议（规则库转录，verified=false 未经核验）。"""
+
+    key: str
+    scenario: str
+    name: str
+    matched_by: str
+    matched_risks: list[str] = field(default_factory=list)
+    first_choice: str = ""
+    alternatives: list[str] = field(default_factory=list)
+    rationale: str = ""
+    literature: list[str] = field(default_factory=list)
+    verified: bool = False
+    to_verify: list[str] = field(default_factory=list)
+
+
+@dataclass
+class SwellingAdvice:
+    """树脂溶胀与溶剂体系建议（规则库转录，verified=false 未经核验）。"""
+
+    key: str
+    resin_family: str
+    name: str
+    matched_strategies: list[str] = field(default_factory=list)
+    resins: str = ""
+    swelling: str = ""
+    coupling_solvent: str = ""
+    notes: list[str] = field(default_factory=list)
+    literature: list[str] = field(default_factory=list)
+    verified: bool = False
+    to_verify: list[str] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------
 # 机理
 # --------------------------------------------------------------------------
 
@@ -184,6 +223,7 @@ class Strategy:
     fragmentation: str
     coupling_plan: str
     rationale: str
+    resin_family: list[str] = field(default_factory=list)
     recommended: bool = True
     caveats: list[str] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
@@ -348,6 +388,8 @@ class Report:
     manual_entries: list[ManualEntry] = field(default_factory=list)
     properties: PropertySection = field(default_factory=PropertySection)
     structure: StructureDepiction = field(default_factory=StructureDepiction)
+    coupling_advice: list["CouplingAdvice"] = field(default_factory=list)
+    swelling_advice: list["SwellingAdvice"] = field(default_factory=list)
 
     def counts(self) -> dict[str, int]:
         return {
@@ -365,6 +407,8 @@ class Report:
         n += sum(len(s.to_verify) for s in self.strategies)
         n += len(self.properties.gaps)
         n += len(self.structure.to_verify)
+        n += sum(len(c.to_verify) for c in self.coupling_advice)
+        n += sum(len(s.to_verify) for s in self.swelling_advice)
         return n
 
     def to_dict(self) -> dict:
