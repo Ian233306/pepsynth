@@ -50,6 +50,10 @@ def test_yaml_loads_and_all_entries_unverified() -> None:
     for t in data["swelling_solvents"]:
         assert t["verified"] is False
         assert t["swelling"]
+        lit = "\n".join(t["literature"])
+        assert "PeptSol" in lit
+        assert "Narita" in lit
+        assert any("未逐条核对原文" in item for item in t["to_verify"])
 
 
 def test_rules_version_includes_coupling_solvency() -> None:
