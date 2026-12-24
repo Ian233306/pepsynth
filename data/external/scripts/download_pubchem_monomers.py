@@ -11,6 +11,11 @@ recommended/alternative side-chain protecting groups:
     alternatives (His Tos, Asp/Glu OBzl/OAll, Ser/Thr Bzl/Trt, Tyr Bzl/2-ClZ/2-BrZ)
   - Boc side-chain panel (boc-bzl forms): Ser/Thr(Bzl), Cys(Acm/Mob),
     Asp/Glu(OBzl), Lys(2-ClZ/Z), Arg(Tos/NO2), His(DNP), Tyr(2-BrZ), Trp(For)
+  - Non-natural residues (blocks.yaml smiles_aliases panel, Nal as 1-/2-isomers):
+    Fmoc Aib/Abu/Nva/Nle/Tle/Sar/beta-Ala/Orn/Dab/Dap/Cha/1-Nal/2-Nal/Bpa/Pip/
+    Tic/Hyp/5-Ava/Ahx/S5/R8/3-I-Tyr, side-chain protected Orn/Dab/Dap
+    (Boc/Alloc/Dde/Mtt) + Hyp(tBu), and D forms of chiral members
+    (Abu/Nva/Nle/Tle/Cha/Pip/Tic/1-Nal/2-Nal + Orn/Dab/Dap(Boc))
 
 Verification: expected molecular formula = free aa formula + protection-group
 net element delta (atom-counted substituent replacing one H). Status legend:
@@ -145,6 +150,106 @@ SIDE = [
     ("Boc", "Trp", "For", "CO"),
 ]
 
+# Non-natural residues aligned with blocks.yaml smiles_aliases panel
+# (Nal split into 1-/2-isomers; beta-Ala covers both alias spellings).
+# key: (english name, free-residue formula, has defined stereocenter)
+UNNAT = {
+    "Aib": ("2-aminoisobutyric acid", "C4H9NO2", False),
+    "Abu": ("2-aminobutyric acid", "C4H9NO2", True),
+    "Nva": ("norvaline", "C5H11NO2", True),
+    "Nle": ("norleucine", "C6H13NO2", True),
+    "Tle": ("tert-leucine", "C6H13NO2", True),
+    "Sar": ("sarcosine", "C3H7NO2", False),
+    "beta-Ala": ("beta-alanine", "C3H7NO2", False),
+    "Orn": ("ornithine", "C5H12N2O2", True),
+    "Dab": ("2,4-diaminobutyric acid", "C4H10N2O2", True),
+    "Dap": ("2,3-diaminopropionic acid", "C3H8N2O2", True),
+    "Cha": ("3-cyclohexylalanine", "C9H17NO2", True),
+    "1-Nal": ("1-naphthylalanine", "C13H13NO2", True),
+    "2-Nal": ("2-naphthylalanine", "C13H13NO2", True),
+    "Bpa": ("4-benzoylphenylalanine", "C16H15NO3", True),
+    "Pip": ("pipecolic acid", "C6H11NO2", True),
+    "Tic": ("1,2,3,4-tetrahydroisoquinoline-3-carboxylic acid", "C10H11NO2", True),
+    "Hyp": ("4-hydroxyproline", "C5H9NO3", True),
+    "5-Ava": ("5-aminopentanoic acid", "C5H11NO2", False),
+    "Ahx": ("6-aminohexanoic acid", "C6H13NO2", False),
+    "S5": ("2-(4-pentenyl)alanine", "C8H15NO2", True),
+    "R8": ("2-(7-octenyl)alanine", "C11H21NO2", True),
+    "3-I-Tyr": ("3-iodotyrosine", "C9H10INO3", True),
+}
+
+# side-chain protected non-natural monomers (Fmoc panel, like Lys/Hyp patterns)
+UNNAT_SIDE = [
+    ("Orn", "Boc", "C5H8O2"), ("Orn", "Alloc", "C4H4O2"),
+    ("Orn", "Dde", "C10H12O2"), ("Orn", "Mtt", "C20H16"),
+    ("Dab", "Boc", "C5H8O2"), ("Dab", "Alloc", "C4H4O2"),
+    ("Dab", "Dde", "C10H12O2"),
+    ("Dap", "Boc", "C5H8O2"), ("Dap", "Alloc", "C4H4O2"),
+    ("Dap", "Dde", "C10H12O2"),
+    ("Hyp", "tBu", "C4H8"),
+]
+
+UNNAT_D_BASE = ["Abu", "Nva", "Nle", "Tle", "Cha", "Pip", "Tic", "1-Nal", "2-Nal"]
+UNNAT_D_SIDE = ["Orn(Boc)", "Dab(Boc)", "Dap(Boc)"]
+
+# aliases that fuzzy-match a constitutional isomer (formula checks cannot tell
+# them apart); excluded from the generated chain, exact names go in extras
+AMBIGUOUS_ALIASES = {
+    ("Ahx", "", "achiral"): {"Fmoc-Ahx-OH", "N-Fmoc-6-aminohexanoic acid"},
+}
+
+UNNAT_ALIAS_EXTRAS = {
+    ("Aib", "", "achiral"): ["Fmoc-alpha-aminoisobutyric acid", "N-Fmoc-2-aminoisobutyric acid"],
+    ("Abu", "", "L"): ["N-Fmoc-L-2-aminobutyric acid"],
+    ("Abu", "", "D"): ["N-Fmoc-D-2-aminobutyric acid"],
+    ("Nva", "", "L"): ["N-Fmoc-L-norvaline"],
+    ("Nva", "", "D"): ["N-Fmoc-D-norvaline"],
+    ("Nle", "", "L"): ["N-Fmoc-L-norleucine"],
+    ("Nle", "", "D"): ["N-Fmoc-D-norleucine"],
+    ("Tle", "", "L"): ["N-Fmoc-L-tert-leucine", "Fmoc-L-tert-leucine"],
+    ("Tle", "", "D"): ["N-Fmoc-D-tert-leucine"],
+    ("Sar", "", "achiral"): ["Fmoc-sarcosine", "N-Fmoc-sarcosine"],
+    ("beta-Ala", "", "achiral"): ["Fmoc-beta-alanine", "Fmoc-beta-Ala-OH"],
+    ("Orn", "Boc", "L"): ["N-alpha-Fmoc-N-delta-Boc-L-ornithine", "Fmoc-N-Boc-L-ornithine"],
+    ("Orn", "Boc", "D"): ["N-alpha-Fmoc-N-delta-Boc-D-ornithine", "Fmoc-N-Boc-D-ornithine"],
+    ("Orn", "Alloc", "L"): ["N-alpha-Fmoc-N-delta-Alloc-L-ornithine"],
+    ("Orn", "Dde", "L"): ["N-alpha-Fmoc-N-delta-Dde-L-ornithine"],
+    ("Orn", "Mtt", "L"): ["N-alpha-Fmoc-N-delta-Mtt-L-ornithine"],
+    ("Dab", "Boc", "L"): ["N-alpha-Fmoc-N-gamma-Boc-L-2,4-diaminobutyric acid"],
+    ("Dab", "Boc", "D"): ["N-alpha-Fmoc-N-gamma-Boc-D-2,4-diaminobutyric acid"],
+    ("Dab", "Alloc", "L"): ["N-alpha-Fmoc-N-gamma-Alloc-L-2,4-diaminobutyric acid"],
+    ("Dab", "Dde", "L"): ["N-alpha-Fmoc-N-gamma-Dde-L-2,4-diaminobutyric acid"],
+    ("Dap", "Boc", "L"): ["N-alpha-Fmoc-N-beta-Boc-L-2,3-diaminopropionic acid"],
+    ("Dap", "Boc", "D"): ["N-alpha-Fmoc-N-beta-Boc-D-2,3-diaminopropionic acid"],
+    ("Dap", "Alloc", "L"): ["N-alpha-Fmoc-N-beta-Alloc-L-2,3-diaminopropionic acid"],
+    ("Dap", "Dde", "L"): ["N-alpha-Fmoc-N-beta-Dde-L-2,3-diaminopropionic acid"],
+    ("Cha", "", "L"): ["N-Fmoc-L-3-cyclohexylalanine", "Fmoc-L-Cha-OH"],
+    ("Cha", "", "D"): ["N-Fmoc-D-3-cyclohexylalanine"],
+    ("1-Nal", "", "L"): ["Fmoc-L-1-naphthylalanine"],
+    ("1-Nal", "", "D"): ["Fmoc-D-1-naphthylalanine"],
+    ("2-Nal", "", "L"): ["Fmoc-L-2-naphthylalanine"],
+    ("2-Nal", "", "D"): ["Fmoc-D-2-naphthylalanine"],
+    ("Bpa", "", "L"): ["Fmoc-p-benzoyl-L-phenylalanine", "Fmoc-4-benzoyl-L-phenylalanine"],
+    ("Pip", "", "L"): ["Fmoc-L-pipecolic acid", "N-Fmoc-L-pipecolic acid"],
+    ("Pip", "", "D"): ["Fmoc-D-pipecolic acid", "N-Fmoc-D-pipecolic acid"],
+    ("Tic", "", "L"): ["N-Fmoc-1,2,3,4-tetrahydroisoquinoline-3-carboxylic acid",
+                       "Fmoc-L-Tic-OH"],
+    ("Tic", "", "D"): ["N-Fmoc-D-1,2,3,4-tetrahydroisoquinoline-3-carboxylic acid"],
+    ("Hyp", "", "L"): ["Fmoc-trans-4-hydroxy-L-proline", "N-Fmoc-trans-4-hydroxy-L-proline"],
+    ("Hyp", "tBu", "L"): ["Fmoc-O-tert-butyl-L-hydroxyproline",
+                          "N-Fmoc-O-tert-butyl-L-hydroxyproline"],
+    ("5-Ava", "", "achiral"): ["Fmoc-5-aminopentanoic acid", "Fmoc-Ava-OH"],
+    # PubChem name lookup is fuzzy and ignores locant digits ("6-amino" hits
+    # "2-amino" Fmoc-Nle CID 7009636); use exact-commerce names for Ahx and drop
+    # the ambiguous alias entirely
+    ("Ahx", "", "achiral"): ["6-(Fmoc-amino)hexanoic acid", "Fmoc-6-Ahx-OH",
+                             "N-(9H-fluoren-9-ylmethoxycarbonyl)-6-aminohexanoic acid"],
+    ("S5", "", "L"): ["Fmoc-(S)-2-(4-pentenyl)alanine", "Fmoc-2-amino-2-methylhex-5-enoic acid"],
+    ("R8", "", "L"): ["Fmoc-(R)-2-(7-octenyl)alanine", "Fmoc-2-amino-2-methyldec-8-enoic acid"],
+    ("3-I-Tyr", "", "L"): ["Fmoc-3-iodo-L-tyrosine", "N-Fmoc-3-iodo-L-tyrosine",
+                           "Fmoc-Tyr(3-I)-OH"],
+}
+
 STATUS_ORDER = [
     "not_found", "parse_failed", "stereo_same_as_L", "formula_mismatch",
     "stereo_undefined", "unverified_formula", "verified",
@@ -216,6 +321,44 @@ def build_targets() -> list[dict]:
             "chiral_expected": AA20[aa3][3],
             "expected_formula": ef, "expected_basis": basis,
         })
+    fmoc = N_PROT["Fmoc"]
+    for key3, (full, aa_f, chiral) in UNNAT.items():
+        targets.append({
+            "key": f"Fmoc-{key3}", "n_prot": "Fmoc", "side_prot": "",
+            "aa_three": key3, "stereo": "L" if chiral else "achiral",
+            "chiral_expected": chiral,
+            "expected_formula": add_formula(aa_f, fmoc),
+            "expected_basis": f"free {aa_f} + Fmoc delta {fmoc} (non-natural {full})",
+        })
+    for aa3, pg, delta in UNNAT_SIDE:
+        aa_f = UNNAT[aa3][1]
+        targets.append({
+            "key": f"Fmoc-{aa3}({pg})", "n_prot": "Fmoc", "side_prot": pg,
+            "aa_three": aa3, "stereo": "L", "chiral_expected": True,
+            "expected_formula": add_formula(aa_f, add_formula(fmoc, delta)),
+            "expected_basis": (f"free {aa_f} + Fmoc delta {fmoc} + {pg} delta {delta} "
+                               f"(non-natural {UNNAT[aa3][0]})"),
+        })
+    for key3 in UNNAT_D_BASE:
+        aa_f = UNNAT[key3][1]
+        targets.append({
+            "key": f"Fmoc-D-{key3}", "n_prot": "Fmoc", "side_prot": "",
+            "aa_three": key3, "stereo": "D", "chiral_expected": True,
+            "expected_formula": add_formula(aa_f, fmoc),
+            "expected_basis": f"free {aa_f} + Fmoc delta {fmoc} (non-natural D form)",
+        })
+    for core in UNNAT_D_SIDE:
+        aa3, pg = core.split("(")
+        pg = pg.rstrip(")")
+        aa_f = UNNAT[aa3][1]
+        delta = next(d for a, p, d in UNNAT_SIDE if a == aa3 and p == pg)
+        targets.append({
+            "key": f"Fmoc-D-{core}", "n_prot": "Fmoc", "side_prot": pg,
+            "aa_three": aa3, "stereo": "D", "chiral_expected": True,
+            "expected_formula": add_formula(aa_f, add_formula(fmoc, delta)),
+            "expected_basis": (f"free {aa_f} + Fmoc delta {fmoc} + {pg} delta {delta} "
+                               f"(non-natural D form)"),
+        })
     return targets
 
 
@@ -233,10 +376,21 @@ SIDE_ALIAS_EXTRAS = {
 
 
 def aliases_for(t: dict) -> list[str]:
-    aa3, full = t["aa_three"], AA20[t["aa_three"]][1]
-    n, pg = t["n_prot"], t["side_prot"]
-    st = t["stereo"]
+    aa3, n, pg, st = t["aa_three"], t["n_prot"], t["side_prot"], t["stereo"]
     out: list[str] = []
+    if aa3 in UNNAT:
+        full = UNNAT[aa3][0]
+        core = f"{aa3}({pg})" if pg else aa3
+        if st == "D":
+            out += [f"Fmoc-D-{core}-OH", f"N-Fmoc-D-{full}"]
+        elif st == "achiral":
+            out += [f"Fmoc-{core}-OH", f"N-Fmoc-{full}"]
+        else:
+            out += [f"Fmoc-{core}-OH", f"Fmoc-L-{core}-OH", f"N-Fmoc-L-{full}"]
+        out += UNNAT_ALIAS_EXTRAS.get((aa3, pg, st), [])
+        skip = AMBIGUOUS_ALIASES.get((aa3, pg, st), set())
+        return [a for a in out if a not in skip]
+    full = AA20[aa3][1]
     if pg:
         core = f"{aa3}({pg})"
         out += [f"{n}-{core}-OH", f"{n}-L-{core}-OH", f"{n}-{core}"]
@@ -374,6 +528,10 @@ def worst(a: str, b: str) -> str:
     return a if STATUS_ORDER.index(a) < STATUS_ORDER.index(b) else b
 
 
+def aa_one_of(key: str) -> str:
+    return AA20[key][0] if key in AA20 else "X"
+
+
 def n_centers(smiles: str) -> int | str:
     if not smiles:
         return ""
@@ -509,7 +667,7 @@ def write_outputs(done: dict[str, dict], prov: dict, n_targets: int) -> None:
         p = r.get("props") or {}
         rows.append({
             "target_key": key, "n_prot": r["n_prot"], "side_prot": r["side_prot"],
-            "aa_three": r["aa_three"], "aa_one": AA20[r["aa_three"]][0],
+            "aa_three": r["aa_three"], "aa_one": aa_one_of(r["aa_three"]),
             "stereo": r["stereo"],
             "expected_formula": r["expected_formula"] or "",
             "expected_basis": r["expected_basis"],
@@ -556,10 +714,15 @@ PubChem 数据为公共领域声明（无使用限制），每条记录含 CID �
   Ser/Thr tBu/Bzl/Trt、Tyr tBu/Bzl/2-ClZ/2-BrZ、Trp Boc、Asn/Gln Trt）
 - Boc 侧链面板（boc-bzl 系形式）：Ser/Thr(Bzl)、Cys(Acm/Mob)、Asp/Glu(OBzl)、
   Lys(2-ClZ/Z)、Arg(Tos/NO2)、His(DNP)、Tyr(2-BrZ)、Trp(For)
+- 非天然残基（blocks.yaml smiles_aliases 面板，Nal 按 1-/2-异构体拆分）：
+  Fmoc Aib/Abu/Nva/Nle/Tle/Sar/beta-Ala/Orn/Dab/Dap/Cha/1-Nal/2-Nal/Bpa/Pip/
+  Tic/Hyp/5-Ava/Ahx/S5/R8/3-I-Tyr 基础单体；侧链保护 Orn/Dab/Dap(Boc/Alloc/Dde/Mtt)、
+  Hyp(tBu)；手性成员的 D 形式（Abu/Nva/Nle/Tle/Cha/Pip/Tic/1-Nal/2-Nal 基础 +
+  Orn/Dab/Dap(Boc)）与对应 L 目标做 InChIKey 立体交叉校验；aa_one 列非天然残基记 X
 
-共 {len(done)} 个目标。覆盖 pepsynth 17 个保护形式的全部残基/保护基对与 blocks.yaml
-推荐/替代保护基；Orn/Dab/Dap 等非天然残基类型单体、Boc N 端 D-氨基酸与 26 保护基
-的其余叉积未收录，可按需扩表重跑。
+共 {len(done)} 个目标。覆盖 pepsynth 17 个保护形式的全部残基/保护基对、blocks.yaml
+推荐/替代保护基与 blocks.yaml smiles_aliases 全部非天然残基别名；Boc N 端 D-氨基酸
+与保护基的其余叉积未收录，可按需扩表重跑。
 
 ## 文件
 

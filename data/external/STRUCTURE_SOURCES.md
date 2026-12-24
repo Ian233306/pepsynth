@@ -10,7 +10,7 @@
 
 | 层 | 内容 | 覆盖 | 来源 |
 | --- | --- | --- | --- |
-| A. Building blocks | 保护氨基酸单体（SMILES/InChI/SDF） | 129 目标：Fmoc/Boc/Cbz × 20 aa + 19 个 Fmoc-D + Fmoc 侧链 37 + Boc 侧链 13 | PubChem PUG REST（公共领域声明） |
+| A. Building blocks | 保护氨基酸单体（SMILES/InChI/SDF） | 174 目标：17 protected_forms 全面板（129）+ blocks.yaml 非天然残基别名（45：22 基础 + 11 侧链保护 + 12 D 形式） | PubChem PUG REST（公共领域声明） |
 | B. 参考结构 | 环肽/修饰肽 2D/3D 结构与活性数据 | CycPeptMPDB 8,466 肽；DBAASP 25,542 肽 | CycPeptMPDB / DBAASP 官方 |
 | C. 按需生成 | 完整受保护肽整肽 2D/3D 结构 | 17 protected_forms × 26 保护基 × 环化/标记/螯合/盐组合 | pepsynth depict 管线（规则推导） |
 
@@ -21,10 +21,11 @@
 目录：`data/external/pubchem_monomers/`
 
 - 目标表 129 = 60（Fmoc/Boc/Cbz × 20 标准 aa，L 型）+ 19（Fmoc-D，Gly 无 D）+ 37（Fmoc 侧链保护：Pbf/Pmc/Trt/tBu/OtBu/Boc/Alloc/ivDde/Dde/Mtt/StBu/Mmt/Mob/Bom/Mts/Mtr/Acm + Asp/Glu-OAll/OBzl、S/T/Y 变体等）+ 13（Boc 侧链：S/T-Bzl、Cys-Acm/Mob、D/E-OBzl、K-2-ClZ/Z、R-Tos/NO2、H-DNP、Y-2-BrZ、W-For）。
-- 覆盖范围对照 `pepsynth/rules/depiction.yaml` 的 17 个 protected_forms 与 `pepsynth/rules/blocks.yaml` 的保护基替代项（推荐 + alternatives），实现「面板上的每个保护形式都有官方机读单体记录」。
-- 状态：128 verified + 1 not_found（Fmoc-Tyr(2-ClZ)，PubChem 无此条目，5 个命名别名全部 404）。
+- 非天然残基 45 = 22 个 Fmoc 基础单体（blocks.yaml smiles_aliases 全面板，Nal 按 1-/2-异构体拆分：Aib/Abu/Nva/Nle/Tle/Sar/beta-Ala/Orn/Dab/Dap/Cha/1-Nal/2-Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx/S5/R8/3-I-Tyr）+ 11 个侧链保护（Orn/Dab/Dap 的 Boc/Alloc/Dde/Mtt、Hyp-tBu）+ 12 个 D 形式（Abu/Nva/Nle/Tle/Cha/Pip/Tic/1-Nal/2-Nal 基础 + Orn/Dab/Dap(Boc)）。
+- 覆盖范围对照 `pepsynth/rules/depiction.yaml` 的 17 个 protected_forms、`pepsynth/rules/blocks.yaml` 的保护基替代项与非天然残基别名面板，实现「面板上的每个残基/保护形式都有官方机读单体记录」。
+- 状态：173 verified + 1 not_found（Fmoc-Tyr(2-ClZ)，PubChem 无此条目，5 个命名别名全部 404）。
 - 每条记录：CID、SMILES（立体 + 非立体）、InChI/InChIKey、分子式（PubChem 报告值 vs 「游离 aa + 保护基净增量」预期值双向比对）、已定义手性中心数、别名检索轨迹、source_url。
-- 验证链（`download_summary.json` 与 checks 可复核）：RDKit 解析 3D SDF 后重算分子式与 PubChem 记录一致（128/128）；19 对 D/L 的 InChIKey 立体层全部不同；手性中心计数符合预期；0 formula_mismatch / 0 parse_failed / 0 stereo 异常。
+- 验证链（`download_summary.json` 与 checks 可复核）：RDKit 解析 3D SDF 后重算分子式与 PubChem 记录一致（173/173）；31 对 D/L 的 InChIKey 立体层全部不同；手性中心计数符合预期；非天然残基逐条与 blocks.yaml 游离 SMILES 做子结构骨架核对（防构造异构体误配）；0 formula_mismatch / 0 parse_failed / 0 stereo 异常。
 
 文件：
 
@@ -103,7 +104,7 @@ python -m pepsynth.cli depict "KLLLFHD" --protected fmoc-tbu --sdf out/struct.sd
 
 - **Hemolytik 不可用**：官方站点已关闭（2026-12-15 归档，`availability=unavailable`，不再追补）；溶血数据以 DBAASP hemolytic_cytotoxic 单源兜底（结论须标「单源、待交叉验证」）。
 - **Fmoc-Tyr(2-ClZ) not_found**：PubChem 无此单体条目（层 A 唯一缺口）；层 C 的 fmoc-tbu 形式不受影响（该组合属于 boc-bzl 面板），可用 Fmoc-Tyr(2-BrZ) 或层 C 生成兜底。
-- **Orn/Dab/Dap 等非天然残基不在层 A 目标表**：非天然残基走 `block` 子命令（SMILES/内置别名）与层 C 生成。
+- **非天然残基已收录（2026-12-25）**：blocks.yaml 别名面板全部进入层 A（含 Orn/Dab/Dap 及其侧链保护与 D 形式）；后续如扩充别名面板（新增残基或保护形式），扩表重跑即可。PubChem 名称检索忽略位置数字（"6-amino" 模糊命中 "2-amino"），Ahx 类异构体敏感目标已用精确别名 + 骨架子结构核对双防护。
 - **PeptSol 数据集托管地址未公开**：受保护肽溶解度数据集（arXiv 2611.00749）暂不可机读获取，溶解度锚点仍以 Narita 系列文献转录（coupling_solvency.yaml）为准。
 - **层 A 仅单体级**：PubChem 无受保护肽整肽收录，整肽结构一律层 C 推导生成（报告中显式标注来源与待核验项）。
 - CycPeptMPDB 1,015 肽官方无 3D MOL；DBAASP MD 代表结构 9,069/9,070（1 条官方 404）。

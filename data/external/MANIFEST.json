@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T17:01:15+00:00",
+  "generated_at": "2026-12-24T17:30:49+00:00",
   "base": "D:\\ai项目\\多肽合成\\data\\external",
   "databases": {
     "cycpeptmpdb": {
@@ -2167,47 +2167,47 @@
       "files": [
         {
           "path": "pubchem_monomers/monomers.csv",
-          "bytes": 104369,
-          "sha256": "cced94ea7b7976e4b38e8800b803431853076d7c50efffca4d0b582b2555ae60"
+          "bytes": 145130,
+          "sha256": "0ef8b18077e313ce1e2022ba617e053c7fda0e8b28572b7f51c9b17d2353cdcc"
         },
         {
           "path": "pubchem_monomers/raw/pubchem_monomers.jsonl",
-          "bytes": 215706,
-          "sha256": "2da5c9b83ea94a156294000728a3aef9b7090764123b33aaf58c128a0f0f2c5b"
+          "bytes": 297478,
+          "sha256": "c4cba01276cd9468a88afd05e08fbd6a7c66cc01704eff027d21077903637f25"
         },
         {
           "path": "pubchem_monomers/provenance.json",
-          "bytes": 69045,
-          "sha256": "4fd38e5d7d0232c90511e48a7dd2cc5be03073bfa1ce481104dc589e7f02dba3"
+          "bytes": 93253,
+          "sha256": "5446bc46cb231732b52162e6bf450fa548828d4114cc06f434592939b52e560a"
         },
         {
           "path": "pubchem_monomers/README.md",
-          "bytes": 3244,
-          "sha256": "517f9aaee4cb66f34e4ff7ddc9e7149e9fa7aaae135c478975e11a3e8d05927c"
+          "bytes": 3709,
+          "sha256": "b8ed3a55272bf9f65d7f1e5108eaf28052417f9d8eeed738d38c9cd6ab001df1"
         },
         {
           "path": "pubchem_monomers/SHA256SUMS.txt",
-          "bytes": 11163,
-          "sha256": "111331b1b263edbb97b155c79fe1fc179598f4a9be536608f692e949213ba56f"
+          "bytes": 14989,
+          "sha256": "838f8a8db4c5c0bd8bb659c1a327fc5fbf8a9eab5aaac8fdda28579e03cb9556"
         },
         {
           "path": "pubchem_monomers/PubChem_ProtectedAminoAcids.zip",
-          "bytes": 376470,
-          "sha256": "d2ff745ce366e7eb55ad47a81a967ffd2134f08bafb8b895af06e46218877b8d"
+          "bytes": 513739,
+          "sha256": "42d7d93c01dc2b639c934fc94e94d7bbcb1d9f1a544de0340d00c54fde4a21eb"
         }
       ],
       "coverage": {
-        "targets": 129,
-        "retrieved": 129,
+        "targets": 174,
+        "retrieved": 174,
         "status_counts": {
-          "verified": 128,
+          "verified": 173,
           "not_found": 1
         },
-        "sdf_3d": 128,
+        "sdf_3d": 173,
         "sdf_2d": 0,
-        "csv_rows": 129,
-        "generated_at": "2026-12-24T16:59:36+00:00",
-        "zip_sha256": "d2ff745ce366e7eb55ad47a81a967ffd2134f08bafb8b895af06e46218877b8d"
+        "csv_rows": 174,
+        "generated_at": "2026-12-24T17:30:03+00:00",
+        "zip_sha256": "42d7d93c01dc2b639c934fc94e94d7bbcb1d9f1a544de0340d00c54fde4a21eb"
       }
     }
   },
@@ -2252,6 +2252,6 @@
     "3D 结构仅做格式与坐标非零检查，未做外部几何/能量复核；未知性质仍应显示「未知—待验证」。",
     "本次仅完成数据下载与校验，尚未把外部数据规范化或接入 pepsynth。",
     "PubChem 单体包：1 个目标官方无条目（not_found，别名轨迹见 pubchem_monomers/provenance.json）；status_counts 其余项见 coverage。",
-    "结构数据三层架构：building-block 级官方机读数据 = PubChem 单体包（129 目标，SMILES/InChI/SDF）；环肽/修饰肽参考结构 = CycPeptMPDB + DBAASP 结构包；完整受保护肽整肽结构 = pepsynth depict 管线按需生成（外部源只到单体级，无全保护肽收录）；三层组合说明见 STRUCTURE_SOURCES.md。"
+    "结构数据三层架构：building-block 级官方机读数据 = PubChem 单体包（174 目标：17 protected_forms全面板 + blocks.yaml 全部非天然残基别名，SMILES/InChI/SDF）；环肽/修饰肽参考结构 = CycPeptMPDB + DBAASP 结构包；完整受保护肽整肽结构 = pepsynth depict 管线按需生成（外部源只到单体级，无全保护肽收录）；三层组合说明见 STRUCTURE_SOURCES.md。"
   ]
 }

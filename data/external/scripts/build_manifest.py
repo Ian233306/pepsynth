@@ -506,7 +506,8 @@ def main() -> None:
             f"PubChem 单体包：{pcm_counts['formula_mismatch']} 条 formula_mismatch（PubChem 记录与预期分子式不符，保留待人工复核）。"
         )
     manifest["known_gaps"].append(
-        "结构数据三层架构：building-block 级官方机读数据 = PubChem 单体包（129 目标，SMILES/InChI/SDF）；"
+        "结构数据三层架构：building-block 级官方机读数据 = PubChem 单体包（174 目标：17 protected_forms"
+        "全面板 + blocks.yaml 全部非天然残基别名，SMILES/InChI/SDF）；"
         "环肽/修饰肽参考结构 = CycPeptMPDB + DBAASP 结构包；完整受保护肽整肽结构 = pepsynth depict 管线按需生成"
         "（外部源只到单体级，无全保护肽收录）；三层组合说明见 STRUCTURE_SOURCES.md。"
     )
