@@ -1,4 +1,4 @@
-version: 2026-12-24.2
+version: 2026-12-24.3
 # 缩合试剂场景建议与树脂溶胀溶剂表。
 # 全部条目 verified=false：为规则库已有对策文本与已收录文献的整理转录，
 # 未经逐条核验；使用前须按 to_verify 人工核对，签署前不得视为已确认工艺。
@@ -100,13 +100,13 @@ swelling_solvents:
       - 受保护中间体（全保护片段）与裸肽的溶解性是两套体系：裸肽水溶性启发式不适用于受保护片段，其有机溶剂溶解度实验数据见来源文献（覆盖面窄，仅作预筛与人工核对的锚点）
     literature:
       - "Lobo AJ, Saouda M, Awasthi U, Zhukov L (2026) PeptSol: A Translational Benchmark for Protected-Peptide Solubility in Drug Manufacturing. arXiv:2611.00749. DOI:10.48550/arXiv.2611.00749 —— 1388 条受保护肽溶解度观测（Narita 系列 1984-1989 与 3 篇工艺专利的整理转录，逐条溯源；84 母序列/101 全保护结构/43 溶剂，92.5% 来自单一历史项目）"
-      - Narita M et al. (1984) Prediction and improvement of protected peptide solubility in organic solvents. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1984.tb03163.x
-      - Narita M et al. (1988) Synthesis and solubility properties of peptide fragments of human hemoglobin alpha-chain (123-136). Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1988.tb00935.x
-      - Narita M et al. (1989) Weak dependence of octapeptide solubility in organic solvents on the amino acid sequence. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1989.tb00691.x
+      - Narita M et al. (1984) Prediction and improvement of protected peptide solubility in organic solvents. Int. J. Peptide Protein Res. 24(6):580-587. DOI:10.1111/j.1399-3011.1984.tb03163.x
+      - Narita M et al. (1988) Synthesis and solubility properties of peptide fragments of human hemoglobin alpha-chain (123-136). Int. J. Peptide Protein Res. 32(3):200-207. DOI:10.1111/j.1399-3011.1988.tb00935.x
+      - Narita M et al. (1989) Weak dependence of octapeptide solubility in organic solvents on the amino acid sequence. Int. J. Peptide Protein Res. 33(5):340-344. DOI:10.1111/j.1399-3011.1989.tb00691.x
     to_verify:
       - 补充溶胀性质的定量文献来源（当前为通用工程实践转录）
       - 按所选树脂的实际载量与交联度核对溶剂适用性
-      - 核对 PeptSol 与 Narita 篇目的卷期页码与 DOI（转录自 PeptSol 参考文献，未逐条核对原文）
+      - 引用篇目已于 2026-12-24 经 Crossref（Narita 三篇）与 arXiv+DataCite（PeptSol）逐条核对一致；1388/84/101/92.5% 与 PeptSol 摘要一致，原文全文未逐篇查阅，内容性细节需对照原文抽查
 
   - key: SW-PEG
     verified: false
@@ -121,10 +121,10 @@ swelling_solvents:
       - 受保护中间体（全保护片段）与裸肽的溶解性是两套体系：裸肽水溶性启发式不适用于受保护片段，其有机溶剂溶解度实验数据见来源文献（覆盖面窄，仅作预筛与人工核对的锚点）
     literature:
       - "Lobo AJ, Saouda M, Awasthi U, Zhukov L (2026) PeptSol: A Translational Benchmark for Protected-Peptide Solubility in Drug Manufacturing. arXiv:2611.00749. DOI:10.48550/arXiv.2611.00749 —— 1388 条受保护肽溶解度观测（Narita 系列 1984-1989 与 3 篇工艺专利的整理转录，逐条溯源；84 母序列/101 全保护结构/43 溶剂，92.5% 来自单一历史项目）"
-      - Narita M et al. (1984) Prediction and improvement of protected peptide solubility in organic solvents. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1984.tb03163.x
-      - Narita M et al. (1988) Synthesis and solubility properties of peptide fragments of human hemoglobin alpha-chain (123-136). Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1988.tb00935.x
-      - Narita M et al. (1989) Weak dependence of octapeptide solubility in organic solvents on the amino acid sequence. Int. J. Peptide Protein Res. DOI:10.1111/j.1399-3011.1989.tb00691.x
+      - Narita M et al. (1984) Prediction and improvement of protected peptide solubility in organic solvents. Int. J. Peptide Protein Res. 24(6):580-587. DOI:10.1111/j.1399-3011.1984.tb03163.x
+      - Narita M et al. (1988) Synthesis and solubility properties of peptide fragments of human hemoglobin alpha-chain (123-136). Int. J. Peptide Protein Res. 32(3):200-207. DOI:10.1111/j.1399-3011.1988.tb00935.x
+      - Narita M et al. (1989) Weak dependence of octapeptide solubility in organic solvents on the amino acid sequence. Int. J. Peptide Protein Res. 33(5):340-344. DOI:10.1111/j.1399-3011.1989.tb00691.x
     to_verify:
       - 补充 PEG 基质溶胀与溶剂兼容性的文献来源（当前为通用工程实践转录）
       - 核对所选树脂牌号是否为 PEG 基质及其载量
-      - 核对 PeptSol 与 Narita 篇目的卷期页码与 DOI（转录自 PeptSol 参考文献，未逐条核对原文）
+      - 引用篇目已于 2026-12-24 经 Crossref（Narita 三篇）与 arXiv+DataCite（PeptSol）逐条核对一致；1388/84/101/92.5% 与 PeptSol 摘要一致，原文全文未逐篇查阅，内容性细节需对照原文抽查

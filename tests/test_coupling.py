@@ -53,7 +53,9 @@ def test_yaml_loads_and_all_entries_unverified() -> None:
         lit = "\n".join(t["literature"])
         assert "PeptSol" in lit
         assert "Narita" in lit
-        assert any("未逐条核对原文" in item for item in t["to_verify"])
+        for vol_page in ("24(6):580-587", "32(3):200-207", "33(5):340-344"):
+            assert vol_page in lit
+        assert any("原文全文未逐篇查阅" in item for item in t["to_verify"])
 
 
 def test_rules_version_includes_coupling_solvency() -> None:
