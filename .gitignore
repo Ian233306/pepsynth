@@ -28,3 +28,7 @@ data/external/*
 !data/external/MANIFEST.json
 !data/external/STRUCTURE_VERIFICATION.json
 !data/external/*.md
+# 人工提取的专利溶解度表（322 行文本审计核心，待复核产物入库追踪）
+!data/external/lpps_solubility/
+data/external/lpps_solubility/*
+!data/external/lpps_solubility/patent_rows.csv
