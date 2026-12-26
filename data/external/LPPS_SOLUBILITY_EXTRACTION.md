@@ -1,8 +1,9 @@
 # 受保护中间体溶解度自建观察表（LPPS Solubility Extraction）
 
 - 日期：2026-12-25
+- 最后更新：2026-12-27（人工复核签署）
 - 性质：人工提取规范（schema + 归一化规则 + 操作流程），不是自动化脚本产物
-- 当前状态：**三批共 322 行已填**——首批 123 行（WO2018187400 家族 US 文本）+ Lilly 批 159 行（WO2024077149 实施例，2026-12-26）+ Janssen 批 40 行（WO2025243217 实施例，2026-12-26），全部 extraction_mode=ai_proposed，待人工复核（`lpps_solubility/patent_rows.csv`）。三篇 PeptSol 引用的 WIPO 专利全部提取完成，PeptSol 专利子集的自建复刻就此收口。
+- 当前状态：**三批共 322 行已填**——首批 123 行（WO2018187400 家族 US 文本）+ Lilly 批 159 行（WO2024077149 实施例，2026-12-26）+ Janssen 批 40 行（WO2025243217 实施例，2026-12-26），全部 extraction_mode=human_verified（2026-12-27 经 Ian 人工复核签署；notes 已记签署日期；`lpps_solubility/patent_rows.csv`）。三篇 PeptSol 引用的 WIPO 专利全部提取完成，PeptSol 专利子集的自建复刻就此收口。
 
 ## 1. 背景与决策（2026-12-25）
 
@@ -35,7 +36,20 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 
 **WO2025243217 提取完成（2026-12-26，40 行 PSX-0283..0322）**：扫描版纯图像 PDF（无文本层），pymupdf 渲染读取。覆盖范围 = Examples 1-14B/16-17D 全部溶解/结晶观测（PDF p.106-115，印刷 104-113）。**全篇无任何定量溶解度值**（solubility/mg/mL 词频为零，实施例全是结晶/重结晶协议），40 行全部 value 空、定性 censoring（12 lower_bound/soluble + 28 upper_bound/insoluble）。Ex15（Table D 纯度表）非溶解度内容，跳过。OCR 全文已逐处对 PDF zoom 渲染复核（p.106-115 全部读过）：两处原文笔误确认照收——Ex14B "A solution crude compound of"（漏 of）、Ex16 洗涤句后 "). )"（双括号）；Ex14B 溶剂组成算术 2.82+0.51+6.16=9.49 与印刷 "final 8 volume solution" 不符系**原文如此**（已在行 notes 声明）。页码偏移：印刷页 = PDF 物理页 − 2。
 
-辅助源（后补，非首批）：Narita 1984b（Int J Pept Protein Res 24(6):580-587，标题即规则型论文 "Prediction and improvement of protected peptide solubility in organic solvents"；Wiley 老刊，全文付费，获取瓶颈）。
+辅助源（后补，非首批）：Narita 1984-1989 系列 **8 篇**（PeptSol 1,284 条的转录源，取数批次与顺序未定，首批优先 1984b 规则型论文）。完整书目已于 2026-12-27 核对：出处 = PeptSol 参考文献表逐条原文（arXiv:2611.00749v1 HTML），8 篇全部经 Crossref 逐条复核一致（1984b/1988a/1989 三篇此前已于 2026-12-24 随 coupling_solvency 书目核对核过，其余 5 篇本次补核）。
+
+| # | PeptSol 标注 | 作者 | 标题 | 期刊 | 卷(期):页 | DOI |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Narita et al. 1984a | Narita M, Fukunaga T, Wakabayashi A, Ishikawa K, Nakano H | Syntheses and properties of tertiary peptide bond-containing polypeptides. I. Syntheses and properties of oligo(L-leucine)s containing proline or glycyl-N-(2,4-dimethoxybenzyl)-L-leucine residues | Int. J. Pept. Protein Res. | 23(3):306-314 | 10.1111/j.1399-3011.1984.tb02725.x |
+| 2 | Narita et al. 1984b | Narita M, Ishikawa K, Chen J, Kim Y | **Prediction and improvement of protected peptide solubility in organic solvents** | Int. J. Pept. Protein Res. | 24(6):580-587 | 10.1111/j.1399-3011.1984.tb03163.x |
+| 3 | Narita et al. 1984c | Narita M, Nagasawa S, Chen J-Y, Sato H, Tanaka Y | Syntheses and properties of tertiary peptide bond containing-polypeptides, 3: Syntheses of monodisperse-sequential polypeptides having the sequence of L-leucyl-L-leucyl-L-leucyl-L-prolyl-L-prolylglycine | Die Makromol. Chem. | 185(6):1069-1078 | 10.1002/macp.1984.021850601 |
+| 4 | Narita et al. 1986 | Narita M, Doi M, Kudo K, Terauchi Y | Conformations in the solid state and solubility properties of protected homooligopeptides of glycine and β-alanine | Bull. Chem. Soc. Jpn. | 59(11):3553-3557 | 10.1246/bcsj.59.3553 |
+| 5 | Narita et al. 1988a | Narita M, Doi M, Nakai T, Takegahara H | Synthesis and solubility properties of peptide fragments of human hemoglobin α-chain (123-136). Qualitative thermodynamic aspects of peptide solubility in organic solvents | Int. J. Pept. Protein Res. | 32(3):200-207 | 10.1111/j.1399-3011.1988.tb00935.x |
+| 6 | Narita et al. 1988b | Narita M, Honda S, Umeyama H, Obana S | The solubility of peptide intermediates in organic solvents. Solubilizing potential of hexafluoro-2-propanol | Bull. Chem. Soc. Jpn. | 61(1):281-284 | 10.1246/bcsj.61.281 |
+| 7 | Narita et al. 1989 | Narita M, Umeyama H, Sasaki C | Weak dependence of octapeptide solubility in organic solvents on the amino acid sequence | Int. J. Pept. Protein Res. | 33(5):340-344 | 10.1111/j.1399-3011.1989.tb00691.x |
+| 8 | Isokawa et al. 1989 | Isokawa S, Mimura Y, Narita M | The helix-promoting ability of oligo-α-aminoisobutyric acids at the carboxyl termini of oligo-L-leucines | Macromolecules | 22(3):1280-1284 | 10.1021/ma00193a047 |
+
+状态与口径：8 篇全文均未逐篇查阅（书目级核验，不作内容性引用）。a/b/c 标注沿用 PeptSol 引用的 letter scheme；期刊分布 = IJPPR ×3 + BCSJ ×2 + Makromol. Chem. / Macromolecules 各 1。获取状态：1984b（规则型论文）是唯一在案待提取缺口，IJPPR 为 Wiley 老刊付费墙；1986/1988b 所在 BCSJ 已迁 Oxford Academic 平台（2026-12-25 实测 OUP 对自动访问 403，开放状态待人工确认）；1984a/1984c/Isokawa 1989 获取渠道未逐篇核。coupling_solvency.yaml 的 SW-PS/SW-PEG 文献锚点引用其中 1984b/1988a/1989 三篇（书目级），其余 5 篇未入 YAML。
 
 ## 3. 提取表 schema（`lpps_solubility/patent_rows.csv`，21 列）
 
@@ -45,14 +59,14 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 | --- | --- | --- |
 | `row_id` | str | PSX-0001 起连续编号；示例占位行用 PSX-0001-EXAMPLE |
 | `source_patent` | str | WO 公布号（如 WO2018187400） |
-| `source_locator` | str | 出处定位：实施例号/表号/页码/段落，缺 locator 的行不收 |
+| `source_locator` | str | 出处定位：实施例号/表号/页码/段落，缺 locator 的行不收；页码一律指 **PDF 物理页**（三篇 PDF 的页眉/页脚印刷页与物理页各有偏移，见 §5） |
 | `parent_sequence` | str | 母序列（裸序列，单字母；修饰残基用短名如 DArg/Aib） |
 | `protected_sequence` | str | 受保护结构，**逐字**转录专利原文写法（保护基/侧链/括号层级保持原样） |
 | `terminal_modification` | str | 末端化学：-NH2 / -OH / C-terminal ester / 盐型（HCl、TFA、acetate…） |
 | `solvent_verbatim` | str | 溶剂表述逐字（如 "EtOAc/MTBE 1:1 (v/v)"） |
 | `solvent_resolved` | str | 解析后组成：纯溶剂或成分+比例列表（规范名） |
 | `conditions` | str | 温度/浓度/时间/其他条件（逐字或结构化） |
-| `verbatim_annotation` | str | 溶解/结晶/沉淀表现**逐字引用**（引号内不许改写） |
+| `verbatim_annotation` | str | 溶解/结晶/沉淀表现**逐字引用**（引号内不许改写）。2026-12-27 审查（L-04）后细化：① 必须是**连续**原文片段，禁止 `[...]` 省略号拼接（拿不准就引到自然断句为止，剩余语境写 notes）；② 表格来源行记**单元格原文**（Table 9 单元格 `<10`/`>200` 等，单位在列头 `Approximate Solubility (50° C.)/mg/mL`；Table 13 观察词 `Slurry`/`Turbid`/`Slight Turbid`），列头语境写 notes，不拼句；③ 下标/度符号保持印刷原形（NH₂、0-5° C.），数值逐位照抄（5.0 mL 不写 5.00 mL） |
 | `value_mg_ml` | float\|空 | 定量溶解度值（mg/mL）；未报告留空 |
 | `censoring` | enum | none / lower_bound / upper_bound（见 §4） |
 | `harmonized_class` | enum | insoluble / partial / soluble（见 §4） |
@@ -76,6 +90,13 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
   - insoluble："precipitated" / "insoluble" / "no dissolution" / "poor solubility"
 - 归一理由必须写进 `harmonization_rule`（引用原文词句），没有依据词句的行不收。
 
+**charge-based 上界例外**（2026-12-27 审查 L-02 裁定，作者选方案①「保留 partial + 本节例外」；方案②改 soluble 已否决）：
+
+- 适用行：WO2018187400 盐筛 24 行（PSX-0021..0051 中 [0198] 组，value 133.96–203.77）+ Table 13 5 °C 观察 15 行（PSX-0097..0111）+ PSX-0123（[0365] TFE 脱保护投料）。
+- 口径：value = **初始投料浓度**，不是实测平衡溶解度。A 组 24 行 precipitation 发生在与 clear 读数相同的 50 °C（[0198] 'during further stirring at 50° C. precipitation were observed. A slurry was present.'）→ 投料浓度构成 50 °C 溶解度上界 → `censoring=upper_bound`（2026-12-27 由 none 修正）；B 组与 0123 原本就是 upper_bound，仅在 rule/notes 补记 charge-based 上限口径。
+- 与定量锚点的冲突处理：这些行 value 全部 ≥10 mg/mL，按「有定量值」锚点应 soluble；**定性观测优先**，`harmonized_class` 保持 partial，定量锚点让位，value 仅作上界记录。两类行都必须在 `harmonization_rule` 写明例外依据、`notes` 声明 charge-based 口径。
+- 统计使用约束（§4 末条的强化）：这 40 行的 value 与普通 upper_bound 不同源——它是「投料时初溶、同温搅拌后析出」的单点观测，做均值/分位类计算时不得与实测截尾值混池。
+
 **截尾规则**（沿 PeptSol App. A.4 原则：截尾值永不作点值使用）：
 
 - 无定量值的 soluble / 成功回收表述 → `lower_bound`（真实值 ≥ 某水平）。
@@ -93,7 +114,7 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 
 **首批（123 行，2026-12-26）提取约定备忘**：
 
-- 定位按 US 公布文本：段落号（[0121] 式）+ 表号 + PDF 物理页码（p.N = 阅读器第 N 页，与 US 文本页眉页码一致）。
+- 定位按 US 公布文本：段落号（[0121] 式）+ 表号 + PDF 物理页码（p.N = 阅读器第 N 页即 PDF 物理页）。**页眉印刷页与物理页不一致**（页眉 = 物理页 − 15，如物理 p.23 页眉印 8、物理 p.41 页眉印 26）；初版备忘误写「与页眉页码一致」，2026-12-27 审查时澄清，locator 数值本身（物理页）无误。
 - 密集数字表（Table 7/8/9/4）全部经区域放大二次复核，盐表 32 行逐行 mass/volume = concentration 算术自洽；整页渲染曾产生十余处数字误读（醋酸酮行体积 600→400、Table 9 裸乙腈 <10 误读 >200 等），放大复核是必须步骤。
 - CSV 技术约定：UTF-8 BOM（Excel 兼容）；字段含逗号/引号时整字段双引号包裹，**引文内的双引号一律改单引号**（逐字内容本身不动，仅外层引号样式归一）。
 - 观察列语义两处待复核（已在行 notes/harmonization_rule 标注）：① Table 9 叙述文字把 2-propanol 归入 poor (≤17) 但表值 14/17 落在边界——定量值优先；② Table 13 后段（5 °C 行）观察列头仍印 "Observation at 50° C."，按实验温度 5 °C 解释。
@@ -101,7 +122,7 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 
 **Lilly 批（159 行，2026-12-26）提取约定备忘**：
 
-- 定位按 WO 原文：段落号 [0733] 式 + 实施例号 + PDF 物理页码；本 PDF 物理页 = 专利内页 + 1。扫描版无文本层，全部内容靠页面渲染读取。
+- 定位按 WO 原文：段落号 [0733] 式 + 实施例号 + PDF 物理页码；本 PDF 物理页 = 专利内页 + 1（页脚印刷页 = 物理页 − 1）。扫描版无文本层，全部内容靠页面渲染读取。**初版 159 行 locator 把页脚印刷页当物理页写入（全部少 1）**，2026-12-27 审查（L-03）逐行 +1 修正，抽 3 行渲染核对：[0569]→物理 123、[0647]→物理 154、[0733]/[0735]→物理 183。
 - CSV 写入铁律：verbatim 专利原文必含逗号 → 新行一律 Python `csv.writer` 脚本（结构化 list）追加，不再手拼字符串；脚本放 ASCII 路径临时目录（bash 传中文 argv 乱码），CSV 路径硬编码脚本内；写前 assert 末行 ID、写后 21 列 + ID 连续校验，校验不过文件不动。
 - 密集数字表复核升级：整页渲染对逐行数字表必误读；Tables 49-52（48 行）以 zoom 2.6 区域渲染双页复核，逐格比对 + mass/volume 算术自洽（印刷 Solubility 列 = wt/total volume）。
 - 归一化规则（Fmoc 批）：dissolved/clear solution → lower_bound + soluble，value = mass/volume 算术推导；slurry/suspension/precipitation 端点 → upper_bound + insoluble；gel（凝胶）→ partial、censoring=none、value 空；"Approximately X mg" → value 标近似（notes 注明）；HPLC 母液判据（[0757] ≤5 mg/mL）→ upper_bound 且 notes 声明是程序阈值非单次实测。
@@ -122,6 +143,14 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 - 洗涤/冲洗（washes）不作观测不收行（沿 Lilly 先例）；Ex14B 原文笔误（漏 of、体积和 9.49≠8）照收并在 notes 声明原文如此。
 - csv.writer 工作流同 Lilly 批（ASCII 临时路径脚本 + 写前 assert 末行 PSX-0282 + 写后全表 21 列/ID 连续校验）；本批独立校验再加：censoring/class 配对（lower↔soluble、upper↔insoluble）、locator 必含 PDF 页锚、verbatim 无 "deg C" 残留。
 
+**审查修订（2026-12-27，322 行审查 L-01..L-04 全部落地）**：
+
+- L-01：PSX-0117 value 104.3 → 107.3（US 物理 p.23 Table 5 row 6，渲染 + 文本层双确认）。
+- L-02：按方案①落地（详见 §4 charge-based 上界例外）：A 组 24 行 `censoring` none→upper_bound + rule 改写并引 [0198] 原句；B 组 15 行与 PSX-0123 补记 charge-based 上限口径。全表 censoring 分布变为 lower 153 / upper 153 / none 16。
+- L-03：Lilly 159 行 `(PDF p.N)` 页码逐行 +1（详见上方 Lilly 批备忘；Janssen 双页锚本来就对，未动）。
+- L-04：① Table 9 的 19 行 verbatim 由拼句改为单元格原文（`<10`/`>200`/裸数字，视觉形式无空格），列头语境入 notes；② Table 13 的 7 行 `Slightly Turbid` → `Slight Turbid`（PDF 原印 Title Case，审查者写 "Slight turbid" 小写 t 不准确，以渲染为准）；③ PSX-0123 展开 `[...]` 为 [0365] 连续原文，并修正审查未发现的额外笔误 5.00→5.0 mL（渲染确认原印 5.0 mL；NH₂ 下标保持印刷原形）。
+- L-01~L-04 修订完成后经复审通过；2026-12-27 用户（Ian）指示签署，已将 322/322 行 `extraction_mode` 由 `ai_proposed` 改为 `human_verified`，`extractor` 由 "Qoder AI (pending Ian review)" 改为 "Qoder AI"，每行 `notes` 追加「人工复核签署：Ian，2026-12-27」。签署写入走 csv.writer 脚本（写前断言 + 写后全表校验：21 列/ID 连续/分布/配对/页锚范围/无 `[...]`/无 Slightly Turbid/无 5.00 mL 残留）+ 独立复读校验（对签署前备份逐字段 diff：仅 extraction_mode/extractor/notes 三列变化，其余字段完全一致）。
+
 ## 6. 与 PeptSol 字段对齐
 
 | 本表 | PeptSol ground-truth 对应 |
@@ -140,6 +169,14 @@ PeptSol（arXiv:2611.00749，BCG X，1,388 条受保护肽溶解度观测）曾�
 ## 7. 边界与诚实声明
 
 - 本表为人工转录，覆盖面 = 专利实施例中实际报告的观测，**不是**随机筛选数据（PeptSol 同样声明其溶剂是化学家选的、非随机）。
-- **全部 322 行均为 ai_proposed**（AI 逐字转录 + 密集数字表放大复核，extractor 记 "Qoder AI (pending Ian review)"）：任何行在 Ian 复核签署前不得被任何规则库/报告引用，也不得计入任何统计口径；复核通过后逐批改 human_verified 并在 notes 记复核日期。
+- **全部 322 行已于 2026-12-27 经 Ian 复核签署：`extraction_mode=human_verified`**（原始提取为 Qoder AI；extractor 记 "Qoder AI"；notes 逐行记「人工复核签署：Ian，2026-12-27」）。此前 `ai_proposed` 阶段“不得引用/不得计入统计”的限制随签署解除；使用时仍须遵守 §4 的截尾与 charge-based 上界统计约束。
 - 提取结果用于 coupling_solvency 溶剂/溶胀建议的校准素材与文献锚点，定位为「预筛参考」，不是部署级预测。
 - 表内所有行在 `harmonization_rule` 与 `source_locator` 完整前不进入任何规则库引用。
+
+## 8. 人工复核签署（2026-12-27）
+
+- 签署人：Ian；日期：2026-12-27。
+- 对象：`lpps_solubility/patent_rows.csv` 全部 322 行（PSX-0001..PSX-0322，三批：123 + 159 + 40）。
+- 依据：`LPPS溶解度322行复审-2026-12-27.md`（L-01~L-04 修复复核通过；全表结构/一致性、US 批文本层 122/123 verbatim 与数值比对、Lilly/Janssen 代表页渲染抽查）；本次签署按用户（Ian）2026-12-27 明确指示执行。
+- 结果：322/322 `extraction_mode=human_verified`、`extractor=Qoder AI`、每行 notes 追加「人工复核签署：Ian，2026-12-27」。其余 18 列数据不变（对签署前备份逐字段 diff 仅 extraction_mode / extractor / notes 三列变化）。
+- 统计约束仍有效：截尾行不得按点值参与均值类计算；40 行 charge-based upper bound 不得与实测截尾值混池；使用前仍应遵守 §4。
