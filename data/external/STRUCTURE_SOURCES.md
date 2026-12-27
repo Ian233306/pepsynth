@@ -22,7 +22,7 @@
 
 - 总目标表 174 = 保护形式面板 129 + 非天然残基 45（22 基础 + 11 侧链保护 + 12 D 形式，明细见下条）。面板 129 = 60（Fmoc/Boc/Cbz × 20 标准 aa，L 型）+ 19（Fmoc-D，Gly 无 D）+ 37（Fmoc 侧链保护：Pbf/Pmc/Trt/tBu/OtBu/Boc/Alloc/ivDde/Dde/Mtt/StBu/Mmt/Mob/Bom/Mts/Mtr/Acm + Asp/Glu-OAll/OBzl、S/T/Y 变体等）+ 13（Boc 侧链：S/T-Bzl、Cys-Acm/Mob、D/E-OBzl、K-2-ClZ/Z、R-Tos/NO2、H-DNP、Y-2-BrZ、W-For）。
 - 非天然残基 45 = 22 个 Fmoc 基础单体（blocks.yaml smiles_aliases 全面板，Nal 按 1-/2-异构体拆分：Aib/Abu/Nva/Nle/Tle/Sar/beta-Ala/Orn/Dab/Dap/Cha/1-Nal/2-Nal/Bpa/Pip/Tic/Hyp/5-Ava/Ahx/S5/R8/3-I-Tyr）+ 11 个侧链保护（Orn/Dab/Dap 的 Boc/Alloc/Dde/Mtt、Hyp-tBu）+ 12 个 D 形式（Abu/Nva/Nle/Tle/Cha/Pip/Tic/1-Nal/2-Nal 基础 + Orn/Dab/Dap(Boc)）。
-- 覆盖范围对照 `pepsynth/rules/depiction.yaml` 的 17 个 protected_forms、`pepsynth/rules/blocks.yaml` 的保护基替代项与非天然残基别名面板，实现「面板上的每个残基/保护形式都有官方机读单体记录」。
+- 覆盖范围对照 `pepsynth/rules/depiction.yaml` 的 17 个 protected_forms、`pepsynth/rules/blocks.yaml` 的保护基替代项与非天然残基别名面板，实现「面板上的 L 型残基/保护基对 + 未保护 Fmoc-D + 已列 45 非天然形式都有官方机读单体记录；D-侧链保护等缺口不在目标表」。
 - 状态：173 verified + 1 not_found（Fmoc-Tyr(2-ClZ)，PubChem 无此条目，5 个命名别名全部 404）。
 - 每条记录：CID、SMILES（立体 + 非立体）、InChI/InChIKey、分子式（PubChem 报告值 vs 「游离 aa + 保护基净增量」预期值双向比对）、已定义手性中心数、别名检索轨迹、source_url。
 - 验证链（`download_summary.json` 与 checks 可复核）：RDKit 解析 3D SDF 后重算分子式与 PubChem 记录一致（173/173）；31 对 D/L 的 InChIKey 立体层全部不同；手性中心计数符合预期；非天然残基逐条与 blocks.yaml 游离 SMILES 做子结构骨架核对（防构造异构体误配）；0 formula_mismatch / 0 parse_failed / 0 stereo 异常。
