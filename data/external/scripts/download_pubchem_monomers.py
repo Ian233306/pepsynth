@@ -720,9 +720,10 @@ PubChem 数据为公共领域声明（无使用限制），每条记录含 CID �
   Hyp(tBu)；手性成员的 D 形式（Abu/Nva/Nle/Tle/Cha/Pip/Tic/1-Nal/2-Nal 基础 +
   Orn/Dab/Dap(Boc)）与对应 L 目标做 InChIKey 立体交叉校验；aa_one 列非天然残基记 X
 
-共 {len(done)} 个目标。覆盖 pepsynth 17 个保护形式的全部残基/保护基对、blocks.yaml
-推荐/替代保护基与 blocks.yaml smiles_aliases 全部非天然残基别名；Boc N 端 D-氨基酸
-与保护基的其余叉积未收录，可按需扩表重跑。
+共 {len(done)} 个目标。覆盖口径：17 个保护形式的 L 型残基/保护基对 + 未保护
+Fmoc-D + 已列的 45 个非天然形式（blocks.yaml 推荐/替代保护基与 smiles_aliases
+全面板）；D-侧链保护等缺口不在目标表（Fmoc-D-Ser(tBu)、Fmoc-D-Cys(Trt) 等未收录），
+可按需扩表重跑。
 
 ## 文件
 
@@ -738,7 +739,7 @@ PubChem 数据为公共领域声明（无使用限制），每条记录含 CID �
 预期分子式 = 游离氨基酸分子式 + 保护基净元素增量（以基团原子计数、替换一个 H 推得，
 增量值与 pepsynth depiction.yaml protecting_groups 表一致（双源对照），如 Fmoc +C15H10O2、
 Boc +C5H8O2、Cbz/Z +C8H6O2、tBu/OtBu +C4H8、Trt +C19H14、Pbf +C13H16O3S、Pmc +C14H18O3S、
-Acm +C3H5NO、Alloc/OAll +C4H4O2、ivDde +C13H18O2、Dde +C10H12O2；NO2 以负计数
+Acm +C3H5NO、Alloc +C4H4O2、OAll +C3H4（O-酯，非 N-氨基甲酸酯）、ivDde +C13H18O2、Dde +C10H12O2；NO2 以负计数
 H-1NO2 表示）。
 
 状态：verified（分子式核对通过+SMILES 可解析+手性中心有定义）／

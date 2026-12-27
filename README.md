@@ -148,14 +148,27 @@ pepsynth/
   overlay.py      用户自定义模板 overlay（本地 YAML 读取/预校验/合并；只增不改，一律标注未经内置核验）
   ketcher.py      交互结构绘图：结构 ↔ ProForma [Formula:...] 换算、序列校验
   ketcher_server.py  Ketcher 本地 HTTP 服务（/api/convert、/api/check、/api/meta、静态白名单）
+  desktop.py      桌面窗口入口（pywebview，Windows 走 Edge WebView2）
+  desktop_server.py  桌面版本地服务（token 鉴权、只读报告 API、绘图页 /api/generate-report）
+  workspace.py    桌面版工作区初始化与 index.json 读取
+  coupling.py     缩合试剂与树脂溶胀建议推导（rules/coupling_solvency.yaml）
+  evidence.py     来源标识与证据元数据（七类来源）
+  models.py       数据模型 schema（Markdown 与 JSON 导出的共同结构）
   cli.py          命令行
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
-  rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction（YAML）
+  rules/          sequence_risks / mechanisms / strategies / dimensions / blocks / depiction / coupling_solvency（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG；7 张全部已人工复核：aspartimide Ian / 2026-12-17、diketopiperazine 沿用 Ian / 2026-12-13、arg_sulfonyl_transfer 与 acyl_migration Ian / 2026-12-20、pyroglutamate 与 racemization 与 oxidation Ian / 2026-12-20）
-tests/            488 个用例（参数化展开后；299 个测试函数）
+tests/            511 个用例（参数化展开后；322 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
+data/external/    外部数据资源（来源/SHA-256/覆盖统计/缺口见 MANIFEST.json；三层组合见 STRUCTURE_SOURCES.md）
+  pubchem_monomers/   PubChem 保护氨基酸与非天然残基单体包（174 目标，173 verified + 1 not_found）
+  cycpeptmpdb/        CycPeptMPDB：8,466 环肽 SMILES/HELM + 7,451×3 官方 3D MOL
+  dbaasp/             DBAASP：肽/活性/溶血表 + 593 PDB + 9,069 MD 代表构象
+  npmmpd/             NPMMPD：大环肽渗透性数据（6,585 行 / 4,776 唯一肽）
+  hemolytik/          Hemolytik 残存快照（官方站点已关闭，记为不可用）
+  lpps_solubility/    受保护中间体溶解度自建表（322 行，三篇 WIPO 专利，human_verified，Ian 2026-12-27 签署）
 ```
 
 ## 公开数据回测
@@ -172,6 +185,26 @@ python tools/verify_public_structures.py      # 公开药物肽的结构级校�
 - `verify_public_structures.py`：读 `data/public/peptide_drugs.yaml`，用 PubChem 的分子式反算单同位素质量，逐元素比对组成，覆盖带 C 端酰胺、二硫键、D-构型、非天然残基的路径。
 
 结果写入 `data/public/backtest_report.md` 与 `data/public/structures_report.md`。
+
+## 外部数据资源（data/external）
+
+只读参考数据，不进入任何计算结论；逐目录的来源、SHA-256、覆盖统计、校验 checks 与缺口记录见 `data/external/MANIFEST.json`，三层组合说明见 `data/external/STRUCTURE_SOURCES.md`。关键边界：**受保护肽（全保护中间体）没有综合外部化学信息库**——外部数据只到单体级与参考结构级，整肽受保护结构一律由 depict 管线按需生成并在报告中标注来源。
+
+| 目录 | 内容 | 状态 |
+| --- | --- | --- |
+| `pubchem_monomers/` | PubChem 单体包（公共领域声明，逐条含 CID 与 source_url）：174 目标 = 129 保护单体面板（Fmoc/Boc/Cbz × 20 L + 19 Fmoc-D + Fmoc/Boc 侧链保护面板）+ 45 非天然残基（`blocks.yaml` 别名全面板：22 基础 + 11 侧链保护 + 12 D 形式）；每条含 SMILES/InChIKey、分子式双向比对与别名检索轨迹 | 173 verified + 1 not_found（Fmoc-Tyr(2-ClZ)，PubChem 无此条目）；173 个 3D SDF；31 对 D/L 的 InChIKey 立体层全部不同 |
+| `cycpeptmpdb/` | CycPeptMPDB：SMILES/HELM 各 8,466 肽、官方 3D MOL（真空/氯仿/水）三变体各 7,451、单体表 385 条 + 21 个 analog 映射、渗透 assay 4 表 | 完成；1,015 肽官方无任何 3D MOL（缺口记录在 `structures_missing.csv`） |
+| `dbaasp/` | DBAASP：detail 全量 25,542 条、肽级 SMILES 50,068 条（RDKit 0 bad）、实验结构 593 PDB + 6 mmCIF、MD 代表构象 9,069 条；溶血/细胞毒性表 23,692 行 / 14,221 肽、靶标活性 197,338 行、antibiofilm 2,606 行、FASTA 24,871 条 | 完成；溶血表已接入性质模块（见「DBAASP 溶血/细胞毒性实验记录」） |
+| `npmmpd/` | NPMMPD 大环肽渗透性数据：6,585 行 / 4,776 唯一肽（PAMPA 3,985 / Caco-2 1,808 / MDCK 679 / RRCK 7 / Others 106）+ 29 个端点视图 | 完成；仅作参考对照，未接入性质模块 |
+| `hemolytik/` | Hemolytik 本地残存快照（总表 2,970 行、六张分表、HemoPI FASTA、134 条详情） | 官方站点已关闭（2026-12-15 记为不可用数据源），不再追补；溶血数据以 DBAASP 单源兜底（结论须标「单源、待交叉验证」） |
+| `lpps_solubility/` | 受保护中间体溶解度自建观察表 `patent_rows.csv`：322 行 × 21 列，逐字转录三篇 WIPO 专利实施例（WO2018187400 123 行 / WO2024077149 159 行 / WO2025243217 40 行）；schema、归一化与截尾规则见 `LPPS_SOLUBILITY_EXTRACTION.md` | 提取与审查修复完成（2026-12-27，L-01–L-04：定量值、页码语义、verbatim 原文、charge-based 上界口径）；censoring 分布 lower 153 / upper 153 / none 16；全部 322 行已于 2026-12-27 经 Ian 复核签署为 `human_verified`，`extractor=Qoder AI`，notes 已记签署日期 |
+
+补充说明：
+
+- 溶解度自建背景：PeptSol 数据集托管地址未公开（2026-12-25 决策放弃获取；其内容 92.5% 转录自 Narita 1984–1989 八篇、7.5% 来自三篇专利），改为源头自建；剩余缺口 = Narita 1984b（Wiley 付费墙）。`coupling_solvency.yaml` 现行文献锚点独立于此表。
+- 溶解度表当前未接入 `analyze`（不进报告），供人工查证与后续规则扩展。
+- 许可边界：PubChem 公共领域；DBAASP 条款明确允许使用与再分发（需署名）；CycPeptMPDB / NPMMPD / Hemolytik 未找到明确许可文本，公开再分发前需向数据方确认。
+- 3D 结构仅做格式与坐标非零检查（SMILES RDKit 解析 0 bad），未做几何优化或构象一致性复核；未知性质仍显示「未知—待验证」。
 
 ## 非天然氨基酸砌块规划（P1）
 
