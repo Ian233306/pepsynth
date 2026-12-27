@@ -74,6 +74,35 @@
     select.value = 'S';
   }
 
+  function fillGenOptions() {
+    fetch('/api/options')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.ok) return;
+        const select = $('gen-protected');
+        select.replaceChildren();
+        (data.protected_forms || []).forEach((form) => {
+          const opt = document.createElement('option');
+          opt.value = form.key;
+          opt.textContent = form.name || form.key;
+          select.appendChild(opt);
+        });
+        const fill = (id, keys) => {
+          const list = $(id);
+          list.replaceChildren();
+          keys.forEach((key) => {
+            const opt = document.createElement('option');
+            opt.value = key;
+            list.appendChild(opt);
+          });
+        };
+        fill('gen-dl-salts', (data.salts || []).map((s) => s.key));
+        fill('gen-dl-metals', (data.chelation_metals || []).map((m) => m.key));
+        fill('gen-dl-labels', (data.labels || []).map((l) => l.key));
+      })
+      .catch(() => { /* 独立绘图服务没有 /api/options：保留默认「无」选项 */ });
+  }
+
   function loadMeta() {
     fetch('/api/meta')
       .then((r) => r.json())
@@ -86,7 +115,9 @@
         }
         if (meta.report_generation) {
           $('gen-opts').hidden = false;
+          $('gen-opts2').hidden = false;
           $('gen-row').hidden = false;
+          fillGenOptions();
         }
       })
       .catch((err) => {
@@ -345,8 +376,18 @@
         errBox.hidden = false;
         return null;
       }
-      options.labels = labels;
     }
+    // 标记与环化方式无关：螯合剂标记（DOTA@N 等）配合金属才能渲染，任何环化方式都可填
+    const labels = splitList($('gen-labels').value);
+    if (labels.length) options.labels = labels;
+    const name = $('gen-name').value.trim();
+    if (name) options.name = name;
+    const protectedForm = $('gen-protected').value;
+    if (protectedForm && protectedForm !== 'none') options.protected = protectedForm;
+    const salts = splitList($('gen-salts').value);
+    if (salts.length) options.salts = salts;
+    const metals = splitList($('gen-metals').value);
+    if (metals.length) options.metals = metals;
     return options;
   }
 
@@ -473,7 +514,6 @@
       const pairs = $('gen-pairs');
       pairs.hidden = !GEN_PAIR_KEY[cyc];
       if (GEN_PAIR_KEY[cyc]) pairs.placeholder = GEN_PAIR_PLACEHOLDER[cyc];
-      $('gen-labels').hidden = cyc !== 'triazole' && cyc !== 'thioether';
     });
     $('check-input').addEventListener('keydown', (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') doCheck();

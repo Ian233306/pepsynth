@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pepsynth · 新建分析</title>
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <header>
+    <h1>新建分析</h1>
+    <div id="meta" class="meta">正在加载规则库版本…</div>
+    <div class="toolbar">
+      <a href="/">← 返回报告主页</a>
+      <a href="/evidence/">证据库</a>
+      <a href="/draw/">进入交互绘图（Ketcher）</a>
+    </div>
+  </header>
+  <main class="page">
+    <section class="card">
+      <h2>1. 序列与报告名</h2>
+      <div class="field">
+        <label for="seq">ProForma 序列（必填）</label>
+        <textarea id="seq" rows="3" placeholder="如 KLLLFHD、[Acetyl]-DEVD-[Amidated]、X[Aib]C"></textarea>
+        <div class="hint">残基之间直接相连；N/C 端修饰写作 <code>[Acetyl]-</code>、<code>-[Amidated]</code>；非天然残基写作 <code>X[别名]</code>（如 <code>X[Aib]</code>、<code>X[D-A]</code>）。</div>
+      </div>
+      <div class="field">
+        <label for="name">报告名（可选）</label>
+        <input id="name" type="text" maxlength="64" placeholder="仅用于报告 slug（字母、数字、连字符；中文会被 slug 规则忽略）">
+      </div>
+      <div class="hint" id="alias-hint"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. 结构选项（化学合法性由 depict 层校验，坏输入会「未渲染 + 原因」，不中断报告）</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="cyc">环化方式</label>
+          <select id="cyc"></select>
+        </div>
+        <div class="field">
+          <label for="pairs">配对位点</label>
+          <input id="pairs" type="text" placeholder="如 1-3, 2-5" disabled>
+          <div class="hint" id="pairs-hint">选择需要配对的环化方式后填写。</div>
+        </div>
+        <div class="field">
+          <label for="labels">标记（labels）</label>
+          <input id="labels" type="text" list="dl-labels" placeholder="如 DOTA@N, Azide@N, Alkyne@K1">
+          <div class="hint"><code>NAME</code> 仅记录说明；<code>NAME@SITE</code> 绘制连接结构（SITE=N 或残基位置）。三唑/硫醚环化与金属螯合必须有对应标记。</div>
+        </div>
+        <div class="field">
+          <label for="protected">保护形式</label>
+          <select id="protected"></select>
+        </div>
+        <div class="field">
+          <label for="protections">保护基覆盖（需先选基础保护形式）</label>
+          <input id="protections" type="text" placeholder="如 K=Mtt, 3=Mmt">
+          <div class="hint">格式 <code>TARGET=GROUP</code>；可用保护基见 <a href="/evidence/">证据库</a>「保护基（结构模板）」。</div>
+        </div>
+        <div class="field">
+          <label for="metals">金属/核素螯合</label>
+          <input id="metals" type="text" list="dl-metals" placeholder="如 Lu@DOTA">
+          <div class="hint">格式 <code>ELEMENT[@TARGET]</code>；序列里必须已有螯合剂标记（DOTA/NOTA/TETA/EDTA/NTA）。</div>
+        </div>
+        <div class="field">
+          <label for="axial-water">轴向水（每个螯合中心，0–4）</label>
+          <input id="axial-water" type="number" min="0" max="4" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="counterions">反离子（平衡螯合物净电荷）</label>
+          <input id="counterions" type="text" list="dl-counterions" placeholder="如 cl:3">
+        </div>
+        <div class="field">
+          <label for="salts">盐形式（酸加成盐）</label>
+          <input id="salts" type="text" list="dl-salts" placeholder="如 tfa:2">
+        </div>
+        <div class="field">
+          <label for="protonations">显式质子化位点（须配合一元酸盐）</label>
+          <input id="protonations" type="text" placeholder="如 N, K3">
+        </div>
+        <div class="field">
+          <label for="resin">树脂结合态连接子</label>
+          <select id="resin"></select>
+        </div>
+      </div>
+      <datalist id="dl-labels"></datalist>
+      <datalist id="dl-metals"></datalist>
+      <datalist id="dl-salts"></datalist>
+      <datalist id="dl-counterions"></datalist>
+    </section>
+
+    <section class="card">
+      <h2>3. 工艺输入（缺省即视为未知，工具不猜测）</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="ph">pH（0–14）</label>
+          <input id="ph" type="number" min="0" max="14" step="0.1" value="7">
+        </div>
+        <div class="field">
+          <label for="target-mass">目标产量（mg）</label>
+          <input id="target-mass" type="number" min="0" step="0.1" placeholder="可留空">
+        </div>
+        <div class="field">
+          <label for="resin-loading">树脂载量（mmol/g）</label>
+          <input id="resin-loading" type="number" min="0" step="0.01" placeholder="可留空">
+        </div>
+        <div class="field">
+          <label for="excess">每步氨基酸过量倍数（equiv）</label>
+          <input id="excess" type="number" min="0" step="0.1" placeholder="可留空">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <button id="submit" class="primary" type="button">生成报告</button>
+        <span class="status" id="status"></span>
+      </div>
+      <div id="error" class="err-item" hidden></div>
+      <div id="result" hidden>
+        <div class="field">
+          <label>二维结构式</label>
+          <div id="svg" class="structure-svg"></div>
+        </div>
+        <div class="kv" id="kv"></div>
+        <div id="notes"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/app/new.js"></script>
+</body>
+</html>

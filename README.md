@@ -108,7 +108,7 @@ D-构型可以代入的理由：侧链与 L-构型完全相同，Kyte-Doolittle�
 4. **工业困难点清单（11 维）**：序列可合成性、聚集与溶解性、保护基与正交性、偶联与消旋、特征副反应、树脂/linker/溶剂、片段化与连接、修饰与偶联、裂解与纯化、放大/成本/合规、分析与放行。每维给「风险等级 + 自动项 + 人工项 + 来源 + 待验证项」。
 5. **特征机理**（7 类）：aspartimide、DKP、焦谷氨酸、消旋、氧化、Arg 磺酰基转移、N→O 酰基迁移。每条含文本机理、路径、抑制策略与**静态预置的电子流示意图**（`pepsynth/rules/diagrams/*.svg`）：示意图为人工预置资产，运行时不生成、不修改箭头；`reviewed` 门控：未复核图报告显式标注「草稿—待人工复核」，已复核图报告标注「已人工复核（复核人，日期）」；首批 7 张曾于 2026-12-13 人工复核；第三轮审查（2026-12-17）修正 6 条机理图文（aspartimide、pyroglutamate、arg_sulfonyl_transfer、oxidation、racemization、acyl_migration）后按规则回退为草稿（`reviewed: false`，待人工重新复核）；第四轮复审（2026-12-17）修正 aspartimide 开环产物（水 → α/β-Asp 肽；哌啶 → α/β-哌啶酰胺）、pyroglutamate 环化条件（Gln/Glu 分写，条件依赖待核实）与 oxidation 文献注释，机理库升至 `mechanisms@2026-12-17.2`。第五轮人工复核（2026-12-17）由 Ian 逐张复核这 6 张（含第四轮新表述与对应 SVG 底注），结论全部通过并签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`（仅改签署标记与页脚状态，未改图文，机理库版本不升）；未改动图文的 diketopiperazine 沿用 2026-12-13 签署。第六轮独立复核（2026-12-17）发现 pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图存在结构与电子流问题并已修正（肽链连接改画为酰胺并补产物 α-羰基酰胺、消旋底物/烯醇补 N 取代基与 OAr 并改正电子流与 H⁺ 进攻位点、氧化补反应箭头与两次 `[O]` 及 S–H 键并注明硫自由基从略、异肽脱酰后标 NH₂、胍基碳补 C=N 双键）；按 0.5 升机理库至 `mechanisms@2026-12-17.3`，这 5 张回退为草稿（`reviewed: false`，复核人/日期清空，待人工重新复核），aspartimide 与 diketopiperazine 的签署保持不变。第七轮复审（2026-12-18）发现 pyroglutamate 左侧 N 端 Gln 侧链只画了一个 CH₂（画成 Asn 侧链，与右侧产物五元环的两个环 CH₂ 不一致），已补第二个 CH₂（侧链改为 `CH₂–CH₂–C(=O)NH₂`）并调整箭头①与相关标签；按 0.5 升机理库至 `mechanisms@2026-12-17.4`，该图仍为草稿（`reviewed: false`，复核人/日期为空，待人工重新复核），其余 6 张的签署状态与图文均未改动。第八轮修复（2026-12-18）按 F-24 把 pyroglutamate 的加成与消除拆成三段（底物 ①② → 四面体中间体 ③④ → 产物），不再在同一结构上并列 ②③ 两条方向相反的箭头；按 0.5 升机理库至 `mechanisms@2026-12-17.5`，该图仍为草稿（`reviewed: false`，复核人/日期为空，待人工重新复核），其余 6 张的签署状态与图文均未改动。第九轮修复（2026-12-19）按文献内容代审（F-25~F-27）更正 arg_sulfonyl_transfer 的 Trp 修饰位点为吲哚 C2（2-位）磺酰化（Trp(2-Pmc) 型 2-磺酰基吲哚、N–H 保留，新增 Haug 2002 文献），并更正 acyl_migration 的 Fischer 1991 注释（改为 Thr 侧链未保护可行性研究，新增 Martinez 1979 与 Carpino 2005）；按 0.5 升机理库至 `mechanisms@2026-12-17.6`，这两条仍为草稿（`reviewed: false`，复核人/日期为空，待人工重新复核），其余 5 张的签署状态与图文均未改动。第十轮复审（2026-12-19）发现 arg_sulfonyl_transfer 的吲哚环苯环画成四元环（缺两个顶点），已补 2 个碳顶点扩为苯六元环（吲哚 = 吡咯五元环 + 苯六元环稠合），C2、N–H 与箭头①位置不变；按 0.5 升机理库至 `mechanisms@2026-12-17.7`，该图仍为草稿（`reviewed: false`，复核人/日期为空，待人工重新复核），其余 6 张的签署状态与图文均未改动。第十一轮复审（2026-12-20）发现 arg_sulfonyl_transfer 的吲哚稠合位置/标注错误（苯环共享边位于原标注 C2 的紧邻、N 未直连共享碳，骨架不是吲哚），已保持骨架与苯环共享边不变、仅改标注/箭头（N–H 标签移至 N1 顶点 (532,270)、C2 标注移至 (520,230)、箭头①起点改为 (520,230)），五元环为 N1–C2–C3–C3a–C7a 正确吲哚顺序；按 0.5 升机理库至 `mechanisms@2026-12-17.8`，该图仍为草稿（`reviewed: false`，复核人/日期为空，待人工重新复核），其余 6 张的签署状态与图文均未改动。2026-12-20 第十二轮人工复核（Ian）确认 arg_sulfonyl_transfer（覆盖 F-25/F-28/F-29 修正）与 acyl_migration（F-26/F-27 文献注释）通过并签署 reviewed: true / reviewed_by: Ian / reviewed_on: 2026-12-20（仅改签署标记与页脚状态，机理库版本仍 mechanisms@2026-12-17.8）；2026-12-20 三张草稿图人工复核签署（Ian）：pyroglutamate（覆盖 F-17/F-23/F-24 修正）、racemization（F-18/F-30 修正）、oxidation（F-19 修正）通过并签署 reviewed: true / reviewed_by: Ian / reviewed_on: 2026-12-20（仅改签署标记与页脚状态，机理库版本仍 mechanisms@2026-12-17.10）；当前 7 张图全部已复核（aspartimide、diketopiperazine、arg_sulfonyl_transfer、acyl_migration、pyroglutamate、racemization、oxidation）；改图后须重置标记并重新复核。第十三轮复审（2026-12-20）确认 pyroglutamate、oxidation 复核通过，racemization 发现 F-30（低，箭头①压过 R¹ 标签），已保持箭头①路径不变（B: 直指 α-H）、将 R¹ 标签下移至键端左下方 (146,252) 消除重叠；按 0.5 升机理库至 `mechanisms@2026-12-17.9`，三张草稿（pyroglutamate、racemization、oxidation）仍为草稿（`reviewed: false`，复核人/日期为空，待人工签署），其余 4 张的签署状态与图文均未改动。PMID 复核落地（2026-12-20，据《PMID复核记录-2026-12-20.md》）：7 条此前标「PMID 未核实」的文献（Packman 1995、Lauer 1995、Pedroso 1986、Orlowska 1987、Kaiser 1996、Yang 2022 OPRD、Carpino 1993）与 Carpino 2005 经 PubMed/Europe PMC 检索确认无记录，mechanisms.yaml 的 references/verification_note/头注释、review_checklist 文献表与本 README 的 PMID 标注统一更新为「无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核）」（不编造、不引用 PMID；仅文献检索状态标注更新，不改任何化学/图形内容与签署状态），按 0.5 升机理库至 `mechanisms@2026-12-17.10`。存储时示意图与结构式按报告版本复制到 `assets/v{N}/`（新版本不覆盖旧版本资产），保证快照自包含。未收录的机理显式标「未收录」并进入人工标注队列。机理与规则/维度双向关联（`related_risks` / `related_dimensions`），加载时校验引用闭合；每条机理保证至少被一条规则引用（有测试锁定）。
 6. **性质预测（适用域）**：本地透明启发式（溶解度倾向、不稳定指数）+ 外部模型输出合并（`--predictions`，如 PeptiVerse）+ DBAASP 溶血/细胞毒性实验记录查询（本地表，按裸序列精确匹配）；毒性/膜通透性未接入模型时、DBAASP 无记录时一律「未知—待验证」，不生成猜测值。
-7. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹；用 `annotate` 子命令追加，支持 `dimension / risk / mechanism / profile` 四类目标，以及 `protecting_group / chelation_metal` 两类保护基/金属元数据核实签署（`--field verified --author --note` 必填；已核实内容在 1.1 节写成结论，未核实仍列入「待验证」）。
+7. **人工填写记录**：来自 `manual.yaml`，合入报告并保留填写人、日期与痕迹；用 `annotate` 子命令追加，支持 `dimension / risk / mechanism / profile` 四类目标，以及 `protecting_group / chelation_metal` 两类保护基/金属元数据核实签署（`--field verified --author --note` 必填；已核实内容在 1.1 节写成结论，未核实仍列入「待验证」）。桌面版 `/evidence/` 证据库页的条目上可用同一格式的表单签署（`POST /api/annotate`，与 `annotate` 共用同一校验与审计格式，只向工作区 `manual.yaml` 追加）。
 
 ## 来源标识
 
@@ -266,7 +266,8 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 3. **转换**：`window.ketcher.getMolfile()` 取当前画布 → `POST /api/convert` → 显示 ProForma 片段、所绘分子式/单同位素质量/平均质量、手性中心、残基式或碱基+差值式、解析校验、规范 SMILES、提示与警告；可一键复制或「带入序列校验」。
 4. **序列校验**：`POST /api/check`，把片段拼进序列（如 `GX[Formula:C4H7NO]`、`GS[Formula:HO3P]G`）后给出长度、分子式、单同位素/平均质量、逐残基解析结果及末端修饰。
 5. **生成二维结构式与报告（仅桌面版，CLI `draw` 模式不显示）**：`POST /api/generate-report`，把输入序列跑完整 `analyze` 管线（含 manual.yaml 合入与规则库/机理图），结果按同一 slug 追加新版本报告写入工作区（不覆盖已有版本；生成管线已加锁串行化，多个请求并发提交同一序列时按到达顺序分配 v1…vN，不会出现重复版本号或互相覆盖），绘图页内嵌展示整肽二维结构式（SVG）与质量/分子式/风险项摘要；生成的报告回到主页报告列表即可查看。生成成功后会把带残基单字母标注的 molblock 载入左侧 Ketcher 画板（每个残基的 Cα 锚点以 alias 方式显示单字母、替换该碳原子的元素符号显示；只改显示不改分子结构，与 SVG 的 atomNote 逐位一致，全有或全无）。默认按线性前体、pH 7.0 生成。整肽载入画板后画板处于「整肽生成结果」状态：「转换为 ProForma 片段」与「填入下方序列」被禁用（整肽不是单个残基，不能按单残基换算）并显示提示，可用「清空/重新开始绘图」清空画板恢复残基绘制；「校验序列」与「生成二维结构式与报告」不受影响。UI 生成的报告 slug 由规范化序列派生（`slugify(序列)`），不并入 CLI `--name` 指定的自定义 slug——同名序列的 UI 生成与 CLI 生成会落到同一 slug 下续接版本号。
-6. **环化方式（0.2.7 起，桌面版一键生成可选）**：「生成二维结构式与报告」旁可选环化——无（线性）/ 首尾酰胺环 / 侧链内酰胺 / 二硫键 / 烃基订书肽 / 二芳基醚 / 三唑环化 / 硫醚环化；配对环化需填配对位点（如二硫 `1-3`、内酰胺 `1-5`、订书肽 `4-8`），三唑/硫醚另需反应标记（如 `Azide@N, Alkyne@K1`，硫醚用 `Maleimide@位置`）。选项与 CLI 对应参数（`--cyclization`、`--disulfides` 等）等价，映射成 AnalysisContext 后进同一 `analyze` 管线；非法环化方式或明显不合法的请求（类型/数量/长度）返回 400，配对位点的化学合法性由 depict 层校验，坏配对不中断生成——报告照常落盘，结构式记「未渲染」并附原因，与 CLI 行为一致。保护形式/盐/螯合等其余结构选项仍走 CLI。
+6. **环化方式（0.2.7 起，桌面版一键生成可选）**：「生成二维结构式与报告」旁可选环化——无（线性）/ 首尾酰胺环 / 侧链内酰胺 / 二硫键 / 烃基订书肽 / 二芳基醚 / 三唑环化 / 硫醚环化；配对环化需填配对位点（如二硫 `1-3`、内酰胺 `1-5`、订书肽 `4-8`），三唑/硫醚另需反应标记（如 `Azide@N, Alkyne@K1`，硫醚用 `Maleimide@位置`）。选项与 CLI 对应参数（`--cyclization`、`--disulfides` 等）等价，映射成 AnalysisContext 后进同一 `analyze` 管线；非法环化方式或明显不合法的请求（类型/数量/长度）返回 400，配对位点的化学合法性由 depict 层校验，坏配对不中断生成——报告照常落盘，结构式记「未渲染」并附原因，与 CLI 行为一致。
+7. **扩展结构/工艺选项（0.2.11，桌面版）**：绘图页与 `/new/` 新建分析页共用 `POST /api/generate-report` 的 `options`，除环化/配对/标记外还可给报告名 `name`、保护形式 `protected`、保护基覆盖 `protections`、金属 `metals`、盐 `salts`、反离子 `counterions`、质子化 `protonations`、树脂 `resin`、轴向水 `axial_water`、pH 与规模三输入（目标产量/树脂载量/过量倍数），映射成 AnalysisContext 后与 CLI 传参等价；类型/数量/长度不合法返回 400，化学互斥（如保护形式与位点标记/金属/盐冲突、盐与金属组合、树脂结合态配盐/金属）由 depict 层判为「未渲染 + 原因」。绘图页的「标记」字段独立于环化方式（任何环化方式都可填）：金属螯合需先在标记里填螯合剂标记（如 `DOTA@N`）再在金属里填 `Lu@DOTA`，只给金属不给标记会得到「未渲染：找不到可连接的螯合剂标记」。保护基覆盖、反离子、质子化、树脂、pH 与规模输入的完整表单在 `/new/`。
 
 `draw --convert` 的输入可以是 SMILES、molfile（V2000/V3000，`--format auto` 自动判别；Ketcher 导出的 molfile 首行空标题行、无首行空行的版本均可）、或 `.mol` / `.sdf` 文件路径（`-` 读标准输入）。
 
@@ -313,7 +314,7 @@ python -m pepsynth draw --check "GS[Formula:HO3P]G"          # 校验含 Formula
 
 ## 桌面版（Windows）
 
-阶段一范围：原生窗口 + 工作区 + 报告列表（只读查看；绘图页可按当前序列一键生成新版本报告）。不做新建分析、人工签署、证据库界面；化学规则、机制图与 reviewed 状态不受影响，`pepsynth draw` 与全部 CLI 保持原样。
+阶段一范围：原生窗口 + 工作区 + 报告列表（只读查看；绘图页可按当前序列一键生成新版本报告）、`/new/` 新建分析页（全结构/工艺选项）、`/evidence/` 证据库页（浏览规则库条目 + 条目级人工签署，只向工作区 `manual.yaml` 追加）。长肽二维结构式仍无蛇形/多行换行（见「整肽二维结构式渲染」的已知限制）；化学规则、机制图与 reviewed 状态不受影响，`pepsynth draw` 与全部 CLI 保持原样。
 
 ### 安装与启动
 
@@ -334,8 +335,15 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 
 - 内置服务仅监听 127.0.0.1（不开放 0.0.0.0）；每次启动生成随机 token，窗口地址自带该 token，首次访问后换发 HttpOnly + SameSite=Strict Cookie，后续请求凭 Cookie 通过。
 - 页面、静态资源与所有 `/api/*` 都校验 token：缺失或错误返回 401 JSON；Host 不是 127.0.0.1/localhost 返回 403；只允许 GET/POST；请求体上限 2 MB。
-- 报告 API 只读：slug 仅允许 `[a-z0-9-]`，版本号仅正整数，路径穿越（`..`）与白名单外资产类型（仅 svg/png/jpg/jpeg）一律拒绝；除「打开工作区文件夹」这一本地动作外，唯一的写接口是绘图页的 `POST /api/generate-report`——按输入序列跑完整 `analyze` 管线并追加新版本报告（不覆盖已有版本）。
+- 报告 API 只读：slug 仅允许 `[a-z0-9-]`，版本号仅正整数，路径穿越（`..`）与白名单外资产类型（仅 svg/png/jpg/jpeg）一律拒绝；除「打开工作区文件夹」这一本地动作外，写接口只有两个：绘图页/新建分析页的 `POST /api/generate-report`（按输入序列跑完整 `analyze` 管线并追加新版本报告，不覆盖已有版本）与证据库页的 `POST /api/annotate`（人工签署，只向工作区 `manual.yaml` 追加一条，不改规则库、不改写既有报告）。
 - 访问 token 会打印在启动日志，请勿将窗口地址或日志外传。
+
+### 新建分析页与证据库页（0.2.11）
+
+- `/new/`（新建分析）：选项清单来自 `GET /api/options`（环化 8、保护形式 18、保护基 26、螯合剂 5、金属 13、盐 12、反离子 9、树脂 3、标记 21、非天然别名 59 等，全部取自规则库，不含推测值），提交走 `POST /api/generate-report`，页面内显示二维结构式与摘要，报告按同一 slug 追加新版本落盘。
+- `/evidence/`（证据库）：`GET /api/evidence` 返回 8 个分节 100 条规则库条目（证据边界、文献/来源、核验状态、待验证项），可按关键字筛选或只看未核验/有待验证项；带签署目标的分节（序列风险、机制、维度、保护基、螯合金属，共 82 条）条目上有「人工签署」表单（字段/内容/签署人/日期/依据/限定序列），提交走 `POST /api/annotate`，成功后刷新页面并把签署显示在条目下的「人工签署」列表；策略、缩合试剂、溶胀溶剂三节没有签署目标，只读浏览。
+- 人工签署与命令行 `annotate` 共用同一校验与审计格式（`store.build_manual_entry`）：`protecting_group` / `chelation_metal` 强制 `field=verified` 且签署人与依据非空，其余目标（`risk` / `mechanism` / `dimension`）字段自填；只向工作区 `manual.yaml` 追加一条（并发签署串行化），不改规则库、不改写既有报告，签署在下次生成报告时合入并保留痕迹；校验失败返回 400 且不写文件。
+- 规则库自身的 `verified` 状态不因签署而改写：证据库页的核验徽标仍按规则库原值展示，签署只出现在条目的「人工签署」列表与报告第 6/7 节。
 
 ### 从源码构建发行包（PyInstaller）
 
@@ -343,14 +351,14 @@ python -m pepsynth desktop --port 8902        # 固定端口（默认 0 由系�
 powershell -ExecutionPolicy Bypass -File tools\desktop\build_windows.ps1
 ```
 
-产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.10-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
+产物为 onedir 目录 `dist\pepsynth\pepsynth.exe`（`_internal/` 内含 rdkit、规则 YAML、前端静态资源与 DBAASP 数据表）与 `dist\pepsynth-0.2.11-windows.zip`；windowed 无控制台，仅接受 `--workspace` / `--port` 两个参数。脚本内版本号需与 pyproject.toml 同步更新。窗口启动失败（如缺 WebView2 Runtime）时弹中文提示并附微软 WebView2 下载指引；/draw/ 页顶部有「← 返回报告主页」链接。
 
 ### 已知限制
 
 - 仅 Windows 优先支持（Edge WebView2 后端）；其他平台未做窗口适配。
 - 干净 Windows（无 Python）环境尚未实测；首次双击运行需确认 WebView2 Runtime 存在。
 - 未做代码签名、安装器与自动更新，发行包 zip 解压即用。
-- 桌面版不含 PeptiVerse / AIZynth 等可选后端，也未接入新建分析与人工签署流程。
+- 桌面版不含 PeptiVerse / AIZynth 等可选后端（外部模型条目仍需 CLI 生成）；新建分析页与证据库页已接入（0.2.11），人工签署只向工作区 `manual.yaml` 追加，不改规则库、不改写既有报告。
 
 ## 整肽二维结构式渲染
 
@@ -573,7 +581,7 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
 - 三维构象仅作展示：默认单一 ETKDGv3 + MMFF94/UFF 低能构象；`--conformer-ensemble N` 为有限采样的多构象并按重原子对齐 RMSD（0.5 Å，不含对称等价原子重排）去重，未做穷举搜索、构象聚类、Boltzmann 加权或自由能计算，不代表真实溶液构象分布；保护形式的三维构象同样按规则生成但力场参数不保证对非标准保护基最优（能量字段仅记录所选力场计算值）；**金属螯合物与树脂结合态不生成三维构象**（RDKit dative 键嵌入不代表真实配位几何；树脂载体连接点 `*` 无参数，需三维结构请参考实验晶体结构或专门计算/聚合物建模）。
 - 保护基/金属的脱除条件与正交性属证据元数据：内置模板默认全部未核实，报告只把 `verified: true` 且签署人/日期/来源齐全的条目写成结论，其余列「待验证」；本工具不代为核实，也不把「内置候选描述」当结论；人工需完成一轮文献核实后通过 `annotate --target protecting_group|chelation_metal --field verified ...` 签署（或修订 `depiction.yaml` 并填写 sources/verified_by/verified_on）。
 - `[Formula:...]` 序列仍不能整肽绘制（元素组成不足以还原结构）；`depiction.yaml` 未收录的修饰（含 overlay 也不支持的残基/侧链修饰/端基修饰/环化反应）一律拒绝而非近似绘制。结构与新选项不参与分子量/电荷等第 1–4 节计算。
-- 布局为 RDKit CoordGen 自动结果，长肽（45 残基级）与多环结构可读但不会自动折成蛇形/多行排布，也未提供手工调整。
+- 布局为 RDKit CoordGen 自动结果，长肽（45 残基级）与多环结构可读但不会自动折成蛇形/多行排布，也未提供手工调整（0.2.11 仍未实现；页面只做等比缩放与横向滚动）。
 
 ## 性质预测接入（P1）
 
@@ -611,7 +619,7 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
 | 半衰期 halflife | Transformer wt_log | 回归 | — |
 | 毒性 toxicity | CNN chemberta（SMILES） | 分类 | 0.49 |
 
-溶血性与膜通透性的官方 best WT 是 cuML SVM（Windows 不可用），本适配器改用 basic 清单的 XGB 并采用 basic 阈值（0.2801 / 0.4301）；其余四项与 best 清单一致。半衰期使用 `transformer_wt_log`（inference.py 依赖模型名含 `log` 做 `expm1` 反变换）。
+溶血性与膜通透性的官方 best WT 是 cuML SVM（Windows 不可用），本适配器改用 basic 清单的 XGB 并采用 basic 阈值（0.2801 / 0.4301）；其余四项与 best 清单一致。半衰期使用 `transformer_wt_log`（inference.py 依赖模型名含 `log` 做 `expm1` 反变换）。该降级不只写在本节：报告里的模型名带「溶血/膜通透性为 basic XGB 降级」，溶血性与膜通透性两项的 `note` 与 `applicability` 也逐条写明「官方 best 为 cuML SVM（Windows 不可用）→ 本机降级 basic XGB，阈值 0.2801 / 0.4301」（0.2.11 起），其余四项不标注。
 
 配置（环境变量）：
 
@@ -631,6 +639,8 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
 行为与边界：
 
 - 仅接受未修饰的标准 20 种 L-氨基酸序列；含修饰/非天然残基/D-构型/特殊端基时状态为「不适用」，不下发模型；
+- 结构上下文同样要在适用域内（0.2.11 起）：模型只吃裸序列，环化、保护形式、保护基覆盖、标记、二硫键/内酰胺/订书肽/二芳基醚/三唑/硫醚配对、金属、盐、反离子、质子化、树脂结合态、轴向水这些只存在于 `AnalysisContext` 的结构变化不会体现在输入序列里，因此任一非默认（`cyclization≠none`、`protected≠none`、`resin≠""`、`axial_water≠0` 或上述列表任一非空）即状态「不适用」并列出偏离项，不下发模型；
+- 加 `--peptiverse-fallback`（需与 `--peptiverse` 同用）显式降级：非标准序列按母核近似成标准序列，上下文偏离项按「结构上下文已忽略」处理后再推理，输出逐项标注「降级参考—超出模型适用域」、模型名同样带「降级参考」；无法保守映射的一律拒绝；
 - 毒性模型输入是 RDKit 从裸序列生成的 SMILES（未计二硫键与修饰），报告中写明；
 - 分类输出为概率而非定量值（溶解度概率 ≠ mg/mL，半衰期为 log 反变换相对值）；
 - 原始输出存 `out/properties/<slug>/<时间戳>.json` 可追溯；失败只报告状态（未接入/不适用/运行失败），不生成替代数值；

@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import re
@@ -21,6 +22,11 @@ from .rules.loader import RULES_DIR
 
 MANUAL_FILENAME = "manual.yaml"
 INDEX_FILENAME = "index.json"
+
+MANUAL_TARGETS = (
+    "dimension", "risk", "mechanism", "profile", "protecting_group", "chelation_metal",
+)
+SIGN_TARGETS = ("protecting_group", "chelation_metal")
 
 MANUAL_TEMPLATE = """# 人工填写层：实测数据、文献先例、内部工艺参数。
 # 工具不会自动生成这些值；本文件由人维护，报告生成时合入并保留填写痕迹。
@@ -94,6 +100,50 @@ def init_manual(path: Path) -> bool:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(MANUAL_TEMPLATE, encoding="utf-8")
     return True
+
+
+def build_manual_entry(
+    *,
+    target: str,
+    key: str,
+    field: str,
+    value: str,
+    author: str = "",
+    date: str = "",
+    note: str = "",
+    sequence: str = "*",
+) -> dict:
+    """校验并组装一条 manual.yaml 条目（CLI annotate 与桌面签署共用同一校验与审计格式）。"""
+    if target not in MANUAL_TARGETS:
+        raise ValueError(f"target 必须是以下之一：{', '.join(MANUAL_TARGETS)}")
+    key = key.strip()
+    field = field.strip()
+    value = value.strip()
+    if not key or not field or not value:
+        raise ValueError("--key / --field / --value 均不能为空")
+    if target in SIGN_TARGETS:
+        if field != "verified":
+            raise ValueError(
+                "protecting_group / chelation_metal 用于保护基/金属元数据人工核实签署，"
+                "--field 固定填 verified；--value 写核实结论（脱除条件/正交性），"
+                "--note 写依据/来源（DOI/PMID/CSD/厂商）"
+            )
+        if not author.strip():
+            raise ValueError("protecting_group / chelation_metal 人工核实签署必须填写 --author（签署人）")
+        if not note.strip():
+            raise ValueError(
+                "protecting_group / chelation_metal 人工核实签署必须填写 --note（依据/来源，如 DOI/PMID/CSD/厂商）"
+            )
+    return {
+        "sequence": (sequence or "").strip() or "*",
+        "target": target,
+        "key": key,
+        "field": field,
+        "value": value,
+        "author": author,
+        "date": date or datetime.date.today().isoformat(),
+        "note": note,
+    }
 
 
 def append_manual_entry(path: Path, entry: dict) -> None:

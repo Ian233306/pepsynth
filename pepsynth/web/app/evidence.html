@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pepsynth · 证据库</title>
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <header>
+    <h1>证据库（浏览与人工签署）</h1>
+    <div id="meta" class="meta">正在加载规则库版本…</div>
+    <div class="toolbar">
+      <a href="/">← 返回报告主页</a>
+      <a href="/new/">新建分析</a>
+      <a href="/draw/">进入交互绘图（Ketcher）</a>
+    </div>
+  </header>
+  <main class="page">
+    <section class="card">
+      <div class="row">
+        <input id="filter" type="search" placeholder="筛选：ID / 名称 / 边界 / 文献 / 待验证项">
+        <label><input type="checkbox" id="only-unverified"> 仅看未核验或有待验证项</label>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="hint">展示规则库条目自带的证据边界、文献来源、核验状态与待验证项。条目上的「人工签署」只向工作区 <code>manual.yaml</code> 追加一条记录（与命令行 <code>annotate</code> 同一校验与审计格式），不改规则库、不改写已有报告；下次生成报告时合入并保留痕迹。</div>
+    </section>
+    <div id="sections"></div>
+  </main>
+  <script src="/app/evidence.js"></script>
+</body>
+</html>

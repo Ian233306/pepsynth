@@ -5,14 +5,19 @@
 - 所有页面与 /api/* 校验 token：X-Pepsynth-Token 请求头、Cookie ``pepsynth_token=``、
   或首次 ``?token=`` 查询参数（命中后以 HttpOnly + SameSite=Strict Cookie 建立会话）；
 - 只允许 GET/POST；请求体上限 2 MB（MAX_BODY）；
-- 报告默认只读：只提供 index.json 中登记的 json/md 与报告资产；唯一的写接口是
-  POST /api/generate-report（按当前序列跑完整分析管线，追加新版本报告，
-  不覆盖已有版本）；/api/open-workspace 仅调用 os.startfile 打开工作区目录。
+- 报告默认只读：只提供 index.json 中登记的 json/md 与报告资产；写接口只有两个：
+  POST /api/generate-report（按当前序列跑完整分析管线，追加新版本报告，不覆盖已有版本）
+  与 POST /api/annotate（人工签署：只向工作区 manual.yaml 追加一条，与 CLI annotate 同一
+  校验与审计格式，不改规则库、不改写既有报告）；/api/open-workspace 仅调用 os.startfile
+  打开工作区目录；
+- 只读辅助接口：/api/options（新建分析表单选项清单）、/api/evidence（证据库条目清单，
+  附带 manual.yaml 已有签署记录），页面 /new/（新建分析）与 /evidence/（证据库浏览与签署）。
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -23,7 +28,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import yaml
+
 from . import __version__
+from .depict import depiction_template_version
 from .ketcher import (
     KetcherError,
     STATIC_FILES,
@@ -34,8 +42,16 @@ from .ketcher_server import MAX_BODY, _meta
 from .models import AnalysisContext
 from .parsing import ParseError, parse_sequence
 from .pipeline import analyze
+from .residues import NON_NATURAL
+from .rules.loader import load as _load_rules
 from .rules.loader import rules_version as _rules_version
-from .store import ReportStore, load_manual, slugify
+from .store import (
+    ReportStore,
+    append_manual_entry,
+    build_manual_entry,
+    load_manual,
+    slugify,
+)
 from .workspace import (
     WorkspaceError,
     ensure_workspace,
@@ -53,6 +69,10 @@ APP_FILES: dict[str, tuple[Path, str]] = {
     "index.html": (APP_DIR / "index.html", "text/html; charset=utf-8"),
     "app.js": (APP_DIR / "app.js", "text/javascript; charset=utf-8"),
     "app.css": (APP_DIR / "app.css", "text/css; charset=utf-8"),
+    "new.html": (APP_DIR / "new.html", "text/html; charset=utf-8"),
+    "new.js": (APP_DIR / "new.js", "text/javascript; charset=utf-8"),
+    "evidence.html": (APP_DIR / "evidence.html", "text/html; charset=utf-8"),
+    "evidence.js": (APP_DIR / "evidence.js", "text/javascript; charset=utf-8"),
 }
 
 ASSET_CONTENT_TYPES = {
@@ -128,54 +148,160 @@ _CYCLIZATION_CHOICES = (
     "none", "head-to-tail", "sidechain", "disulfide",
     "staple", "diaryl-ether", "triazole", "thioether",
 )
+_CYCLIZATION_LABELS = {
+    "none": "无（线性）",
+    "head-to-tail": "首尾酰胺环（头尾成环）",
+    "sidechain": "侧链内酰胺",
+    "disulfide": "二硫键",
+    "staple": "烃基订书肽",
+    "diaryl-ether": "二芳基醚",
+    "triazole": "三唑环化",
+    "thioether": "硫醚环化",
+}
 _PAIR_KEYS = ("disulfides", "lactams", "staples", "diaryl_ethers", "triazoles", "thioethers")
+_LIST_OPTION_KEYS = (
+    *_PAIR_KEYS,
+    "labels", "protections", "metals", "salts", "counterions", "protonations",
+)
+_TEXT_OPTION_KEYS = ("protected", "resin")
+_POSITIVE_NUMBER_KEYS = ("target_mass_mg", "resin_loading_mmol_g", "excess_equiv")
+_MAX_OPTION_TEXT = 64
+_MAX_OPTION_ITEMS = 24
+
+# 人工签署（复审 U-01）：与 CLI annotate 同一校验与审计格式，只向 manual.yaml 追加。
+_SIGN_FIELDS = ("target", "key", "field", "value", "author", "date", "note", "sequence")
+_SIGN_TEXT_LIMIT = {"value": 2000, "note": 2000, "sequence": 500}
+_MAX_SIGN_SHORT = 64
 
 # 生成管线串行化（复审 F-41）：ThreadingHTTPServer 下并发同 slug 请求会让
 # 「latest_version → analyze → save」交叉读写，分配出重复版本号并互相覆盖文件。
 _GENERATION_LOCK = threading.Lock()
+# manual.yaml 追加是「读 → 追加写」，并发签署会互相覆盖，必须串行。
+_MANUAL_LOCK = threading.Lock()
+
+
+def _option_text(options: dict[str, Any], key: str) -> str:
+    value = options.get(key)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"{key} 必须是字符串")
+    text = value.strip()
+    if len(text) > _MAX_OPTION_TEXT:
+        raise ValueError(f"{key} 超过 {_MAX_OPTION_TEXT} 字符")
+    return text
+
+
+def _option_number(
+    options: dict[str, Any],
+    key: str,
+    *,
+    positive: bool = False,
+    low: float | None = None,
+    high: float | None = None,
+) -> float | None:
+    value = options.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{key} 必须是数字")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{key} 必须是有限数值")
+    if positive and number <= 0:
+        raise ValueError(f"{key} 必须大于 0")
+    if low is not None and number < low:
+        raise ValueError(f"{key} 不得小于 {low:g}")
+    if high is not None and number > high:
+        raise ValueError(f"{key} 不得大于 {high:g}")
+    return number
 
 
 def _generation_context_kwargs(options: dict[str, Any]) -> dict[str, Any]:
-    """把一键生成的结构选项映射成 AnalysisContext 参数；非法输入抛 ValueError（端点转 400）。
+    """把生成请求的结构/工艺选项映射成 AnalysisContext 参数；非法输入抛 ValueError（端点转 400）。
 
-    配对/标记字符串的化学合法性由 depict 层校验，坏配对最终以「未渲染 + 原因」出现在报告里，
-    与 CLI 行为一致；这里只挡住类型/数量/长度明显不合法的请求。
+    配对/标记/保护基/金属/盐等字符串的化学合法性由 depict 层校验，坏输入最终以
+    「未渲染 + 原因」出现在报告里，与 CLI 行为一致；这里只挡住类型/数量/长度/取值域
+    明显不合法的请求。
     """
     cyc = options.get("cyclization", "none")
     if cyc not in _CYCLIZATION_CHOICES:
         raise ValueError(f"未知环化方式：{cyc}（可选：{', '.join(_CYCLIZATION_CHOICES)}）")
     kwargs: dict[str, Any] = {"cyclization": cyc}
-    for key in (*_PAIR_KEYS, "labels"):
+    for key in _LIST_OPTION_KEYS:
         vals = options.get(key)
         if not vals:
             continue
         if not isinstance(vals, list) or not all(isinstance(v, str) for v in vals):
             raise ValueError(f"{key} 必须是字符串数组")
-        if len(vals) > 24:
-            raise ValueError(f"{key} 条目过多（上限 24）")
+        if len(vals) > _MAX_OPTION_ITEMS:
+            raise ValueError(f"{key} 条目过多（上限 {_MAX_OPTION_ITEMS}）")
         for v in vals:
-            if not v.strip() or len(v) > 64:
-                raise ValueError(f"{key} 含空条目或条目超过 64 字符")
+            if not v.strip() or len(v) > _MAX_OPTION_TEXT:
+                raise ValueError(f"{key} 含空条目或条目超过 {_MAX_OPTION_TEXT} 字符")
         kwargs[key] = vals
+    for key in _TEXT_OPTION_KEYS:
+        text = _option_text(options, key)
+        if text:
+            kwargs[key] = text
+    axial_water = options.get("axial_water")
+    if axial_water is not None:
+        if isinstance(axial_water, bool) or not isinstance(axial_water, int):
+            raise ValueError("axial_water 必须是整数")
+        kwargs["axial_water"] = axial_water
+    ph = _option_number(options, "ph", low=0.0, high=14.0)
+    if ph is not None:
+        kwargs["ph"] = ph
+    for key in _POSITIVE_NUMBER_KEYS:
+        number = _option_number(options, key, positive=True)
+        if number is not None:
+            kwargs[key] = number
     return kwargs
+
+
+def sign_evidence(workspace: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """人工签署一条证据条目：只向工作区 manual.yaml 追加，与 CLI annotate 同一校验与审计格式。
+
+    不改规则库、不改写既有报告；签署在下次 analyze 时合入报告并保留痕迹。
+    校验失败抛 ValueError（端点转 400）。
+    """
+    values: dict[str, str] = {}
+    for name in _SIGN_FIELDS:
+        value = payload.get(name, "")
+        if value is None:
+            value = ""
+        if not isinstance(value, str):
+            raise ValueError(f"{name} 必须是字符串")
+        text = value.strip()
+        limit = _SIGN_TEXT_LIMIT.get(name, _MAX_SIGN_SHORT)
+        if len(text) > limit:
+            raise ValueError(f"{name} 超过 {limit} 字符")
+        values[name] = text
+    entry = build_manual_entry(**values)
+    path = ReportStore(workspace).manual_path
+    with _MANUAL_LOCK:
+        append_manual_entry(path, entry)
+    return {"ok": True, "manual_path": str(path), "entry": entry}
 
 
 def generate_report(workspace: Path, sequence: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
     """按当前序列跑完整分析管线并落盘新版本报告（与 CLI analyze 同流程）。
 
-    options 为可选结构选项（环化方式与配对/标记列表），映射成 AnalysisContext 后与
-    CLI 传参等价；配对字符串的化学校验在 depict 层，失败以「未渲染 + 原因」返回。
+    options 为可选结构/工艺选项（环化方式与配对、标记、保护形式与保护基覆盖、金属螯合、
+    盐、反离子、质子化、轴向水、树脂、pH、规模三输入）加报告名 name；映射成 AnalysisContext
+    后与 CLI 传参等价；化学合法性校验在 depict 层，失败以「未渲染 + 原因」返回。
 
-    返回绘图页展示用的摘要；结构式未渲染时 svg 为空、reason 照常返回。
+    返回页面展示用的摘要；结构式未渲染时 svg 为空、reason 照常返回。
     """
     parsed = parse_sequence(sequence)
     store = ReportStore(workspace)
-    slug = slugify(sequence)
+    opts = options or {}
+    slug = slugify(sequence, _option_text(opts, "name"))
     manual = load_manual(store.manual_path, [sequence, parsed.stripped])
     with _GENERATION_LOCK:
         report = analyze(
             sequence,
-            AnalysisContext(**(_generation_context_kwargs(options) if options else {})),
+            AnalysisContext(**_generation_context_kwargs(opts)),
             manual=manual,
             report_version=store.latest_version(slug) + 1,
             supersedes=store.last_report_path(slug),
@@ -203,6 +329,417 @@ def generate_report(workspace: Path, sequence: str, options: dict[str, Any] | No
         "structure_svg": structure.svg if rendered else "",
         "structure_molblock": structure.molblock if rendered else "",
         "report_url": f"/api/reports/{slug}/versions/{report.report_version}?format=md",
+    }
+
+
+def _as_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (list, tuple)):
+        return "；".join(part for part in (_as_text(v) for v in value) if part)
+    if isinstance(value, dict):
+        return "；".join(f"{k}：{_as_text(v)}" for k, v in value.items() if _as_text(v))
+    return str(value)
+
+
+def _as_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if isinstance(value, (list, tuple)):
+        return [text for text in (_as_text(v) for v in value) if text]
+    text = _as_text(value)
+    return [text] if text else []
+
+
+def _as_bool(value: Any) -> bool | None:
+    return None if value is None else bool(value)
+
+
+def _fields(pairs: list[tuple[str, Any]]) -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for label, value in pairs:
+        text = _as_text(value)
+        if text:
+            out.append({"label": label, "value": text})
+    return out
+
+
+def _evidence_entries(raw: Any) -> list[dict[str, str]]:
+    entries: list[dict[str, str]] = []
+    for entry in raw or ():
+        if isinstance(entry, dict):
+            entries.append({
+                "type": _as_text(entry.get("type")),
+                "ref": _as_text(entry.get("ref")),
+                "boundary": _as_text(entry.get("boundary")),
+                "confidence": _as_text(entry.get("confidence")),
+            })
+        else:
+            entries.append({"type": "", "ref": _as_text(entry), "boundary": "", "confidence": ""})
+    return entries
+
+
+def _evidence_item(
+    ident: str,
+    name: str,
+    fields: list[tuple[str, Any]],
+    *,
+    evidence: Any = (),
+    references: Any = (),
+    verified: Any = None,
+    verified_by: Any = "",
+    verified_on: Any = "",
+    to_verify: Any = (),
+    note: Any = "",
+) -> dict[str, Any]:
+    return {
+        "id": ident,
+        "name": name,
+        "fields": _fields(fields),
+        "evidence": _evidence_entries(evidence),
+        "references": _as_list(references),
+        "verified": _as_bool(verified),
+        "verified_by": _as_text(verified_by),
+        "verified_on": _as_text(verified_on),
+        "to_verify": _as_list(to_verify),
+        "note": _as_text(note),
+        "manual": [],
+    }
+
+
+_MANUAL_FIELDS = ("sequence", "target", "key", "field", "value", "author", "date", "note")
+_SIGN_TARGETS_BY_SECTION = {
+    "sequence_risks": "risk",
+    "mechanisms": "mechanism",
+    "dimensions": "dimension",
+    "protecting_groups": "protecting_group",
+    "chelation_metals": "chelation_metal",
+}
+
+
+def _manual_index(path: Path | None) -> dict[tuple[str, str], list[dict[str, str]]]:
+    """读 manual.yaml 人工签署条目，按 (target, key 小写) 建索引；只读、坏 YAML 视为无条目。"""
+    index: dict[tuple[str, str], list[dict[str, str]]] = {}
+    if path is None or not Path(path).is_file():
+        return index
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return index
+    for raw in data.get("entries") or []:
+        if not isinstance(raw, dict):
+            continue
+        entry = {name: _as_text(raw.get(name)) for name in _MANUAL_FIELDS}
+        if not entry["value"] or not entry["target"] or not entry["key"]:
+            continue
+        index.setdefault((entry["target"], entry["key"].lower()), []).append(entry)
+    return index
+
+
+def option_catalog() -> dict[str, Any]:
+    """新建分析表单的选项清单（只读，全部取自规则库，不含推测值）。"""
+    tpl = _load_rules("depiction")
+    return {
+        "ok": True,
+        "rules_version": _rules_version(),
+        "depiction_version": depiction_template_version(),
+        "cyclization": [
+            {"key": key, "label": _CYCLIZATION_LABELS[key]} for key in _CYCLIZATION_CHOICES
+        ],
+        "protected_forms": [
+            {"key": "none", "name": "无（不画保护基）", "description": "按裸肽绘制，不加 N 端与侧链保护基"},
+            *[
+                {
+                    "key": key,
+                    "name": _as_text(entry.get("name")) or key,
+                    "description": _as_text(entry.get("description")),
+                }
+                for key, entry in tpl.get("protected_forms", {}).items()
+            ],
+        ],
+        "protecting_groups": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "formula": _as_text(entry.get("formula")),
+                "removal_conditions": _as_text(entry.get("removal_conditions")),
+            }
+            for key, entry in tpl.get("protecting_groups", {}).items()
+        ],
+        "labels": [
+            {"key": key, "note": _as_text(tpl.get("label_notes", {}).get(key))}
+            for key in tpl.get("labels", {})
+        ],
+        "label_families": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "description": _as_text(entry.get("description")),
+                "n_min": entry.get("n_min"),
+                "n_max": entry.get("n_max"),
+            }
+            for key, entry in tpl.get("label_families", {}).items()
+        ],
+        "branched_label_families": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "description": _as_text(entry.get("description")),
+                "arms": entry.get("arms"),
+                "n_min": entry.get("n_min"),
+                "n_max": entry.get("n_max"),
+            }
+            for key, entry in tpl.get("branched_label_families", {}).items()
+        ],
+        "chelators": [
+            {"key": key, "donors_text": _as_text(entry.get("donors_text"))}
+            for key, entry in tpl.get("chelators", {}).items()
+        ],
+        "chelation_metals": [
+            {"key": key, "charge": entry.get("charge")}
+            for key, entry in tpl.get("chelation_metals", {}).items()
+        ],
+        "salts": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "formula": _as_text(entry.get("formula")),
+            }
+            for key, entry in tpl.get("salts", {}).items()
+        ],
+        "counterions": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "charge": entry.get("charge"),
+            }
+            for key, entry in tpl.get("counterions", {}).items()
+        ],
+        "resins": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "description": _as_text(entry.get("description")),
+                "cleavage": _as_text(entry.get("cleavage")),
+            }
+            for key, entry in tpl.get("resins", {}).items()
+        ],
+        "reactions": [
+            {
+                "key": key,
+                "name": _as_text(entry.get("name")) or key,
+                "partners": _as_list(entry.get("partners")),
+            }
+            for key, entry in tpl.get("reactions", {}).items()
+        ],
+        "non_natural": [
+            {"alias": entry.alias, "base_aa": entry.base_aa, "category": entry.category}
+            for entry in NON_NATURAL.values()
+        ],
+    }
+
+
+def evidence_catalog(manual_path: Path | None = None) -> dict[str, Any]:
+    """证据库只读清单：各规则库条目连同证据、文献、核验状态与待验证项。
+
+    ``manual_path`` 给定时按 (target, key) 附带 manual.yaml 的人工签署记录；
+    规则库自身的 verified 状态不因签署而改写（签署只作用于报告，不改 depiction.yaml）。
+    """
+    risks = _load_rules("sequence_risks")
+    mechs = _load_rules("mechanisms")
+    strats = _load_rules("strategies")
+    dims = _load_rules("dimensions")
+    solv = _load_rules("coupling_solvency")
+    tpl = _load_rules("depiction")
+
+    sections = [
+        {
+            "key": "sequence_risks",
+            "title": "序列风险规则",
+            "version": _as_text(risks.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(rule.get("id")),
+                    _as_text(rule.get("name")),
+                    [
+                        ("等级", rule.get("level")),
+                        ("类别", rule.get("category")),
+                        ("说明", rule.get("description")),
+                        ("检测", rule.get("detector")),
+                        ("对策", rule.get("countermeasures")),
+                    ],
+                    evidence=rule.get("evidence"),
+                    to_verify=rule.get("to_verify"),
+                )
+                for rule in risks.get("rules", [])
+            ],
+        },
+        {
+            "key": "mechanisms",
+            "title": "机理库",
+            "version": _as_text(mechs.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(mech.get("key")),
+                    _as_text(mech.get("name")),
+                    [
+                        ("通路", mech.get("pathway")),
+                        ("触发", mech.get("triggers")),
+                        ("抑制", mech.get("suppression")),
+                        ("说明", mech.get("description")),
+                    ],
+                    references=mech.get("references"),
+                    verified=mech.get("references_verified"),
+                    note=mech.get("verification_note"),
+                )
+                for mech in mechs.get("mechanisms", [])
+            ],
+        },
+        {
+            "key": "strategies",
+            "title": "合成策略模板",
+            "version": _as_text(strats.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(entry.get("id")),
+                    _as_text(entry.get("name")),
+                    [
+                        ("方法", entry.get("method")),
+                        ("适用", entry.get("applies_when")),
+                        ("保护", entry.get("protection")),
+                        ("树脂/连接子", entry.get("resin_linker")),
+                        ("树脂家族", entry.get("resin_family")),
+                        ("偶联", entry.get("coupling_plan")),
+                        ("分段", entry.get("fragmentation")),
+                        ("理由", entry.get("rationale")),
+                        ("注意", entry.get("caveats")),
+                    ],
+                    evidence=entry.get("evidence"),
+                    to_verify=entry.get("to_verify"),
+                )
+                for entry in [*strats.get("strategies", []), *strats.get("fallbacks", [])]
+            ],
+        },
+        {
+            "key": "dimensions",
+            "title": "评估维度",
+            "version": _as_text(dims.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(dim.get("key")),
+                    _as_text(dim.get("name")),
+                    [("说明", dim.get("description")), ("人工项", dim.get("manual_items"))],
+                    evidence=dim.get("evidence"),
+                    to_verify=dim.get("to_verify"),
+                )
+                for dim in dims.get("dimensions", [])
+            ],
+        },
+        {
+            "key": "coupling_reagents",
+            "title": "缩合试剂建议",
+            "version": _as_text(solv.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(entry.get("key")),
+                    _as_text(entry.get("name")),
+                    [
+                        ("场景", entry.get("scenario")),
+                        ("命中条件", entry.get("matched_by")),
+                        ("首选", entry.get("first_choice")),
+                        ("替代", entry.get("alternatives")),
+                        ("理由", entry.get("rationale")),
+                    ],
+                    references=entry.get("literature"),
+                    verified=entry.get("verified"),
+                    to_verify=entry.get("to_verify"),
+                )
+                for entry in solv.get("coupling_reagents", [])
+            ],
+        },
+        {
+            "key": "swelling_solvents",
+            "title": "树脂溶胀与溶剂体系",
+            "version": _as_text(solv.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(entry.get("key")),
+                    _as_text(entry.get("name")),
+                    [
+                        ("树脂家族", entry.get("resin_family")),
+                        ("适用树脂", entry.get("resins")),
+                        ("溶胀", entry.get("swelling")),
+                        ("偶联溶剂", entry.get("coupling_solvent")),
+                        ("备注", entry.get("notes")),
+                    ],
+                    references=entry.get("literature"),
+                    verified=entry.get("verified"),
+                    to_verify=entry.get("to_verify"),
+                )
+                for entry in solv.get("swelling_solvents", [])
+            ],
+        },
+        {
+            "key": "protecting_groups",
+            "title": "保护基（结构模板）",
+            "version": depiction_template_version(),
+            "items": [
+                _evidence_item(
+                    key,
+                    _as_text(entry.get("name")) or key,
+                    [
+                        ("分子式", entry.get("formula")),
+                        ("来源", entry.get("source")),
+                        ("脱除条件", entry.get("removal_conditions")),
+                        ("正交性", entry.get("orthogonality")),
+                        ("备注", entry.get("note")),
+                    ],
+                    references=entry.get("sources"),
+                    verified=entry.get("verified"),
+                    verified_by=entry.get("verified_by"),
+                    verified_on=entry.get("verified_on"),
+                )
+                for key, entry in tpl.get("protecting_groups", {}).items()
+            ],
+        },
+        {
+            "key": "chelation_metals",
+            "title": "螯合金属/核素",
+            "version": depiction_template_version(),
+            "items": [
+                _evidence_item(
+                    key,
+                    key,
+                    [
+                        ("形式电荷", entry.get("charge")),
+                        ("脱除/脱金属条件", entry.get("removal_conditions")),
+                        ("正交性", entry.get("orthogonality")),
+                    ],
+                    references=entry.get("sources"),
+                    verified=entry.get("verified"),
+                    verified_by=entry.get("verified_by"),
+                    verified_on=entry.get("verified_on"),
+                )
+                for key, entry in tpl.get("chelation_metals", {}).items()
+            ],
+        },
+    ]
+    manual = _manual_index(manual_path)
+    for section in sections:
+        target = _SIGN_TARGETS_BY_SECTION.get(section["key"], "")
+        section["sign_target"] = target
+        for item in section["items"]:
+            item["manual"] = manual.get((target, item["id"].lower()), []) if target else []
+
+    return {
+        "ok": True,
+        "rules_version": _rules_version(),
+        "depiction_version": depiction_template_version(),
+        "sections": sections,
     }
 
 
@@ -351,9 +888,21 @@ class DesktopHandler(BaseHTTPRequestHandler):
                 return
             self._static_file(entry, name)
             return
+        if path in ("/new/", "/new/index.html"):
+            self._static_file(APP_FILES["new.html"], "new.html")
+            return
+        if path in ("/evidence/", "/evidence/index.html"):
+            self._static_file(APP_FILES["evidence.html"], "evidence.html")
+            return
 
         if path == "/api/meta":
             self._json(200, _desktop_meta(self.server.workspace))
+            return
+        if path == "/api/options":
+            self._json(200, option_catalog())
+            return
+        if path == "/api/evidence":
+            self._json(200, evidence_catalog(ReportStore(self.server.workspace).manual_path))
             return
         if path == "/api/reports":
             try:
@@ -459,6 +1008,21 @@ class DesktopHandler(BaseHTTPRequestHandler):
             except Exception as exc:
                 print(f"[pepsynth desktop] 生成报告失败：{exc}", file=sys.stderr)
                 self._error(500, f"生成报告失败：{exc}")
+                return
+            self._json(200, result)
+            return
+        if path == "/api/annotate":
+            payload = self._read_json_body()
+            if payload is None:
+                return
+            try:
+                result = sign_evidence(self.server.workspace, payload)
+            except ValueError as exc:
+                self._error(400, str(exc))
+                return
+            except Exception as exc:
+                print(f"[pepsynth desktop] 人工签署失败：{exc}", file=sys.stderr)
+                self._error(500, f"人工签署失败：{exc}")
                 return
             self._json(200, result)
             return

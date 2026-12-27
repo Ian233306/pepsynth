@@ -92,7 +92,26 @@
             <option value="thioether">硫醚环化</option>
           </select>
           <input id="gen-pairs" hidden placeholder="配对位点">
-          <input id="gen-labels" hidden placeholder="反应标记，如 Azide@N, Alkyne@K1">
+          <input id="gen-labels" list="gen-dl-labels" placeholder="标记，如 Azide@N, Alkyne@K1 或 DOTA@N">
+        </div>
+        <div id="gen-opts2" hidden style="margin-top:8px">
+          <div class="row">
+            <label for="gen-name">报告名</label>
+            <input id="gen-name" placeholder="可选，仅用于 slug">
+            <label for="gen-protected">保护形式</label>
+            <select id="gen-protected">
+              <option value="none">无（不画保护基）</option>
+            </select>
+            <input id="gen-salts" list="gen-dl-salts" placeholder="盐，如 tfa:2">
+            <input id="gen-metals" list="gen-dl-metals" placeholder="金属，如 Lu@DOTA">
+          </div>
+          <div class="hint">
+            金属螯合需在「标记」里填螯合剂标记（如 <code>DOTA@N</code>）并在「金属」里填 <code>Lu@DOTA</code>；保护基覆盖、反离子、质子化、树脂、pH 与规模输入见
+            <a href="/new/">新建分析</a>。
+          </div>
+          <datalist id="gen-dl-salts"></datalist>
+          <datalist id="gen-dl-metals"></datalist>
+          <datalist id="gen-dl-labels"></datalist>
         </div>
         <div class="row" id="gen-row" hidden style="margin-top:8px">
           <button class="secondary" id="gen-btn" type="button">生成二维结构式与报告</button>

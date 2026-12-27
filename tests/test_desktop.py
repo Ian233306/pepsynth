@@ -712,3 +712,297 @@ def test_desktop_ui_peptide_canvas_state_marks(base: str) -> None:
     css = body.decode("utf-8")
     assert status == 200
     assert ".status.warn" in css
+
+
+def test_api_options_catalog(base: str) -> None:
+    status, data = _get_json(_auth_url(base, "/api/options"))
+    assert status == 200 and data["ok"] is True
+    assert [item["key"] for item in data["cyclization"]] == [
+        "none", "head-to-tail", "sidechain", "disulfide",
+        "staple", "diaryl-ether", "triazole", "thioether",
+    ]
+    forms = {item["key"] for item in data["protected_forms"]}
+    assert "none" in forms and "fmoc-tbu" in forms and "boc-bzl" in forms
+    assert len(forms) == 18
+    assert len(data["protecting_groups"]) == 26
+    assert len(data["chelators"]) == 5
+    assert len(data["chelation_metals"]) == 13
+    assert len(data["salts"]) == 12
+    assert len(data["counterions"]) == 9
+    assert {item["key"] for item in data["resins"]} == {"wang", "2-ctc", "rink-amide"}
+    assert len(data["labels"]) == 21
+    assert {item["key"] for item in data["label_families"]} == {"PEG", "mPEG"}
+    assert {item["key"] for item in data["branched_label_families"]} == {"2armPEG", "3armPEG"}
+    assert {item["key"] for item in data["reactions"]} == {"triazole", "thioether"}
+    aliases = {item["alias"] for item in data["non_natural"]}
+    assert {"Aib", "Orn", "D-A"} <= aliases
+    assert data["rules_version"] and data["depiction_version"]
+
+
+def test_api_evidence_catalog(base: str) -> None:
+    status, data = _get_json(_auth_url(base, "/api/evidence"))
+    assert status == 200 and data["ok"] is True
+    assert [section["key"] for section in data["sections"]] == [
+        "sequence_risks", "mechanisms", "strategies", "dimensions",
+        "coupling_reagents", "swelling_solvents", "protecting_groups", "chelation_metals",
+    ]
+    sections = {section["key"]: section for section in data["sections"]}
+    risks = sections["sequence_risks"]["items"]
+    assert len(risks) == 25
+    first = risks[0]
+    assert first["id"] and first["name"]
+    assert first["evidence"] and first["evidence"][0]["boundary"]
+    assert first["to_verify"]
+    assert len(sections["mechanisms"]["items"]) == 7
+    assert len(sections["strategies"]["items"]) == 11
+    assert len(sections["dimensions"]["items"]) == 11
+    assert len(sections["coupling_reagents"]["items"]) == 5
+    assert len(sections["swelling_solvents"]["items"]) == 2
+    groups = sections["protecting_groups"]["items"]
+    assert len(groups) == 26
+    # 保护基/金属元数据全部未核验：证据库必须如实展示，不伪造核验状态
+    assert all(item["verified"] is False for item in groups)
+    assert len(sections["chelation_metals"]["items"]) == 13
+    assert data["rules_version"] and data["depiction_version"]
+
+
+def test_api_options_and_evidence_require_token(base: str) -> None:
+    for path in ("/api/options", "/api/evidence"):
+        status, data = _get_json(base + path)
+        assert status == 401 and data and "token" in data["error"], path
+
+
+def test_new_and_evidence_pages(base: str) -> None:
+    status, headers, body = _get(_auth_url(base, "/new/"))
+    html = body.decode("utf-8")
+    assert status == 200 and "text/html" in headers.get("Content-Type", "")
+    assert "新建分析" in html and "/app/new.js" in html and 'id="seq"' in html
+
+    status, _, body = _get(_auth_url(base, "/evidence/"))
+    html = body.decode("utf-8")
+    assert status == 200 and "证据库" in html and "/app/evidence.js" in html
+
+    status, headers, body = _get(_auth_url(base, "/app/new.js"))
+    assert status == 200 and "javascript" in headers.get("Content-Type", "")
+    assert b"/api/generate-report" in body and b"/api/options" in body
+
+    status, _, body = _get(_auth_url(base, "/app/evidence.js"))
+    assert status == 200 and b"/api/evidence" in body
+
+    status, _, body = _get(_auth_url(base, "/"))
+    html = body.decode("utf-8")
+    assert status == 200 and 'href="/new/"' in html and 'href="/evidence/"' in html
+
+
+def test_desktop_ui_gen_options_extended(base: str) -> None:
+    status, _, body = _get(_auth_url(base, "/draw/"))
+    html = body.decode("utf-8")
+    assert status == 200
+    for marker in ('id="gen-name"', 'id="gen-protected"', 'id="gen-salts"', 'id="gen-metals"', 'id="gen-opts2"'):
+        assert marker in html, marker
+    status, _, body = _get(_auth_url(base, "/static/ui.js"))
+    js = body.decode("utf-8")
+    assert status == 200
+    assert "fillGenOptions" in js and "/api/options" in js
+    for key in ("options.name", "options.protected", "options.salts", "options.metals"):
+        assert key in js, key
+
+
+def test_api_generate_report_extended_options(base: str, ws: Path) -> None:
+    # depict 层互斥约束：保护形式与位点标记/金属/盐冲突、--salt 与 --metal 不能组合、
+    # 树脂结合态不接受盐/金属/反离子/质子化/轴向水，因此扩展选项按化学合法的组合分别验证。
+    scale = {"ph": 5.0, "target_mass_mg": 10.0, "resin_loading_mmol_g": 0.5, "excess_equiv": 3.0}
+    cases = [
+        ({"name": "My Peptide", "protected": "fmoc-tbu", **scale}, "my-peptide-"),
+        ({"name": "Chelate", "labels": ["DOTA@N"], "metals": ["Lu@DOTA"], "axial_water": 1, **scale}, "chelate-"),
+        ({"name": "Salted", "salts": ["tfa:2"], "protonations": ["K1"], **scale}, "salted-"),
+        ({"name": "On Resin", "resin": "wang", "protected": "fmoc-tbu", **scale}, "on-resin-"),
+    ]
+    for options, slug_prefix in cases:
+        status, data = _post_json(base, "/api/generate-report", {"sequence": "KLLLFHD", "options": options})
+        assert status == 200 and data["ok"] is True, options
+        assert data["slug"].startswith(slug_prefix), (options, data["slug"])
+        assert data["structure_status"] == "已渲染", (options, data["structure_reason"])
+        assert (ws / "reports" / data["slug"] / "v1.json").is_file(), options
+
+
+def test_api_generate_report_chemically_exclusive_options_are_unrendered(base: str) -> None:
+    # 化学互斥组合由 depict 层判定为「未渲染 + 原因」，不是 400
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {
+            "sequence": "KLLLFHD",
+            "options": {
+                "protected": "fmoc-tbu",
+                "labels": ["DOTA@N"],
+                "metals": ["Lu@DOTA"],
+                "salts": ["tfa:2"],
+                "resin": "wang",
+            },
+        },
+    )
+    assert status == 200 and data["ok"] is True
+    assert data["structure_status"] == "未渲染"
+    assert "冲突" in data["structure_reason"]
+
+
+def test_api_generate_report_option_type_errors(base: str) -> None:
+    cases = [
+        ({"ph": "5"}, "ph"),
+        ({"ph": 20}, "ph"),
+        ({"axial_water": "1"}, "axial_water"),
+        ({"axial_water": 1.5}, "axial_water"),
+        ({"target_mass_mg": 0}, "target_mass_mg"),
+        ({"protected": 3}, "protected"),
+        ({"salts": "tfa:2"}, "字符串数组"),
+        ({"name": 5}, "name"),
+        ({"name": "x" * 65}, "name"),
+    ]
+    for options, needle in cases:
+        status, data = _post_json(base, "/api/generate-report", {"sequence": "KLLLFHD", "options": options})
+        assert status == 400 and data["ok"] is False, options
+        assert needle in data["error"], (options, data["error"])
+
+
+def test_api_generate_report_unknown_chemistry_is_unrendered(base: str) -> None:
+    # 化学合法性由 depict 层判定：未知保护形式/盐不 400，而是「未渲染 + 原因」
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "KLLLFHD", "options": {"protected": "nope", "salts": ["nope:2"]}},
+    )
+    assert status == 200 and data["ok"] is True
+    assert data["structure_status"] == "未渲染"
+    assert "nope" in data["structure_reason"]
+    assert data["structure_svg"] == "" and data["structure_molblock"] == ""
+
+
+def test_api_annotate_appends_manual_entry(base: str, ws: Path) -> None:
+    before = (ws / "manual.yaml").read_text(encoding="utf-8")
+    status, data = _post_json(
+        base,
+        "/api/annotate",
+        {
+            "target": "protecting_group",
+            "key": "Mtt",
+            "field": "verified",
+            "value": "TFA 1%/DCM 可脱除，与 Fmoc 正交",
+            "author": "Ian",
+            "note": "DOI:10.1021/acs.joc.9b00000",
+        },
+    )
+    assert status == 200 and data["ok"] is True
+    entry = data["entry"]
+    assert entry["target"] == "protecting_group" and entry["key"] == "Mtt"
+    assert entry["field"] == "verified" and entry["author"] == "Ian"
+    assert entry["note"].startswith("DOI:") and entry["date"] and entry["sequence"] == "*"
+    text = (ws / "manual.yaml").read_text(encoding="utf-8")
+    assert text.startswith(before.rstrip())  # 只追加，不改既有内容
+    assert "Mtt" in text and "TFA 1%/DCM 可脱除" in text
+
+    status, catalog = _get_json(_auth_url(base, "/api/evidence"))
+    assert status == 200
+    sections = {section["key"]: section for section in catalog["sections"]}
+    item = next(i for i in sections["protecting_groups"]["items"] if i["id"] == "Mtt")
+    assert [m["author"] for m in item["manual"]] == ["Ian"]
+    assert item["verified"] is False  # 签署只作用于报告，不改规则库核验状态
+    assert sections["protecting_groups"]["sign_target"] == "protecting_group"
+    assert sections["chelation_metals"]["sign_target"] == "chelation_metal"
+    # 无签署目标的分节不显示签署入口
+    assert sections["strategies"]["sign_target"] == ""
+    assert all(i["manual"] == [] for i in sections["strategies"]["items"])
+
+
+def test_api_annotate_rejects_invalid_payloads(base: str, ws: Path) -> None:
+    before = (ws / "manual.yaml").read_text(encoding="utf-8")
+    cases = [
+        ({"target": "protecting_group", "key": "Mtt", "field": "verified", "value": "x"}, "--author"),
+        (
+            {"target": "protecting_group", "key": "Mtt", "field": "verified", "value": "x", "author": "Ian"},
+            "--note",
+        ),
+        (
+            {
+                "target": "chelation_metal", "key": "Ga", "field": "note",
+                "value": "x", "author": "Ian", "note": "n",
+            },
+            "verified",
+        ),
+        ({"target": "bogus", "key": "Mtt", "field": "verified", "value": "x"}, "target"),
+        ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": "  "}, "不能为空"),
+        ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": 5}, "必须是字符串"),
+        ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": "x" * 2001}, "超过"),
+    ]
+    for payload, needle in cases:
+        status, data = _post_json(base, "/api/annotate", payload)
+        assert status == 400 and data["ok"] is False, payload
+        assert needle in data["error"], (payload, data["error"])
+    assert (ws / "manual.yaml").read_text(encoding="utf-8") == before
+
+
+def test_api_annotate_requires_token(base: str, ws: Path) -> None:
+    before = (ws / "manual.yaml").read_text(encoding="utf-8")
+    conn = http.client.HTTPConnection("127.0.0.1", int(base.rsplit(":", 1)[1]), timeout=15)
+    conn.request(
+        "POST",
+        "/api/annotate",
+        body=json.dumps(
+            {"target": "risk", "key": "RSK-SID-01", "field": "f", "value": "x"}
+        ).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    resp = conn.getresponse()
+    resp.read()
+    conn.close()
+    assert resp.status == 401
+    assert (ws / "manual.yaml").read_text(encoding="utf-8") == before
+
+
+def test_evidence_page_offers_signing(base: str) -> None:
+    status, _, body = _get(_auth_url(base, "/app/evidence.js"))
+    js = body.decode("utf-8")
+    assert status == 200
+    assert "/api/annotate" in js and "人工签署" in js
+    assert "sign_target" in js
+
+    status, _, body = _get(_auth_url(base, "/evidence/"))
+    html = body.decode("utf-8")
+    assert status == 200 and "人工签署" in html
+    assert "人工签署仍走命令行" not in html
+
+
+def test_desktop_draw_labels_field_works_with_metals(base: str) -> None:
+    status, _, body = _get(_auth_url(base, "/draw/"))
+    html = body.decode("utf-8")
+    assert status == 200
+    assert 'id="gen-labels"' in html and 'id="gen-labels" hidden' not in html
+    assert 'list="gen-dl-labels"' in html and 'id="gen-dl-labels"' in html
+
+    status, _, body = _get(_auth_url(base, "/static/ui.js"))
+    js = body.decode("utf-8")
+    assert status == 200
+    assert "options.labels" in js and "gen-dl-labels" in js
+    assert "gen-labels').hidden" not in js  # 标记字段不再随环化方式隐藏
+
+    # 绘图页只有金属没有标记 → 未渲染（复审 U-04 的原始现象）
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {"sequence": "KLLLFHD", "options": {"cyclization": "none", "metals": ["Lu@DOTA"]}},
+    )
+    assert status == 200 and data["structure_status"] == "未渲染"
+    assert "螯合剂标记" in data["structure_reason"]
+
+    # 标记 + 金属（环化方式为默认 none）→ 可渲染
+    status, data = _post_json(
+        base,
+        "/api/generate-report",
+        {
+            "sequence": "KLLLFHD",
+            "options": {"cyclization": "none", "labels": ["DOTA@N"], "metals": ["Lu@DOTA"]},
+        },
+    )
+    assert status == 200 and data["structure_status"] == "已渲染", data["structure_reason"]
+    assert "<svg" in data["structure_svg"]
+

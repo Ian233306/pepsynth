@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 from . import __version__
@@ -43,9 +43,11 @@ from .rules.loader import (
 )
 from .store import (
     MANUAL_FILENAME,
+    SIGN_TARGETS,
     BlockStore,
     ReportStore,
     append_manual_entry,
+    build_manual_entry,
     init_manual,
     load_manual,
     slugify,
@@ -134,36 +136,18 @@ def _cmd_manual_init(args: argparse.Namespace) -> int:
 
 
 def _cmd_annotate(args: argparse.Namespace) -> int:
-    key = args.key.strip()
-    field = args.field.strip()
-    value = args.value.strip()
-    if not key or not field or not value:
-        raise ValueError("--key / --field / --value 均不能为空")
-    sign_target = args.target in ("protecting_group", "chelation_metal")
-    if sign_target:
-        if field != "verified":
-            raise ValueError(
-                "protecting_group / chelation_metal 用于保护基/金属元数据人工核实签署，"
-                "--field 固定填 verified；--value 写核实结论（脱除条件/正交性），"
-                "--note 写依据/来源（DOI/PMID/CSD/厂商）"
-            )
-        if not args.author.strip():
-            raise ValueError("protecting_group / chelation_metal 人工核实签署必须填写 --author（签署人）")
-        if not args.note.strip():
-            raise ValueError(
-                "protecting_group / chelation_metal 人工核实签署必须填写 --note（依据/来源，如 DOI/PMID/CSD/厂商）"
-            )
+    entry = build_manual_entry(
+        target=args.target,
+        key=args.key,
+        field=args.field,
+        value=args.value,
+        author=args.author,
+        date=args.date,
+        note=args.note,
+        sequence=args.sequence,
+    )
+    sign_target = args.target in SIGN_TARGETS
     store = ReportStore(Path(args.out))
-    entry = {
-        "sequence": args.sequence.strip() or "*",
-        "target": args.target,
-        "key": key,
-        "field": field,
-        "value": value,
-        "author": args.author,
-        "date": args.date or date.today().isoformat(),
-        "note": args.note,
-    }
     append_manual_entry(store.manual_path, entry)
     print(f"已追加到 {store.manual_path}")
     print(f"  target={entry['target']}  key={entry['key']}  field={entry['field']}")
@@ -193,6 +177,9 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
     if args.peptiverse and args.predictions:
         print("--peptiverse 与 --predictions 不能同时使用（二选一）", file=sys.stderr)
         return 2
+    if args.peptiverse_fallback and not args.peptiverse:
+        print("--peptiverse-fallback 需与 --peptiverse 同用", file=sys.stderr)
+        return 2
     predictions = load_predictions(Path(args.predictions)) if args.predictions else None
     if args.peptiverse:
         raw_path = (
@@ -200,7 +187,9 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
             if args.stdout
             else store.root / "properties" / slug / f"{datetime.now():%Y%m%dT%H%M%S%f}.json"
         )
-        predictions, predictions_status = run_peptiverse(sequence, raw_path)
+        predictions, predictions_status = run_peptiverse(
+            sequence, raw_path, allow_degraded=args.peptiverse_fallback, ctx=ctx
+        )
         if predictions is None:
             print(f"外部模型：{predictions_status}", file=sys.stderr)
         else:
@@ -456,6 +445,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="外部模型输出 JSON（如 PeptiVerse 结果），合入性质预测一节")
     p_analyze.add_argument("--peptiverse", action="store_true",
                            help="运行本地 PeptiVerse 性质模型（需配置 PEPSYNTH_PEPTIVERSE_PYTHON/ROOT）")
+    p_analyze.add_argument("--peptiverse-fallback", action="store_true",
+                           help="与 --peptiverse 同用：含修饰/非天然残基/D-构型的序列按母核近似成标准序列后推理，"
+                                "输出逐项标注「降级参考—超出模型适用域，仅供数量级参考」；无法保守映射时仍显式不适用")
     p_analyze.add_argument("--stdout", action="store_true", help="只打印 Markdown，不落盘")
     p_analyze.set_defaults(func=_cmd_analyze)
 
