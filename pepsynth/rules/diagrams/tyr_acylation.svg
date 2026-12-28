@@ -31,7 +31,7 @@
   <text x="262" y="183" font-size="13" fill="#111827">LG</text>
   <!-- 电子流 酚 O → 羰基 C -->
   <path d="M 150 158 Q 185 150 210 172" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <text x="150" y="128" font-size="12" fill="#2563eb">酚 O 进攻活化羰基 C（脱 LG⁻）</text>
+  <text x="150" y="114" font-size="12" fill="#2563eb">酚 O 进攻活化羰基 C（脱 LG⁻）</text>
   <!-- 产物 Ar-O-C(=O)-R -->
   <path d="M 290 178 Q 315 178 335 178" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
   <polygon points="370,150 394,164 394,192 370,206 346,192 346,164" stroke="#111827" stroke-width="1.6" fill="none"/>
@@ -52,19 +52,19 @@
   <circle cx="95" cy="340" r="14" stroke="#111827" stroke-width="1.2" fill="none"/>
   <line x1="119" y1="326" x2="148" y2="312" stroke="#111827" stroke-width="1.6"/>
   <text x="155" y="312" font-size="14" fill="#111827">OH</text>
-  <text x="200" y="345" font-size="14" fill="#111827">+ tBu⁺</text>
-  <path d="M 235 335 Q 200 320 122 340" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <text x="245" y="335" font-size="12" fill="#2563eb">tBu⁺ 亲电进攻酚环（邻/对位）</text>
-  <path d="M 320 340 Q 345 340 365 340" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
-  <text x="322" y="326" font-size="12" fill="#6b7280">脱 H⁺</text>
+  <text x="185" y="345" font-size="14" fill="#111827">+ tBu⁺</text>
+  <path d="M 210 332 Q 170 318 122 338" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="40" y="398" font-size="12" fill="#2563eb">tBu⁺ 亲电进攻酚环（邻/对位）</text>
+  <path d="M 250 340 Q 290 340 330 340" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
+  <text x="270" y="326" font-size="12" fill="#6b7280">脱 H⁺</text>
   <polygon points="420,312 444,326 444,354 420,368 396,354 396,326" stroke="#111827" stroke-width="1.6" fill="none"/>
   <circle cx="420" cy="340" r="14" stroke="#111827" stroke-width="1.2" fill="none"/>
   <line x1="444" y1="326" x2="473" y2="312" stroke="#111827" stroke-width="1.6"/>
   <text x="480" y="312" font-size="14" fill="#111827">OH</text>
-  <line x1="420" y1="368" x2="420" y2="392" stroke="#111827" stroke-width="1.6"/>
-  <text x="420" y="408" font-size="13" fill="#111827" text-anchor="middle">tBu</text>
+  <line x1="396" y1="354" x2="372" y2="368" stroke="#111827" stroke-width="1.6"/>
+  <text x="360" y="384" font-size="13" fill="#111827" text-anchor="middle">tBu</text>
   <text x="560" y="345" font-size="12" fill="#6b7280">叔丁基化 Tyr 副产物</text>
   <text x="560" y="363" font-size="12" fill="#6b7280">（清除剂酚/水/TIS/EDT 抑制）</text>
 
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-29.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成；磺化未单独绘（来源待补）</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-29.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成；O-磺化未单独绘（见 pathway 与 Yang Yi 2016）</text>
 </svg>

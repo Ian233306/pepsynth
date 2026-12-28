@@ -433,8 +433,9 @@ mechanisms:
       - "Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321 —— Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被 O-酰化（Tyr O-酰化的直接文献来源）"
       - "Yang Yi (2016) Peptide Global Deprotection/Scavenger-Induced Side Reactions. In: Side Reactions in Peptide Synthesis (Elsevier), ch.3, 43-75. DOI:10.1016/B978-0-12-801009-9.00003-3 —— 权威书章：全局脱保护/清除剂诱导副反应，含 Ser/Thr/Tyr 羟基磺化（O-磺化）与 Arg 磺酰基转移；Tyr O-磺化的框架来源"
       - "Beck-Sickinger et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Pept. Protein Res. 38:25-31. DOI:10.1111/j.1399-3011.1991.tb01405.x —— 磺化副反应原始研究，对象是 Arg（磺酰基保护基裂解释放 SO3 亲电体），为 Tyr O-磺化的上游来源框架，非 Tyr 专门文献"
+      - "Stierandová A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Pept. Protein Res. 43:31-38. DOI:10.1111/j.1399-3011.1994.tb00373.x —— Arg 磺酰基（Pmc）向 Trp 转移的序列依赖原始研究，磺酰基转移框架旁证（对象 Trp，非 Tyr 专门）"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；六篇均 verified。磺化核验结论：Tyr 酚环 C-磺化作为 SPPS 裂解副反应无专门原始实验文献（环磺化需 SO3/H2SO4/ClSO3H，非 TFA/TFMSA/MsOH/HF 裂解条件）；裂解语境下相关的是酚 O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da），框架来源 Yang Yi 2016 书章，原始磺化锚点 Beck-Sickinger 1991（Arg）/Stierandová 1994（Trp）均非 Tyr 专门。sulfotyrosine 合成文献多为刻意 O-sulfation（硫酸酯），与酚环 C-磺化是两种化学，不作裂解副反应证据。本条不主张酚环 C-磺化裂解机理"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；七篇均 verified。磺化核验结论：Tyr 酚环 C-磺化作为 SPPS 裂解副反应无专门原始实验文献（环磺化需 SO3/H2SO4/ClSO3H，非 TFA/TFMSA/MsOH/HF 裂解条件）；裂解语境下相关的是酚 O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da），框架来源 Yang Yi 2016 书章，原始磺化锚点 Beck-Sickinger 1991（Arg）/Stierandová 1994（Trp）均非 Tyr 专门。sulfotyrosine 合成文献多为刻意 O-sulfation（硫酸酯），与酚环 C-磺化是两种化学，不作裂解副反应证据。本条不主张酚环 C-磺化裂解机理"
     related_risks: [RSK-TYR-01]
     related_dimensions: [side_reactions, cleavage_purification, protection]
 

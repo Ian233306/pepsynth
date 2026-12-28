@@ -26,8 +26,8 @@
     <text x="292" y="210">LG</text>
     <text x="185" y="228" font-size="12" fill="#6b7280">R</text>
   </g>
-  <text x="95" y="245" font-size="12" fill="#6b7280">ε-NH₂（Lys 侧链，R′ = —(CH₂)₄—Cα…）</text>
-  <text x="200" y="245" font-size="12" fill="#6b7280">活化氨基酸 R—C(=O)—LG（LG = 偶联试剂离去基团）</text>
+  <text x="60" y="292" font-size="12" fill="#6b7280">ε-NH₂（Lys 侧链，R′ = —(CH₂)₄—Cα…）</text>
+  <text x="60" y="312" font-size="12" fill="#6b7280">活化氨基酸 R—C(=O)—LG（LG = 偶联试剂离去基团）</text>
 
   <!-- 电子流：① ε-N → 羰基 C；② C=O π → O（加成）；③ O⁻ → C 复原 C=O 并脱 LG（消除） -->
   <path d="M 98 198 Q 160 150 224 198" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
@@ -56,7 +56,7 @@
     <text x="642" y="210">R</text>
   </g>
   <text x="560" y="90" font-size="14" fill="#111827" text-anchor="middle">ε-N-酰基支化肽</text>
-  <text x="560" y="245" font-size="12" fill="#6b7280" text-anchor="middle">R′—NH—C(=O)—R（侧链分支）+ LG⁻</text>
+  <text x="560" y="292" font-size="12" fill="#6b7280" text-anchor="middle">R′—NH—C(=O)—R（侧链分支）+ LG⁻</text>
   <text x="560" y="346" font-size="12" fill="#6b7280" text-anchor="middle">ε-保护完整时不反应；保护缺失/提前脱除即支化</text>
   <text x="560" y="364" font-size="12" fill="#6b7280" text-anchor="middle">支化杂质与目标肽质量相近，难分离</text>
 

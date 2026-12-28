@@ -1,9 +1,9 @@
 # 机理电子流示意图 · 人工复核清单
 
-> 清单版本：`review-checklist@2026-12-17.15`
+> 清单版本：`review-checklist@2026-12-29.1`
 > 对应规则库：`mechanisms@2026-12-29.1`（10 条机理 / 10 张 SVG：首批 7 张已人工复核；2026-12-29 新增 asn_succinimide / lys_acylation / tyr_acylation 3 张为草稿 `reviewed: false`，待 Ian 人工复核签署）
 > 2026-12-29 补齐剩余氨基酸特征机理批次：新增 Asn 琥珀酰亚胺化/脱酰胺（asn_succinimide，文献 Geiger 1987 / Clarke 1987 / Patel 1990，Crossref 核验）、Lys ε-氨基酰化/支化（lys_acylation，Isidro-Llobet 2009 / Aguilar 2024）、Tyr 酚氧 O-酰化/裂解烷基化/O-磺化（tyr_acylation，King 1990 / Fields 1990 / Guy 1997 / Martinez 1979 / Yang Yi 2016 书章 / Beck-Sickinger 1991；磺化核验结论：酚环 C-磺化非裂解副反应、无专门原始文献，裂解相关为酚 O-磺化硫酸酯 +80 Da，框架 Yang Yi 2016、上游 Arg 磺酰基 Beck-Sickinger 1991，图中 O-磺化见 pathway 未单独绘）。3 张新图按 §0.2 步骤待 Ian 逐张复核（对照 pathway/文献核对物种与电子流），未通过不翻转 `reviewed`。另新增 `residue_mechanism_coverage` 全 20 残基覆盖表（参考表，非图）：Gly/Ala/Val/Leu/Ile/Phe 侧链惰性显式标「无特征侧链副反应」，不编造机理。原 7 条机理图文与签署状态本批次未改动。
-> 状态截止：2026-12-18——第三轮审查（2026-12-17）修正 6 条机理图文后，6 张图已回退为草稿（`reviewed: false`，待人工重新复核）；`diketopiperazine` 图文未改动，维持 2026-12-13 人工复核（Ian，2026-12-13，`reviewed: true`，仅同步 SVG 页脚版本号）。2026-12-13 的签署历史保留在本文档各图「签署」表与 §6.1，并注明回退留痕。同日第四轮复审（F-10~F-14）后状态不变：6 张草稿仍为 `reviewed: false`，`diketopiperazine` 沿用 2026-12-13 签署；机理库升至 `mechanisms@2026-12-17.2`（aspartimide 开环产物、pyroglutamate 条件分写、oxidation 文献注释修正），报告资产改按版本隔离写入 `assets/v{N}/`。同日第五轮人工复核（2026-12-17）：Ian 逐张复核 6 张草稿图（含第四轮 F-11/F-12/F-13 新表述与对应 SVG 底注），结论全部通过，已按 0.4 签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`，SVG 副标题与页脚改为「已复核（Ian，2026-12-17）」；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍为 `mechanisms@2026-12-17.2`）。本轮勾选的是图文与清单项的人工确认；各图「文献核对」表与 §4 汇总按本轮指定仍标「未核对」，原文逐篇核验留待后续。同日第六轮独立复核（《六张机理图独立复核-2026-12-17.md》F-17~F-21）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图存在结构与电子流问题并已修正；按 0.5 升 `mechanisms` 版本至 `2026-12-17.3`，这 5 张 `reviewed` 回退为 false、复核人/日期清空、SVG 副标题与页脚改回「草稿—待人工复核」，待人工重新复核；aspartimide（图文未改）与 diketopiperazine 的签署保持不变。本轮未改动任何文献核对结论。2026-12-18 第七轮复审（《第七轮复审-2026-12-18.md》F-23）：pyroglutamate 左侧 N 端 Gln 侧链只画了一个 CH₂（画成 Asn 侧链，与右侧产物五元环的两个环 CH₂ 不一致），已在 Cα 与侧链羰基之间补第二个 CH₂（侧链改为 `CH₂–CH₂–C(=O)NH₂`）并调整箭头①与 CH₂/O/NH₂ 标签位置；按 0.5 升 `mechanisms` 版本至 `2026-12-17.4`，该图仍为 `reviewed: false`、复核人/日期为空、SVG 副标题与页脚保持「草稿—待人工复核」，待人工重新复核；其余 6 张的签署状态与图文均未改动。本轮未改动任何文献核对结论。2026-12-18 第八轮修复（F-24）：pyroglutamate 原图在同一底物结构上同时画 ② `C=O π → O`（加成）与 ③ `O⁻ → C`（消除回推）两条方向相反的箭头并叠加 ④ `C–N σ → NH₂⁻`，仅靠图下「加成与消除两步合并示意」说明；已改为三段式——底物（①② 加成）→ 四面体中间体（该 C 明确连 `O⁻`、`NH₂`、Nα 与侧链 CH₂；③④ 消除）→ 产物，两段之间以灰色虚线反应箭头标注「加成」「消除」，图例分两列并删除「两步合并示意」说明；画布由 760×440 调整为 1080×470。按 0.5 升 `mechanisms` 版本至 `2026-12-17.5`，该图仍为 `reviewed: false`、复核人/日期为空、SVG 副标题与页脚保持「草稿—待人工复核」，待人工重新复核；其余 6 张的签署状态与图文均未改动。本轮未改动任何文献核对结论。2026-12-19 第九轮修复（F-25~F-27，据《文献内容核对-2026-12-19.md》）：arg_sulfonyl_transfer 的 Trp 修饰位点由「吲哚氮」更正为吲哚 C2（2-位）磺酰化（Trp(2-Pmc) 型 2-磺酰基吲哚、N–H 保留；Haug 2002，DOI 10.1002/psc.404），标题/caption/箭头①/产物与证据行改写并补 Haug 2002 文献；acyl_migration 仅更正 YAML 文献注释（Fischer 1991 按原文结论改写为 Thr 侧链未保护可行性研究，新增 Martinez 1979 与 Carpino 2005），图形未改。按 0.5 升 `mechanisms` 版本至 `2026-12-17.6`，arg_sulfonyl_transfer 与 acyl_migration 仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 5 张的签署状态与图文均未改动；原 23 条文献核对结论分布不变（2 条「已核对」、21 条「未核对」），新增 3 条元数据已核。 2026-12-19 第十轮复审（《第十轮复审-2026-12-19.md》F-28）：arg_sulfonyl_transfer.svg 右侧稠合环原为四元环（共享边 (598,218)-(590,268) 外仅 2 个顶点 (638,238)、(630,285)），已补 2 个碳顶点扩为苯六元环（共享边外依次 (645,200)、(684,232)、(676,282)、(629,300)），吲哚 = 吡咯五元环 + 苯六元环稠合，C2 (555,200)/N–H (520,230)/箭头①位置不变；按 0.5 升 `mechanisms` 版本至 `2026-12-17.7`，该图仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 6 张的签署状态与图文均未改动。 2026-12-20 第十一轮复审（《第十一轮复审-2026-12-20.md》F-29）：arg_sulfonyl_transfer.svg 吲哚稠合位置/标注错误——苯环共享边 (598,218)-(590,268) 位于原标注 C2 (555,200) 的紧邻（共享边为 C3–C3a），N (520,230) 未直连共享碳，骨架不是吲哚；已保持骨架与苯环共享边不变，仅改标注/箭头（N–H 标签移至 (532,270) 作 N1、C2 标签移至 (520,230)、箭头①起点改为 (520,230)），五元环为 N1–C2–C3–C3a–C7a 正确吲哚顺序；按 0.5 升 `mechanisms` 版本至 `2026-12-17.8`，该图仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 6 张的签署状态与图文均未改动。 2026-12-20 第十二轮人工复核签署：经复核人 Ian 确认，arg_sulfonyl_transfer（覆盖 F-25/F-28/F-29 修正）与 acyl_migration（F-26/F-27 文献注释）通过并签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-20`；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍 `2026-12-17.8`）；当前 4 张已复核（aspartimide、diketopiperazine、arg_sulfonyl_transfer、acyl_migration）、3 张草稿（pyroglutamate、racemization、oxidation）。 2026-12-20 第十三轮修复（F-30）：racemization.svg 箭头①压过 R¹ 标签（低），已保持箭头①路径不变、将 R¹ 标签下移至键端左下方 (146,252)，按 0.5 升 `mechanisms` 版本至 `2026-12-17.9`；racemization 仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」；pyroglutamate 与 oxidation 经第十三轮复审通过但本轮未签署，三张草稿分布不变。 2026-12-20 三张草稿图人工复核签署：经复核人 Ian 确认，pyroglutamate（覆盖 F-17/F-23/F-24 修正）、racemization（F-18/F-30 修正）、oxidation（F-19 修正）通过并签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-20`；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍 `2026-12-17.10`）；至此 7 张图全部已人工复核。
+> 状态截止：2026-12-29——补齐剩余氨基酸特征机理：新增 asn_succinimide / lys_acylation / tyr_acylation 3 张图（草稿 `reviewed: false`，待 Ian 按 §3.8~3.10 逐项复核签署）；复审 M-01（Tyr ② tBu 间位→对位）、M-03（Lys/Tyr 文字重叠重排）、M-05（Stierandová 1994 补入 references、页脚改「O-磺化未单独绘」）已修；§0.1 10 张、§1 总览 10 行、§4 文献汇总 38 条、G3/§0.4 版本号已同步；首批 7 张已复核状态不变。历史状态：2026-12-18——第三轮审查（2026-12-17）修正 6 条机理图文后，6 张图已回退为草稿（`reviewed: false`，待人工重新复核）；`diketopiperazine` 图文未改动，维持 2026-12-13 人工复核（Ian，2026-12-13，`reviewed: true`，仅同步 SVG 页脚版本号）。2026-12-13 的签署历史保留在本文档各图「签署」表与 §6.1，并注明回退留痕。同日第四轮复审（F-10~F-14）后状态不变：6 张草稿仍为 `reviewed: false`，`diketopiperazine` 沿用 2026-12-13 签署；机理库升至 `mechanisms@2026-12-17.2`（aspartimide 开环产物、pyroglutamate 条件分写、oxidation 文献注释修正），报告资产改按版本隔离写入 `assets/v{N}/`。同日第五轮人工复核（2026-12-17）：Ian 逐张复核 6 张草稿图（含第四轮 F-11/F-12/F-13 新表述与对应 SVG 底注），结论全部通过，已按 0.4 签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-17`，SVG 副标题与页脚改为「已复核（Ian，2026-12-17）」；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍为 `mechanisms@2026-12-17.2`）。本轮勾选的是图文与清单项的人工确认；各图「文献核对」表与 §4 汇总按本轮指定仍标「未核对」，原文逐篇核验留待后续。同日第六轮独立复核（《六张机理图独立复核-2026-12-17.md》F-17~F-21）：pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图存在结构与电子流问题并已修正；按 0.5 升 `mechanisms` 版本至 `2026-12-17.3`，这 5 张 `reviewed` 回退为 false、复核人/日期清空、SVG 副标题与页脚改回「草稿—待人工复核」，待人工重新复核；aspartimide（图文未改）与 diketopiperazine 的签署保持不变。本轮未改动任何文献核对结论。2026-12-18 第七轮复审（《第七轮复审-2026-12-18.md》F-23）：pyroglutamate 左侧 N 端 Gln 侧链只画了一个 CH₂（画成 Asn 侧链，与右侧产物五元环的两个环 CH₂ 不一致），已在 Cα 与侧链羰基之间补第二个 CH₂（侧链改为 `CH₂–CH₂–C(=O)NH₂`）并调整箭头①与 CH₂/O/NH₂ 标签位置；按 0.5 升 `mechanisms` 版本至 `2026-12-17.4`，该图仍为 `reviewed: false`、复核人/日期为空、SVG 副标题与页脚保持「草稿—待人工复核」，待人工重新复核；其余 6 张的签署状态与图文均未改动。本轮未改动任何文献核对结论。2026-12-18 第八轮修复（F-24）：pyroglutamate 原图在同一底物结构上同时画 ② `C=O π → O`（加成）与 ③ `O⁻ → C`（消除回推）两条方向相反的箭头并叠加 ④ `C–N σ → NH₂⁻`，仅靠图下「加成与消除两步合并示意」说明；已改为三段式——底物（①② 加成）→ 四面体中间体（该 C 明确连 `O⁻`、`NH₂`、Nα 与侧链 CH₂；③④ 消除）→ 产物，两段之间以灰色虚线反应箭头标注「加成」「消除」，图例分两列并删除「两步合并示意」说明；画布由 760×440 调整为 1080×470。按 0.5 升 `mechanisms` 版本至 `2026-12-17.5`，该图仍为 `reviewed: false`、复核人/日期为空、SVG 副标题与页脚保持「草稿—待人工复核」，待人工重新复核；其余 6 张的签署状态与图文均未改动。本轮未改动任何文献核对结论。2026-12-19 第九轮修复（F-25~F-27，据《文献内容核对-2026-12-19.md》）：arg_sulfonyl_transfer 的 Trp 修饰位点由「吲哚氮」更正为吲哚 C2（2-位）磺酰化（Trp(2-Pmc) 型 2-磺酰基吲哚、N–H 保留；Haug 2002，DOI 10.1002/psc.404），标题/caption/箭头①/产物与证据行改写并补 Haug 2002 文献；acyl_migration 仅更正 YAML 文献注释（Fischer 1991 按原文结论改写为 Thr 侧链未保护可行性研究，新增 Martinez 1979 与 Carpino 2005），图形未改。按 0.5 升 `mechanisms` 版本至 `2026-12-17.6`，arg_sulfonyl_transfer 与 acyl_migration 仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 5 张的签署状态与图文均未改动；原 23 条文献核对结论分布不变（2 条「已核对」、21 条「未核对」），新增 3 条元数据已核。 2026-12-19 第十轮复审（《第十轮复审-2026-12-19.md》F-28）：arg_sulfonyl_transfer.svg 右侧稠合环原为四元环（共享边 (598,218)-(590,268) 外仅 2 个顶点 (638,238)、(630,285)），已补 2 个碳顶点扩为苯六元环（共享边外依次 (645,200)、(684,232)、(676,282)、(629,300)），吲哚 = 吡咯五元环 + 苯六元环稠合，C2 (555,200)/N–H (520,230)/箭头①位置不变；按 0.5 升 `mechanisms` 版本至 `2026-12-17.7`，该图仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 6 张的签署状态与图文均未改动。 2026-12-20 第十一轮复审（《第十一轮复审-2026-12-20.md》F-29）：arg_sulfonyl_transfer.svg 吲哚稠合位置/标注错误——苯环共享边 (598,218)-(590,268) 位于原标注 C2 (555,200) 的紧邻（共享边为 C3–C3a），N (520,230) 未直连共享碳，骨架不是吲哚；已保持骨架与苯环共享边不变，仅改标注/箭头（N–H 标签移至 (532,270) 作 N1、C2 标签移至 (520,230)、箭头①起点改为 (520,230)），五元环为 N1–C2–C3–C3a–C7a 正确吲哚顺序；按 0.5 升 `mechanisms` 版本至 `2026-12-17.8`，该图仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」，其余 6 张的签署状态与图文均未改动。 2026-12-20 第十二轮人工复核签署：经复核人 Ian 确认，arg_sulfonyl_transfer（覆盖 F-25/F-28/F-29 修正）与 acyl_migration（F-26/F-27 文献注释）通过并签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-20`；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍 `2026-12-17.8`）；当前 4 张已复核（aspartimide、diketopiperazine、arg_sulfonyl_transfer、acyl_migration）、3 张草稿（pyroglutamate、racemization、oxidation）。 2026-12-20 第十三轮修复（F-30）：racemization.svg 箭头①压过 R¹ 标签（低），已保持箭头①路径不变、将 R¹ 标签下移至键端左下方 (146,252)，按 0.5 升 `mechanisms` 版本至 `2026-12-17.9`；racemization 仍为 `reviewed: false`（复核人/日期为空）、SVG 副标题与页脚保持「草稿—待人工复核」；pyroglutamate 与 oxidation 经第十三轮复审通过但本轮未签署，三张草稿分布不变。 2026-12-20 三张草稿图人工复核签署：经复核人 Ian 确认，pyroglutamate（覆盖 F-17/F-23/F-24 修正）、racemization（F-18/F-30 修正）、oxidation（F-19 修正）通过并签署 `reviewed: true` / `reviewed_by: Ian` / `reviewed_on: 2026-12-20`；仅改签署标记与页脚状态，未改图文，按 0.5 不升 `mechanisms` 版本（仍 `2026-12-17.10`）；至此 7 张图全部已人工复核。
 > 定位：本清单是复核工作底稿，不是结论。未复核图在报告中标注「草稿—待人工复核」；已复核图标注「已人工复核（复核人，日期）」。2026-12-17 第五轮人工复核后 7 张图曾均为已复核（6 张由 Ian 于 2026-12-17 签署，`diketopiperazine` 沿用 Ian / 2026-12-13 签署）；同日第六轮改图后当前为 2 张已复核（aspartimide Ian / 2026-12-17、diketopiperazine Ian / 2026-12-13）、5 张草稿（pyroglutamate、racemization、oxidation、arg_sulfonyl_transfer、acyl_migration，因 F-17~F-21 修正回退，待人工重新复核；其中 pyroglutamate 于 2026-12-18 第七轮 F-23、第八轮 F-24 两次改图，仍为草稿；arg_sulfonyl_transfer 于 2026-12-19 第九轮 F-25 与第十轮 F-28 两次改图并于 2026-12-20 第十一轮 F-29 修正吲哚标注（图形骨架未再改）、acyl_migration 于第九轮仅更正文献注释（图形未改），均仍为草稿）；签署信息由复核人本人提供，本清单不代签。 2026-12-20 第十二轮人工复核签署后：当前 4 张已复核（aspartimide Ian / 2026-12-17、diketopiperazine Ian / 2026-12-13、arg_sulfonyl_transfer 与 acyl_migration Ian / 2026-12-20）、3 张草稿（pyroglutamate、racemization、oxidation）。2026-12-20 第十三轮修复（F-30）落地后：分布不变，仍 4 张已复核、3 张草稿；pyroglutamate、oxidation 经第十三轮复审通过（待签署），racemization 待 F-30 修复确认后签署。 2026-12-20 三张草稿图签署后：7 张图全部已复核（aspartimide Ian / 2026-12-17、diketopiperazine Ian / 2026-12-13、arg_sulfonyl_transfer、acyl_migration、pyroglutamate、racemization、oxidation 均 Ian / 2026-12-20）；无草稿图。
 
 ## 0. 使用说明
@@ -13,7 +13,7 @@
 | 对象 | 位置 | 作用 |
 | --- | --- | --- |
 | 机理文本 / 文献 | [`../mechanisms.yaml`](../mechanisms.yaml) | pathway、抑制策略、参考文献、`diagram.reviewed` 门控 |
-| 静态示意图 | `./*.svg`（7 张） | 人工预置电子流；运行时只复制，不生成、不修改箭头 |
+| 静态示意图 | `./*.svg`（10 张：首批 7 张已复核 + 2026-12-29 新增 asn_succinimide / lys_acylation / tyr_acylation 3 张草稿） | 人工预置电子流；运行时只复制，不生成、不修改箭头 |
 | 风险规则 | [`../sequence_risks.yaml`](../sequence_risks.yaml) | `related_risks` 的反向引用（`mechanism_keys`） |
 | 工业维度 | [`../dimensions.yaml`](../dimensions.yaml) | `related_dimensions` 的合法性 |
 | 报告渲染 | [`../../report.py`](../../report.py) | 草稿/已复核标签、图片链接、资产复制 |
@@ -48,7 +48,7 @@
    保留 `note`，不要删除。
 
 2. SVG 页脚：把 `草稿—待人工复核` 改为 `已复核（复核人，YYYY-MM-DD）`。
-3. 同步测试：`tests/test_diagrams.py` 按图维护状态——`reviewed: true` 的图必须含「已复核（复核人，日期）」且不含草稿字样，`reviewed: false` 的图保留「草稿—待人工复核」；版本断言为 `mechanisms@2026-12-17.9`。
+3. 同步测试：`tests/test_diagrams.py` 按图维护状态——`reviewed: true` 的图必须含「已复核（复核人，日期）」且不含草稿字样，`reviewed: false` 的图保留「草稿—待人工复核」；版本断言：首批 7 张已复核图页脚 `mechanisms@2026-12-17.10`，2026-12-29 新增 3 张草稿图页脚 `mechanisms@2026-12-29.1`（`test_new_batch_diagrams_are_drafts`）。
 4. 回归：
    - `python -m pytest tests/test_diagrams.py -q`
    - `python -m pytest -q`
@@ -74,6 +74,9 @@
 | 5 | `oxidation` | 氧化与二聚 | [oxidation.svg](./oxidation.svg) | Met / Trp / Cys | RSK-OXI-01/02/03 | true | Ian / 2026-12-20 | 第六轮改图回退（F-19：S 不在键交点、缺第一步反应箭头与第二次 [O]、Cys 缺 S–H 键线、硫自由基未注明从略），待人工重新复核；2026-12-20 三张草稿图人工复核（Ian）通过并签署 |
 | 6 | `arg_sulfonyl_transfer` | Arg 磺酰基转移 | [arg_sulfonyl_transfer.svg](./arg_sulfonyl_transfer.svg) | Arg(Pbf) / Arg(Pmc) | RSK-ARG-01 | true | Ian / 2026-12-20 | 第六轮改图回退（F-21：胍基碳缺 C=N 双键、价键不完整）；第九轮 F-25（2026-12-19）将 Trp 修饰位点更正为吲哚 C2（2-位）磺酰化并改标题/箭头①/产物与证据行；第十轮 F-28（2026-12-19）修正吲哚苯环（补 2 个碳顶点扩为六元环）；第十一轮 F-29（2026-12-20）修正吲哚标注（N–H→N1 (532,270)、C2→(520,230)、箭头①起点→(520,230)）；仍为草稿，待人工重新复核；2026-12-20 第十二轮人工复核（Ian）通过并签署 |
 | 7 | `acyl_migration` | N→O 酰基迁移与 O-酰化 | [acyl_migration.svg](./acyl_migration.svg) | Ser / Thr | RSK-SID-07 | true | Ian / 2026-12-20 | 第六轮改图回退（F-20：右侧脱酰后 N 应为 NH₂、R′ 省略 α-羰基）；第九轮 F-26/F-27（2026-12-19）更正 Fischer 1991 注释并新增 Martinez 1979、Carpino 2005（图形未改），仍为草稿，待人工重新复核；2026-12-20 第十二轮人工复核（Ian）通过并签署 |
+| 8 | `asn_succinimide` | Asn 琥珀酰亚胺化/脱酰胺 | [asn_succinimide.svg](./asn_succinimide.svg) | Asn-Gly / Asn-Ser / Asn-Asn / Asn-Ala / Asn-Thr | RSK-SID-08 | false | —（待复核） | 2026-12-29 新增草稿；文献 Geiger 1987 / Clarke 1987 / Patel 1990 元数据 Crossref 核验；待 Ian 按 §3.8 逐项复核签署 |
+| 9 | `lys_acylation` | Lys ε-氨基酰化/支化 | [lys_acylation.svg](./lys_acylation.svg) | Lys（ε-保护依赖） | RSK-LYS-01 | false | —（待复核） | 2026-12-29 新增草稿；文献 Isidro-Llobet 2009 / Aguilar 2024 元数据 Crossref 核验；M-03 文字重叠已重排；待 Ian 按 §3.9 逐项复核签署 |
+| 10 | `tyr_acylation` | Tyr O-酰化/裂解烷基化/O-磺化 | [tyr_acylation.svg](./tyr_acylation.svg) | Tyr | RSK-TYR-01 | false | —（待复核） | 2026-12-29 新增草稿；文献 King 1990 / Fields 1990 / Guy 1997 / Martinez 1979 / Yang Yi 2016 / Beck-Sickinger 1991 / Stierandová 1994 元数据 Crossref 核验；M-01 tBu 间位→对位、M-03 重叠已修；O-磺化见 pathway 未单独绘；待 Ian 按 §3.10 逐项复核签署 |
 
 **建议重新复核顺序**（按第三轮审查问题的严重度，不代表化学重要性）：aspartimide（F-1）→ pyroglutamate（F-2）→ arg_sulfonyl_transfer（F-3）→ oxidation（F-4）→ racemization（F-5）→ acyl_migration（F-6）。前两项涉及关键机理方向，优先处理；`diketopiperazine` 2026-12-13 签署沿用，无需重签。**2026-12-17 第五轮已按该顺序由 Ian 逐张复核，6 张全部通过并签署。** **2026-12-17 第六轮独立复核发现 pyroglutamate、racemization、oxidation、acyl_migration、arg_sulfonyl_transfer 五张图需改图/重画（F-17~F-21），已修正并回退为草稿；重新复核顺序建议：racemization（F-18，整图重画）→ pyroglutamate（F-17）→ oxidation（F-19）→ acyl_migration（F-20）→ arg_sulfonyl_transfer（F-21）。** **2026-12-19 第九轮 F-25（arg_sulfonyl_transfer 改图）与 F-26/F-27（acyl_migration 文献注释修正）落地后，这两条需重新复核，建议顺序：arg_sulfonyl_transfer（F-25，位点更正）→ acyl_migration（F-26/F-27，文献注释）。** **2026-12-19 第十轮 F-28（arg_sulfonyl_transfer 吲哚苯环修正）落地后，arg_sulfonyl_transfer 需重新复核（覆盖第九轮 F-25 与第十轮 F-28 两项修正）。** **2026-12-20 第十一轮 F-29（arg_sulfonyl_transfer 吲哚标注修正）落地后，arg_sulfonyl_transfer 需重新复核（覆盖第九轮 F-25、第十轮 F-28 与第十一轮 F-29 三项修正）。** **2026-12-20 第十二轮人工复核（Ian）：arg_sulfonyl_transfer（覆盖 F-25/F-28/F-29 修正）与 acyl_migration（F-26/F-27 文献注释）通过并签署（Ian / 2026-12-20）；pyroglutamate、racemization、oxidation 仍为草稿。** **2026-12-20 第十三轮修复（F-30）落地后，racemization 需人工确认修复（覆盖第六轮 F-18 与第十三轮 F-30 两项修正）后签署；pyroglutamate、oxidation 经第十三轮复审通过待签署。** **2026-12-20 三张草稿图人工复核（Ian）：pyroglutamate、racemization（含 F-30 修复）、oxidation 通过并签署（Ian / 2026-12-20）；至此 7 张图全部已复核。**
 
@@ -81,7 +84,7 @@
 
 - [x] **G1 文件可解析**：SVG 能被 XML 解析器读取，浏览器打开无报错；`diagram.file` 为规则库内相对路径，不含 `..`，扩展名为 `.svg`/`.png`（loader 已有校验）。
 - [x] **G2 标题与图注一致**：图内大标题、side 标签与 YAML `caption` 不冲突；Markdown 报告中的 alt 文本与 caption 一致。
-- [x] **G3 页脚状态**：页脚含 `mechanisms@2026-12-17.9` 与当前状态（草稿或已复核 + 复核人/日期），且与 YAML `reviewed` 一致。
+- [x] **G3 页脚状态**：页脚含对应版本号（首批 7 张已复核图 `mechanisms@2026-12-17.10`；2026-12-29 新增 3 张草稿图 `mechanisms@2026-12-29.1`）与当前状态（草稿或已复核 + 复核人/日期），且与 YAML `reviewed` 一致。
 - [x] **G4 箭头方向**：所有电子流箭头从供体（孤对电子、π 键、σ 键）指向受体（空轨道、π*、σ*），不得反向或指向原子而非键；箭头不得跨越无关原子造成歧义。
 - [x] **G5 电荷与守恒**：形式电荷、质子数、质量守恒；离去基团与接受基团的电荷匹配；氧化还原半反应配平。
 - [x] **G6 完整性**：关键中间体、副产物、离去基团齐全；故意从略的部分必须在报告可见的文本层（`caption` 或 YAML `note`）注明，不能只写在图片页脚。
@@ -541,7 +544,164 @@
 
 ---
 
-## 4. 文献核对汇总（26 条）
+### 3.8 asn_succinimide — Asn 琥珀酰亚胺化/脱酰胺（2026-12-29 新增草稿）
+
+| 项 | 值 |
+| --- | --- |
+| key | `asn_succinimide` |
+| SVG | [asn_succinimide.svg](./asn_succinimide.svg) |
+| caption | 天冬酰胺琥珀酰亚胺化：后位酰胺 N 进攻 Asn 侧链羰基成环、脱 NH3 |
+| 触发基序 | Asn-Gly、Asn-Ser、Asn-Asn、Asn-Ala、Asn-Thr |
+| 关联风险 | RSK-SID-08（中） |
+| 关联维度 | `side_reactions`、`cleavage_purification` |
+| reviewed | false（草稿，待 Ian 人工复核签署） |
+
+![天冬酰胺琥珀酰亚胺化：后位酰胺 N 进攻 Asn 侧链羰基成环、脱 NH3](./asn_succinimide.svg)
+
+**图内已绘**：主链片段 `—NH–Cα–C(=O)–NH—R`；Asn 侧链 `CH₂–C(=O)NH₂`（酰胺）；箭头①由 Asn 后一位残基主链酰胺 N（NH—R 的 N）指向 Asn 侧链羰基 C；箭头② C–N 断裂脱去 NH₃；箭头③ 羰基 O 电子回推复原 C=O；右侧五元琥珀酰亚胺环（Cα、CH₂、两个 C=O、环顶点 N—R）；底注水解开环 → α-Asp / β-Asp（isoAsp）肽（脱酰胺，可伴消旋），与 aspartimide 共用中间体。
+
+**pathway 原文**：
+
+> 后位酰胺 N 去质子化 → 进攻 Asn 侧链羰基 C → 四面体中间体 → 脱去 NH3 成五元琥珀酰亚胺 → 亲核水解开环 → α-Asp / β-Asp（isoAsp）肽（脱酰胺产物，可伴消旋）。
+
+**专项检查**（草稿，待 Ian 逐项勾选）：
+
+- [ ] **N1 环原子**：右图五元环由 Cα、主链 C=O、Asn+1 主链酰胺 N、Asn 侧链 C=O、侧链 CH₂ 组成，环顶点标 N—R。
+- [ ] **N2 进攻方向（关键）**：箭头①为后位酰胺 N → Asn 侧链羰基 C（与 aspartimide 同向，文献 Geiger 1987 / Clarke 1987）；不得画成侧链进攻主链。
+- [ ] **N3 侧链与离去基团**：Asn 侧链为酰胺 `CH₂–C(=O)NH₂`（区别于 Asp 的 OtBu 酯）；箭头②脱去 NH₃（非 tBuO⁻）。
+- [ ] **N4 开环产物**：水解开环得 α-Asp / β-Asp（isoAsp）脱酰胺产物；未画等量比例。
+- [ ] **N5 序列依赖**：Asn-Gly 最易（Gly 位阻最小），与 Clarke 1987 / Patel 1990 一致。
+- [ ] **N6 与 aspartimide 区分**：共用五元琥珀酰亚胺中间体，但 Asn 脱 NH₃、Asp 脱保护基醇；图注已说明。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Geiger T & Clarke S (1987) J. Biol. Chem. 262:785-794 | 10.1016/S0021-9258(19)75855-4 | 待核（元数据 Crossref 核验 2026-12-29） | Asn/Asp 经五元琥珀酰亚胺中间体脱酰胺、α/β-Asp 异构与消旋（奠基机理） | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 2 | Clarke S (1987) Int. J. Pept. Protein Res. 30:808-821 | 10.1111/j.1399-3011.1987.tb03390.x | 待核（元数据 Crossref 核验 2026-12-29） | Asn-Gly 最易自发形成琥珀酰亚胺（序列依赖性） | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 3 | Patel K & Borchardt RT (1990) Pharm. Res. 7:787-793 | 10.1023/A:1015999012852 | 待核（元数据 Crossref 核验 2026-12-29） | 六肽模型一级序列（Asn-Gly 最快）决定脱酰胺路径与速率 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+| — | — | 2026-12-29 新增草稿，无既往问题 | 待 Ian 按 §0.2 逐项复核 | 待复核 |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| （待 Ian 复核） | — | — | 草稿，未签署；复核通过后按 §0.4 翻转 reviewed 并升版本 |
+
+---
+
+### 3.9 lys_acylation — Lys ε-氨基酰化/支化（2026-12-29 新增草稿）
+
+| 项 | 值 |
+| --- | --- |
+| key | `lys_acylation` |
+| SVG | [lys_acylation.svg](./lys_acylation.svg) |
+| caption | Lys ε-氨基酰化：游离 ε-NH2 进攻活化羧基成 ε-N-酰基支化肽 |
+| 触发基序 | Lys（ε-保护依赖，residue_count） |
+| 关联风险 | RSK-LYS-01（低，保护依赖） |
+| 关联维度 | `side_reactions`、`protection`、`coupling` |
+| reviewed | false（草稿，待 Ian 人工复核签署） |
+
+![Lys ε-氨基酰化：游离 ε-NH2 进攻活化羧基成 ε-N-酰基支化肽](./lys_acylation.svg)
+
+**图内已绘**：左侧游离 ε-NH₂（Lys 侧链，R′ = —(CH₂)₄—Cα…）+ 活化氨基酸 R—C(=O)—LG（LG = 偶联试剂离去基团）；箭头① ε-N 进攻羰基 C；箭头② C=O π → O（加成）；箭头③ 复原 C=O、C–LG 断裂脱 LG⁻（消除）；灰色虚线反应箭头标「加成–消除（脱 LG⁻）」；右侧 ε-N-酰基支化肽 R′—NH—C(=O)—R + LG⁻；底注 ε-保护完整时不反应、保护缺失/提前脱除即支化、支化杂质与目标肽质量相近难分离。
+
+**pathway 原文**：
+
+> 游离 ε-NH2 → 进攻活化氨基酸的羧基 C（偶联试剂活化）→ 四面体中间体 → 脱离去基团 → ε-N-酰基支化肽（侧链分支）。
+
+**专项检查**（草稿，待 Ian 逐项勾选）：
+
+- [ ] **L1 亲核位点**：箭头①起点为 ε-NH₂ 的 N（侧链 ε-氨基，非主链 α-氨基）。
+- [ ] **L2 活化羧基**：底物 R—C(=O)—LG 含离去基团 LG（偶联试剂活化），箭头②③ 为加成–消除。
+- [ ] **L3 支化产物**：右侧产物为 ε-N-酰基（R′—NH—C(=O)—R），N 连侧链 R′ 与酰基，价键完整。
+- [ ] **L4 保护依赖**：图注/描述明确 ε-保护完整时不反应，支化源于保护缺失/提前脱除（Isidro-Llobet 2009）。
+- [ ] **L5 可读性（G11/M-03）**：左侧两行说明（ε-NH₂ / 活化氨基酸）已上下堆叠（y=292/312），右侧产物说明 y=292，无重叠。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Isidro-Llobet A et al. (2009) Chem. Rev. 109:2455-2504 | 10.1021/cr800323s | 待核（元数据 Crossref 核验 2026-12-29） | Lys ε-NH₂ 保护基（Boc/Fmoc/Alloc/ivDde/Mtt）与正交性；ε-保护不当致酰化支化 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 2 | Aguilar et al. (2024) Org. Lett. 26:8922-8927 | 10.1021/acs.orglett.4c03389 | 待核（元数据 Crossref 核验 2026-12-29） | 新型 Lys ε-氨基保护基 NIT，Fmoc 兼容、防 ε-酰化/支化 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+| M-03 | SVG 第 29/30/59 行说明文字 | 左侧两说明同 y=245 相撞、与右侧产物说明同行重叠（G11） | 2026-12-29 重排：左侧两行移至 y=292/312，右侧产物说明移至 y=292；程序化包围盒检查零重叠 | 已修，待 Ian 复核确认 |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| （待 Ian 复核） | — | — | 草稿，未签署；复核通过后按 §0.4 翻转 reviewed 并升版本 |
+
+---
+
+### 3.10 tyr_acylation — Tyr O-酰化/裂解烷基化/O-磺化（2026-12-29 新增草稿）
+
+| 项 | 值 |
+| --- | --- |
+| key | `tyr_acylation` |
+| SVG | [tyr_acylation.svg](./tyr_acylation.svg) |
+| caption | Tyr 酚羟基 O-酰化与裂解叔丁基化（酚环亲电烷基化） |
+| 触发基序 | Tyr（residue_count） |
+| 关联风险 | RSK-TYR-01（中） |
+| 关联维度 | `side_reactions`、`cleavage_purification`、`protection` |
+| reviewed | false（草稿，待 Ian 人工复核签署） |
+
+![Tyr 酚羟基 O-酰化与裂解叔丁基化（酚环亲电烷基化）](./tyr_acylation.svg)
+
+**图内已绘**：① 酚 O-酰化——Tyr 酚环（Ar—OH）+ 活化酰基 R—C(=O)—LG，蓝色箭头酚 O 进攻活化羰基 C（脱 LG⁻），灰色虚线箭头指向产物 Ar—O—C(=O)—R（O-酰基异肽）；② 裂解叔丁基化——酚环 + tBu⁺，蓝色箭头 tBu⁺ 亲电进攻酚环（邻/对位），灰色虚线箭头标「脱 H⁺」，产物叔丁基化 Tyr（**tBu 画在 OH 的对位**，M-01 已由间位改对位）；底注清除剂酚/水/TIS/EDT 抑制。**O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da）未单独绘，见 pathway 文本与 Yang Yi 2016；酚环 C-磺化非裂解副反应，不绘。**
+
+**pathway 原文**：
+
+> 酚 O 进攻活化酰基 C → O-酰化（O-酰基异肽）；或 TFA 裂解产生的 tBu+ 等阳离子对酚环亲电烷基化/叔丁基化 → 烷基化 Tyr 副产物；或 Arg 磺酰基保护基裂解释放的 SO3 类亲电体被酚氧捕获 → Tyr–O–SO3H 硫酸酯（O-磺化，+80 Da）。
+
+**专项检查**（草稿，待 Ian 逐项勾选）：
+
+- [ ] **T1 酚 O-酰化**：① 箭头由酚 O 指向活化羰基 C，产物 Ar—O—C(=O)—R（O-酰基异肽），与 Martinez 1979 一致。
+- [ ] **T2 烷基化位点（关键，M-01）**：② 产物 tBu 必须在 OH 的**邻位或对位**（OH 为邻/对位定位基）；现图 tBu 在对位顶点 (396,354)，OH 在 (444,326)，相隔 3 条环键（对位）；不得为间位。
+- [ ] **T3 tBu 来源与脱 H⁺**：tBu⁺ 来自 TFA 裂解（叔丁基阳离子），亲电芳香取代后脱 H⁺ 复原芳香性；灰色箭头标「脱 H⁺」。
+- [ ] **T4 O-磺化框定（M-05）**：磺化指酚 **O-磺化**（Tyr–O–SO3H 硫酸酯，+80 Da），源于 Arg 磺酰基（Pbf/Pmc/Mtr）裂解释放 SO3；**酚环 C-磺化非裂解副反应、无专门原始文献**，不主张；O-磺化未单独绘，见 pathway 与 Yang Yi 2016。
+- [ ] **T5 磺化来源文献**：Yang Yi 2016 书章（羟基磺化框架）+ Beck-Sickinger 1991（Arg）/Stierandová 1994（Trp）上游锚点均列入 references 并 Crossref 核验；无 Tyr 环 C-磺化专门文献（如实标注）。
+- [ ] **T6 可读性（G11/M-03）**：蓝色进攻说明移至左下 (40,398)、「脱 H⁺」(270,326) 与灰色箭头 (y=340) 错开；① 蓝色说明上移 y=114 避羰基 O；程序化包围盒检查零重叠。
+
+**文献核对**：
+
+| # | 文献 | DOI | PMID 状态 | 本图用它支撑 | 核对结果（复核人填） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | King DS et al. (1990) Int. J. Pept. Protein Res. 36:255-266 | 10.1111/j.1399-3011.1990.tb00976.x | 待核（元数据 Crossref 核验 2026-12-29） | TFA 裂解致 Tyr/Trp/Met/Cys 烷基化、叔丁基化；Reagent K 抑制 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 2 | Fields GB & Noble RL (1990) Int. J. Pept. Protein Res. 35:161-214 | 10.1111/j.1399-3011.1990.tb00939.x | 待核（元数据 Crossref 核验 2026-12-29） | Fmoc-SPPS 综述，Tyr tBu 保护与合成/裂解副反应框架 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 3 | Guy et al. (1997) Methods Enzymol. 289:67-83 | 10.1016/S0076-6879(97)89044-1 | 待核（元数据 Crossref 核验 2026-12-29） | TFA 裂解/脱保护方案与副反应控制（Tyr/Trp 烷基化） | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 4 | Martinez J et al. (1979) Int. J. Pept. Protein Res. | 10.1111/j.1399-3011.1979.tb01845.x | 422321 | Ser/Thr/Tyr 羟基 active ester 偶联 O-酰化（Tyr O-酰化直接来源） | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 5 | Yang Yi (2016) Side Reactions in Peptide Synthesis (Elsevier) ch.3 | 10.1016/B978-0-12-801009-9.00003-3 | 不适用（专著章节） | 全局脱保护/清除剂副反应，含 Ser/Thr/Tyr 羟基 O-磺化（Tyr O-磺化框架来源） | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 6 | Beck-Sickinger et al. (1991) Int. J. Pept. Protein Res. 38:25-31 | 10.1111/j.1399-3011.1991.tb01405.x | 1938103 | Arg 磺化原始研究（磺酰基裂解释放 SO3），Tyr O-磺化上游来源，非 Tyr 专门 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+| 7 | Stierandová A et al. (1994) Int. J. Pept. Protein Res. 43:31-38 | 10.1111/j.1399-3011.1994.tb00373.x | 8138350 | Pmc 向 Trp 转移的序列依赖原始研究，磺酰基转移框架旁证，非 Tyr 专门 | 元数据已核对（Crossref，2026-12-29）；内容核对留待 Ian |
+
+**问题记录**：
+
+| 编号 | 位置（图/文本/文献） | 问题描述 | 处理 | 状态 |
+| --- | --- | --- | --- | --- |
+| M-01 | SVG ② 产物 tBu 键线/标签 | tBu 原画在 OH 间位顶点 (420,368)，与「邻/对位」文字冲突 | 2026-12-29 改画到 OH 对位顶点 (396,354)，键线 (396,354)→(372,368)、tBu 标签 (360,384)；reviewed 保持 false | 已修，待 Ian 复核确认 |
+| M-03 | SVG ② 蓝色进攻说明/脱 H⁺/灰箭头；① 蓝色说明 | ② 蓝字 (245,335) 压「脱 H⁺」(322,326) 与灰箭头；① 蓝字 (150,128) 压羰基 O | 2026-12-29 ② 蓝字移 (40,398)、脱 H⁺ (270,326)、灰箭头 x250-330；① 蓝字上移 y=114；程序化包围盒零重叠 | 已修，待 Ian 复核确认 |
+| M-05 | YAML references；SVG 页脚 | 正文引 Stierandová 1994 未列入 references；页脚写「来源待补」 | 2026-12-29 Stierandová 1994 补入 references（第 7 条，Crossref 核验）；页脚改「O-磺化未单独绘（见 pathway 与 Yang Yi 2016）」 | 已修，待 Ian 复核确认 |
+
+**签署**：
+
+| 复核人 | 日期 | 结论（通过/修改后通过/退回） | 主要修改意见 |
+| --- | --- | --- | --- |
+| （待 Ian 复核） | — | — | 草稿，未签署；M-01/M-03/M-05 已修，复核通过后按 §0.4 翻转 reviewed 并升版本 |
+
+---
+
+## 4. 文献核对汇总（38 条）
 
 > 说明：YAML 的 `references_verified: true` 表示标题/作者/年份/期刊/DOI 已于 2026-12-10 经 Crossref 核对；不等同于「文献内容已逐句核对」。复核人应至少抽查关键条目，确认文献结论确实支撑图中对应步骤。
 
@@ -573,6 +733,18 @@
 | 24 | arg_sulfonyl_transfer | Haug BE 2002, J. Peptide Sci. | 10.1002/psc.404 | 12148780 | 元数据已核对（Crossref/Europe PMC，2026-12-19）；内容核对（摘要级，2026-12-19，AI 代审）：支持——鉴定 Pmc 转移产物为 Trp(2-Pmc)：吲哚 C2-磺酰化、N–H 保留（第九轮 F-25 修正依据，见 §6.11） |
 | 25 | acyl_migration | Martinez J 1979, Int. J. Peptide Protein Res. | 10.1111/j.1399-3011.1979.tb01845.x | 422321 | 元数据已核对（Crossref/Europe PMC，2026-12-19）；内容核对（摘要级，2026-12-19，AI 代审）：支持——Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被酰化，His 肽中尤其明显（第九轮 F-26 新增，见 §6.11） |
 | 26 | acyl_migration | Carpino LA 2005, Tetrahedron Lett. | 10.1016/j.tetlet.2004.12.089 | 无 PMID（PubMed/Europe PMC 检索无记录，2026-12-20 复核） | 元数据已核对（Crossref，2026-12-19）；内容核对（摘要级，2026-12-19，AI 代审）：支持——Ser/Thr 的 N→O 酰基迁移在 TFA 脱保护条件下可显著发生，导致 depsipeptide 副产物（第九轮 F-27 新增，见 §6.11） |
+| 27 | asn_succinimide | Geiger T & Clarke S 1987, J. Biol. Chem. 262:785-794 | 10.1016/S0021-9258(19)75855-4 | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；Asn/Asp 经五元琥珀酰亚胺中间体脱酰胺/异构/消旋奠基机理；内容核对留待 Ian |
+| 28 | asn_succinimide | Clarke S 1987, Int. J. Pept. Protein Res. 30:808-821 | 10.1111/j.1399-3011.1987.tb03390.x | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；Asn-Gly 最易自发形成琥珀酰亚胺（序列依赖）；内容核对留待 Ian |
+| 29 | asn_succinimide | Patel K & Borchardt RT 1990, Pharm. Res. 7:787-793 | 10.1023/A:1015999012852 | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；六肽模型一级序列决定脱酰胺路径与速率（Asn-Gly 最快）；内容核对留待 Ian |
+| 30 | lys_acylation | Isidro-Llobet A 2009, Chem. Rev. 109:2455-2504 | 10.1021/cr800323s | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；Lys ε-NH₂ 保护基与正交性，ε-保护不当致酰化支化；内容核对留待 Ian |
+| 31 | lys_acylation | Aguilar 2024, Org. Lett. 26:8922-8927 | 10.1021/acs.orglett.4c03389 | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；新型 Lys ε-氨基保护基 NIT，Fmoc 兼容、防 ε-酰化/支化；内容核对留待 Ian |
+| 32 | tyr_acylation | King DS 1990, Int. J. Pept. Protein Res. 36:255-266 | 10.1111/j.1399-3011.1990.tb00976.x | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；TFA 裂解致 Tyr/Trp/Met/Cys 烷基化/叔丁基化，Reagent K 抑制；内容核对留待 Ian |
+| 33 | tyr_acylation | Fields GB & Noble RL 1990, Int. J. Pept. Protein Res. 35:161-214 | 10.1111/j.1399-3011.1990.tb00939.x | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；Fmoc-SPPS 综述，Tyr tBu 保护与裂解副反应框架；内容核对留待 Ian |
+| 34 | tyr_acylation | Guy 1997, Methods Enzymol. 289:67-83 | 10.1016/S0076-6879(97)89044-1 | 待核（Crossref 元数据已核 2026-12-29） | 元数据已核对（Crossref，2026-12-29）；TFA 裂解/脱保护方案与副反应控制（Tyr/Trp 烷基化）；内容核对留待 Ian |
+| 35 | tyr_acylation | Martinez J 1979, Int. J. Pept. Protein Res. | 10.1111/j.1399-3011.1979.tb01845.x | 422321 | 元数据已核对（Crossref，2026-12-29）；Ser/Thr/Tyr 羟基 active ester 偶联 O-酰化（Tyr O-酰化直接来源）；内容核对留待 Ian |
+| 36 | tyr_acylation | Yang Yi 2016, Side Reactions in Peptide Synthesis (Elsevier) ch.3 | 10.1016/B978-0-12-801009-9.00003-3 | 不适用（专著章节） | 元数据已核对（Crossref，2026-12-29）；全局脱保护/清除剂副反应含 Ser/Thr/Tyr 羟基 O-磺化（Tyr O-磺化框架来源）；内容核对留待 Ian |
+| 37 | tyr_acylation | Beck-Sickinger 1991, Int. J. Pept. Protein Res. 38:25-31 | 10.1111/j.1399-3011.1991.tb01405.x | 1938103 | 元数据已核对（Crossref，2026-12-29）；Arg 磺化原始研究（磺酰基裂解释放 SO3），Tyr O-磺化上游来源，非 Tyr 专门；内容核对留待 Ian |
+| 38 | tyr_acylation | Stierandová A 1994, Int. J. Pept. Protein Res. 43:31-38 | 10.1111/j.1399-3011.1994.tb00373.x | 8138350 | 元数据已核对（Crossref，2026-12-29）；Pmc 向 Trp 转移序列依赖原始研究，磺酰基转移框架旁证，非 Tyr 专门；内容核对留待 Ian |
 
 > 上表「已核对」2 条（#1、#2：Kong 2025、Michels 2012，第三轮审查 §6 已核出版商摘要），仅覆盖与该次修正直接相关的结论句；其余 21 条标「未核对」，留待人工逐篇核验原文。2026-12-17 第四轮复审（F-14）：#8 DiMarchi 1982、#18 Stierandova 1994、#20 Carpino 1993 原标「已核对」更正为「未核对（据原清单，待人工复核）」（第三轮 §6 未核对这些原文）；P3 句中「（已核对）」已删除。2026-12-17 第五轮人工复核：图文与清单项已人工确认，但按本轮指定，文献核对结论保持不变（21 条「未核对」），原文逐篇核验留待后续。2026-12-17 第六轮修复仅改图形与 `diagram.note`，未改动任何文献核对结论（仍为 2 条「已核对」、21 条「未核对」）。 2026-12-18 文献元数据复核（AI-assisted，Crossref API）：23 条 DOI 全部解析（total-results=23），题名/第一作者/期刊/年份/卷期页码与清单一致；Ye 2005（在线 2004-12-30）与 Palasek 2007（在线 2006-11-23）为在线日期差异，卷期年份分别为 2005/2007。本次只核元数据与题名主题，原文内容仍未逐句核对（Kong 2025、Michels 2012 已核出版商摘要）。 2026-12-19 内容核对（AI 代审，摘要级/开放全文）：23 条逐条结果见 §6.11；多数支持，其中 Stierandova 1994 支持 Pmc→Trp 转移但产物为 Trp(2-Pmc)（吲哚 C2，非吲哚 N；F-25），Fischer 1991 结论不支持其所注风险（F-26），acyl_migration 的 N→O 方向建议补 Carpino 2005（F-27）。 2026-12-19 第九轮修复：新增 #24 Haug 2002、#25 Martinez 1979、#26 Carpino 2005 三条（元数据已核，原文内容仅摘要级）；F-25/F-26/F-27 的图文与 YAML 修正已落地（见 §6.12）。
 
