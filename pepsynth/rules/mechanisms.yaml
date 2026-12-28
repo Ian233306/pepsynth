@@ -1,4 +1,13 @@
-version: "2026-12-17.10"
+version: "2026-12-29.1"
+
+# 2026-12-29（补齐剩余氨基酸特征机理 + 全残基覆盖表）：新增 3 类特征侧链副反应机理
+# asn_succinimide（Asn 琥珀酰亚胺化/脱酰胺）、lys_acylation（Lys ε-氨基酰化/支化）、
+# tyr_acylation（Tyr 酚氧 O-酰化与裂解烷基化/叔丁基化），各配关联风险规则与 Crossref 逐条
+# 核验文献（2026-12-29）；3 张新 SVG 电子流图为草稿（reviewed: false，待 Ian 人工复核签署，
+# 页脚 mechanisms@2026-12-29.1）。原 7 条机理图文与签署状态未改动（页脚仍 mechanisms@2026-12-17.10）。
+# 新增 residue_mechanism_coverage 全 20 残基覆盖表：Asn/Lys/Tyr 指向上述特征机理；
+# Gly/Ala/Val/Leu/Ile/Phe 侧链惰性，显式标「无特征侧链副反应，仅一般偶联/消旋/疏水」，不编造机理。
+# Tyr 磺化无专门原始文献，框定为裂解烷基化/叔丁基化（King 1990 / Guy 1997），磺化来源标待补。
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -322,3 +331,183 @@ mechanisms:
     verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 核对（2026-12-10）；Fischer 1991 注释按原文结论更正、新增 Martinez 1979 与 Carpino 2005 两条（元数据经 Crossref 与 Europe PMC 核对，2026-12-19；Carpino 2005 经 PubMed/Europe PMC 检索无记录，无 PMID（2026-12-20 复核））"
     related_risks: [RSK-SID-07]
     related_dimensions: [side_reactions, coupling]
+
+  - key: asn_succinimide
+    name: 天冬酰胺琥珀酰亚胺化与脱酰胺（Asn succinimide / deamidation）
+    triggers: ["Asn-Gly", "Asn-Ser", "Asn-Asn", "Asn-小侧链后位", "碱性/加热条件"]
+    description: >
+      Asn 侧链酰胺在碱（如哌啶）或加热下，被后位残基的主链酰胺氮（去质子化后）分子内进攻
+      侧链羰基，脱去一分子 NH3 形成五元琥珀酰亚胺（succinimide）中间体；随后水解开环得
+      α-Asp 肽与 β-Asp（isoAsp，异天冬氨酸）肽，即脱酰胺，并可伴随消旋。Asn-Gly 最易发生
+      （Gly 侧链位阻最小）。与 Asp 的 aspartimide 区别在于：Asn 侧链是酰胺（脱 NH3），
+      Asp 侧链通常为酯（脱保护基醇）；两者共用同一五元琥珀酰亚胺中间体化学。
+    pathway: >
+      后位酰胺 N 去质子化 → 进攻 Asn 侧链羰基 C → 四面体中间体 → 脱去 NH3 成五元琥珀酰亚胺
+      → 亲核水解开环 → α-Asp / β-Asp（isoAsp）肽（脱酰胺产物，可伴消旋）。
+    diagram:
+      file: diagrams/asn_succinimide.svg
+      caption: "天冬酰胺琥珀酰亚胺化：后位酰胺 N 进攻 Asn 侧链羰基成环、脱 NH3"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
+      note: "静态预置草稿，运行时不生成箭头；待人工复核。与 aspartimide 共用五元环中间体，离去基团为 NH3（Asn 侧链酰胺）而非 tBuO⁻"
+    suppression:
+      - 缩短 Asn 位点在碱性条件下的暴露时间、降低脱保护温度
+      - Asn 后位（尤其 Asn-Gly）评估骨架酰胺保护（Dmb/Hmb）阻断环化
+      - 评估 Asn 侧链保护策略（如 Trt）与偶联/脱保护条件
+      - 纯化与储存避免长时间中性/碱性水相（脱酰胺可在溶液继续）
+    references:
+      - "Geiger T & Clarke S (1987) Deamidation, isomerization, and racemization at asparaginyl and aspartyl residues in peptides. Succinimide-linked reactions that contribute to protein degradation. J. Biol. Chem. 262:785-794. DOI:10.1016/S0021-9258(19)75855-4 —— 奠基机理：Asn/Asp 经五元琥珀酰亚胺中间体发生脱酰胺、α/β-Asp（isoAsp）异构与消旋"
+      - "Clarke S (1987) Propensity for spontaneous succinimide formation from aspartyl and asparaginyl residues in cellular proteins. Int. J. Pept. Protein Res. 30:808-821. DOI:10.1111/j.1399-3011.1987.tb03390.x —— 序列依赖性：Asn-Gly 最易自发形成琥珀酰亚胺"
+      - "Patel K & Borchardt RT (1990) Chemical pathways of peptide degradation. III. Effect of primary sequence on the pathways of deamidation of asparaginyl residues in hexapeptides. Pharm. Res. 7:787-793. DOI:10.1023/A:1015999012852 —— 六肽模型证明一级序列（Asn-Gly 最快）决定脱酰胺路径与速率"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；三篇均 verified。机理为溶液/通用肽化学，SPPS 碱脱保护条件下的相对速率未逐条定量核实"
+    related_risks: [RSK-SID-08]
+    related_dimensions: [side_reactions, cleavage_purification]
+
+  - key: lys_acylation
+    name: Lys ε-氨基酰化与支化肽（Lys ε-acylation / branching）
+    triggers: ["Lys 侧链 ε-氨基保护不当", "ε-保护基缺失/提前脱除", "活化偶联条件"]
+    description: >
+      Lys 侧链 ε-氨基若保护不当（保护基缺失、正交性失败或在偶联前被提前脱除），会在偶联时
+      被活化的氨基酸羧基酰化，形成 ε-N-酰基支化肽（branched peptide），产生与目标肽质量相近、
+      难以分离的支化杂质。ε-氨基常用 Boc/Fmoc/Alloc/ivDde/Mtt 等正交保护基；保护完整性与
+      脱除选择性是避免支化的关键。
+    pathway: >
+      游离 ε-NH2 → 进攻活化氨基酸的羧基 C（偶联试剂活化）→ 四面体中间体 → 脱离去基团
+      → ε-N-酰基支化肽（侧链分支）。
+    diagram:
+      file: diagrams/lys_acylation.svg
+      caption: "Lys ε-氨基酰化：游离 ε-NH2 进攻活化羧基成 ε-N-酰基支化肽"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
+      note: "静态预置草稿，运行时不生成箭头；待人工复核。R 为活化氨基酸残基，LG 为偶联试剂离去基团"
+    suppression:
+      - 确保 Lys ε-氨基正交保护完整（Boc/Alloc/ivDde/Mtt 等），偶联前核对保护状态
+      - 监控保护基脱除选择性，避免 ε-保护在偶联前缺失
+      - 评估侧链保护与脱保护条件的正交性（参见保护基证据库）
+    references:
+      - "Isidro-Llobet A, Alvarez M, Albericio F (2009) Amino Acid-Protecting Groups. Chem. Rev. 109:2455-2504. DOI:10.1021/cr800323s —— 权威侧链保护综述：Lys ε-NH2 的 Boc/Fmoc/Alloc/ivDde/Mtt 等保护与正交性；ε-保护不当即致酰化支化"
+      - "Aguilar et al. (2024) N-Substituted Iminothiolane (NIT): A Promising Strategy for Protecting Lysine Side Chains for Solid-Phase Peptide Chemistry. Org. Lett. 26:8922-8927. DOI:10.1021/acs.orglett.4c03389 —— 新型 Lys ε-氨基保护基 NIT，Fmoc 兼容、防 ε-酰化/支化、无 DDE 类迁移"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；两篇均 verified。支化为保护失败的后果，文献支撑保护策略而非给出本序列支化比例"
+    related_risks: [RSK-LYS-01]
+    related_dimensions: [side_reactions, protection, coupling]
+
+  - key: tyr_acylation
+    name: Tyr 酚羟基 O-酰化与裂解烷基化/叔丁基化
+    triggers: ["Tyr 酚羟基未保护", "活化偶联（active ester）", "TFA 裂解（阳离子烷基化）"]
+    description: >
+      Tyr 酚羟基在活化偶联（尤其 active ester）中可被 O-酰化形成 O-酰基异肽（Martinez 1979
+      明确含 Tyr）；TFA 裂解时酚环易被叔丁基阳离子等亲电试剂烷基化/叔丁基化（King 1990），
+      生成烷基化副产物。Tyr 常用 tBu 保护酚羟基。磺化亦常被归入裂解副反应，但本库未核验到
+      专门原始文献，故本条框定为 O-酰化与裂解烷基化/叔丁基化，磺化来源标待补。
+    pathway: >
+      酚 O 进攻活化酰基 C → O-酰化（O-酰基异肽）；或 TFA 裂解产生的 tBu+ 等阳离子对酚环
+      亲电烷基化/叔丁基化 → 烷基化 Tyr 副产物。
+    diagram:
+      file: diagrams/tyr_acylation.svg
+      caption: "Tyr 酚羟基 O-酰化与裂解叔丁基化（酚环亲电烷基化）"
+      reviewed: false
+      reviewed_by: ""
+      reviewed_on: ""
+      note: "静态预置草稿，运行时不生成箭头；待人工复核。左为酚 O-酰化，右为 tBu+ 对酚环的亲电烷基化；磺化未单独绘（来源待补）"
+    suppression:
+      - Tyr 酚羟基用 tBu 保护，偶联前核对保护完整
+      - 裂解加入清除剂（酚/水/TIS/EDT，如 Reagent K）捕获阳离子
+      - 控制活化试剂用量与酸处理时间，避免过强酸长时间处理
+    references:
+      - "King DS, Fields CG, Fields GB (1990) A cleavage method which minimizes side reactions following Fmoc solid phase peptide synthesis. Int. J. Pept. Protein Res. 36:255-266. DOI:10.1111/j.1399-3011.1990.tb00976.x —— TFA 裂解致 Tyr/Trp/Met/Cys 烷基化、叔丁基化等；Reagent K（TFA/酚/水/硫代苯甲醚/EDT）抑制"
+      - "Fields GB, Noble RL (1990) Solid phase peptide synthesis utilizing 9-fluorenylmethoxycarbonyl amino acids. Int. J. Pept. Protein Res. 35:161-214. DOI:10.1111/j.1399-3011.1990.tb00939.x —— 权威 Fmoc-SPPS 综述，含 Tyr 侧链 tBu 保护与合成/裂解副反应框架"
+      - "Guy et al. (1997) [5] Trifluoroacetic acid cleavage and deprotection of resin-bound peptides following synthesis by Fmoc chemistry. Methods Enzymol. 289:67-83. DOI:10.1016/S0076-6879(97)89044-1 —— TFA 裂解/脱保护方案与副反应控制（Tyr/Trp 烷基化等）"
+      - "Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321 —— Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被 O-酰化（Tyr O-酰化的直接文献来源）"
+    references_verified: true
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；四篇均 verified。Tyr 磺化未核验到专门原始文献，本条不主张磺化机理，来源待补"
+    related_risks: [RSK-TYR-01]
+    related_dimensions: [side_reactions, cleavage_purification, protection]
+
+# 全 20 残基特征机理覆盖表（参考表，非触发机理；不进 mechanisms 列表，不受可达性约束）。
+# characteristic 指向 mechanisms 中的特征机理 key；惰性残基 characteristic 为空，
+# note 显式说明「无特征侧链副反应」，一般性风险指向既有规则，绝不编造特征机理。
+residue_mechanism_coverage:
+  - residue: G
+    name: 甘氨酸 Gly
+    characteristic: [diketopiperazine]
+    note: 侧链为 H，无特征侧链副反应；C 端/倒数第二位参与 DKP（见 diketopiperazine），无手性中心不消旋。
+  - residue: A
+    name: 丙氨酸 Ala
+    characteristic: []
+    note: 侧链甲基惰性，无特征侧链副反应；一般偶联/消旋见 RSK-RAC，Asp 后位 Ala 参与 aspartimide（RSK-SID-02）。
+  - residue: S
+    name: 丝氨酸 Ser
+    characteristic: [acyl_migration]
+    note: 侧链羟基 O-酰化/N→O 酰基迁移（见 acyl_migration）；tBu 保护。
+  - residue: P
+    name: 脯氨酸 Pro
+    characteristic: [diketopiperazine]
+    note: 环状仲胺，倒数第二位 Pro 易 DKP（见 diketopiperazine）；偶联偏慢。
+  - residue: V
+    name: 缬氨酸 Val
+    characteristic: []
+    note: β-分支疏水侧链惰性，无特征侧链副反应；位阻偶联难见 RSK-COU-01，疏水聚集见 RSK-AGG。
+  - residue: T
+    name: 苏氨酸 Thr
+    characteristic: [acyl_migration]
+    note: 侧链羟基 O-酰化/N→O 酰基迁移（见 acyl_migration）；β-分支位阻；tBu 保护。
+  - residue: C
+    name: 半胱氨酸 Cys
+    characteristic: [oxidation, racemization]
+    note: 巯基氧化/二聚（oxidation）、消旋（racemization）、多 Cys 二硫配对（RSK-CYS-01）。
+  - residue: I
+    name: 异亮氨酸 Ile
+    characteristic: []
+    note: β-分支疏水侧链惰性，无特征侧链副反应；位阻偶联难见 RSK-COU-01，疏水聚集见 RSK-AGG。
+  - residue: L
+    name: 亮氨酸 Leu
+    characteristic: []
+    note: 疏水侧链惰性，无特征侧链副反应；疏水聚集见 RSK-AGG，一般偶联/消旋见 RSK-RAC。
+  - residue: N
+    name: 天冬酰胺 Asn
+    characteristic: [asn_succinimide]
+    note: 侧链酰胺琥珀酰亚胺化/脱酰胺（见 asn_succinimide），Asn-Gly 最易；与 Asp aspartimide 共用五元环中间体。
+  - residue: D
+    name: 天冬氨酸 Asp
+    characteristic: [aspartimide]
+    note: 侧链羧基 aspartimide（见 aspartimide），Asp-Gly 最易；OtBu 保护。
+  - residue: Q
+    name: 谷氨酰胺 Gln
+    characteristic: [pyroglutamate]
+    note: N 端 Gln 焦谷氨酸化（见 pyroglutamate）；侧链酰胺可脱酰胺（一般性，未单列特征机理）。
+  - residue: K
+    name: 赖氨酸 Lys
+    characteristic: [lys_acylation]
+    note: ε-氨基保护不当致酰化支化（见 lys_acylation）；ε-NH2 需正交保护（Boc/Alloc/ivDde/Mtt）。
+  - residue: E
+    name: 谷氨酸 Glu
+    characteristic: [pyroglutamate]
+    note: N 端 Glu 焦谷氨酸化（较慢，见 pyroglutamate）；侧链羧基 OtBu 保护。
+  - residue: M
+    name: 甲硫氨酸 Met
+    characteristic: [oxidation]
+    note: 硫醚氧化为亚砜/砜（见 oxidation）；可用 Nle 替代规避。
+  - residue: H
+    name: 组氨酸 His
+    characteristic: [racemization]
+    note: 咪唑侧链消旋风险（见 racemization）；Trt/Boc 保护。
+  - residue: F
+    name: 苯丙氨酸 Phe
+    characteristic: []
+    note: 苯基侧链惰性，无特征侧链副反应；疏水聚集见 RSK-AGG，一般偶联/消旋见 RSK-RAC。
+  - residue: R
+    name: 精氨酸 Arg
+    characteristic: [arg_sulfonyl_transfer]
+    note: 胍基 Pbf/Pmc 保护，磺酰基转移至 Trp（见 arg_sulfonyl_transfer）。
+  - residue: Y
+    name: 酪氨酸 Tyr
+    characteristic: [tyr_acylation]
+    note: 酚羟基 O-酰化与裂解烷基化/叔丁基化（见 tyr_acylation）；tBu 保护；磺化来源待补。
+  - residue: W
+    name: 色氨酸 Trp
+    characteristic: [oxidation, arg_sulfonyl_transfer]
+    note: 吲哚氧化/烷基化（oxidation）、Arg 磺酰基转移至吲哚 C2（arg_sulfonyl_transfer）；Boc 或不保护。

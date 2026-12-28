@@ -308,7 +308,7 @@ def test_token_via_header_and_cookie(base: str) -> None:
     cookie = next(c for c in cookies if c.startswith("pepsynth_token=")).split(";")[0]
     status, data = _get_json(base + "/api/meta", headers={"Cookie": cookie})
     assert status == 200 and data["mode"] == "desktop" and data["workspace"]
-    assert "mechanisms@2026-12-17.10" in data["rules_version"]
+    assert "mechanisms@2026-12-29.1" in data["rules_version"]
 
 
 def test_query_token_sets_cookie_on_all_responses(base: str) -> None:
@@ -729,7 +729,7 @@ def test_api_options_catalog(base: str) -> None:
     assert len(data["chelation_metals"]) == 13
     assert len(data["salts"]) == 12
     assert len(data["counterions"]) == 9
-    assert {item["key"] for item in data["resins"]} == {"wang", "2-ctc", "rink-amide"}
+    assert {item["key"] for item in data["resins"]} == {"wang", "2-ctc", "rink-amide", "sieber"}
     assert len(data["labels"]) == 21
     assert {item["key"] for item in data["label_families"]} == {"PEG", "mPEG"}
     assert {item["key"] for item in data["branched_label_families"]} == {"2armPEG", "3armPEG"}
@@ -743,17 +743,18 @@ def test_api_evidence_catalog(base: str) -> None:
     status, data = _get_json(_auth_url(base, "/api/evidence"))
     assert status == 200 and data["ok"] is True
     assert [section["key"] for section in data["sections"]] == [
-        "sequence_risks", "mechanisms", "strategies", "dimensions",
+        "sequence_risks", "mechanisms", "residue_coverage", "strategies", "dimensions",
         "coupling_reagents", "swelling_solvents", "protecting_groups", "chelation_metals",
     ]
     sections = {section["key"]: section for section in data["sections"]}
     risks = sections["sequence_risks"]["items"]
-    assert len(risks) == 25
+    assert len(risks) == 28
     first = risks[0]
     assert first["id"] and first["name"]
     assert first["evidence"] and first["evidence"][0]["boundary"]
     assert first["to_verify"]
-    assert len(sections["mechanisms"]["items"]) == 7
+    assert len(sections["mechanisms"]["items"]) == 10
+    assert len(sections["residue_coverage"]["items"]) == 20
     assert len(sections["strategies"]["items"]) == 11
     assert len(sections["dimensions"]["items"]) == 11
     assert len(sections["coupling_reagents"]["items"]) == 5

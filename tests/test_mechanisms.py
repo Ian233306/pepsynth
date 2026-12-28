@@ -7,7 +7,8 @@ from pathlib import Path
 from pepsynth.cli import main
 from pepsynth.models import AnalysisContext
 from pepsynth.pipeline import analyze
-from pepsynth.rules.loader import mechanisms, risk_rules, validate_cross_links
+from pepsynth.report import render_markdown
+from pepsynth.rules.loader import load, mechanisms, risk_rules, validate_cross_links
 from pepsynth.store import MANUAL_FILENAME, load_manual
 
 
@@ -28,6 +29,62 @@ def test_ser_thr_triggers_acyl_migration() -> None:
     assert mech.status == "已收录"
     assert "RSK-SID-07" in mech.related_risks
     assert mech.references and mech.references_verified
+
+
+def test_asn_gly_triggers_succinimide() -> None:
+    report = analyze("NG", AnalysisContext())
+    by_key = {m.key: m for m in report.mechanisms}
+    assert "asn_succinimide" in by_key
+    mech = by_key["asn_succinimide"]
+    assert mech.status == "已收录"
+    assert "RSK-SID-08" in mech.related_risks
+    assert mech.references and mech.references_verified
+    assert mech.diagram_file == "diagrams/asn_succinimide.svg"
+    assert mech.diagram_reviewed is False  # 新图草稿，待人工复核
+
+
+def test_lys_triggers_acylation() -> None:
+    report = analyze("K", AnalysisContext())
+    by_key = {m.key: m for m in report.mechanisms}
+    assert "lys_acylation" in by_key
+    mech = by_key["lys_acylation"]
+    assert "RSK-LYS-01" in mech.related_risks
+    assert mech.references and mech.references_verified
+
+
+def test_tyr_triggers_acylation() -> None:
+    report = analyze("Y", AnalysisContext())
+    by_key = {m.key: m for m in report.mechanisms}
+    assert "tyr_acylation" in by_key
+    mech = by_key["tyr_acylation"]
+    assert "RSK-TYR-01" in mech.related_risks
+    assert mech.references and mech.references_verified
+
+
+def test_residue_coverage_covers_all_20() -> None:
+    cov = load("mechanisms")["residue_mechanism_coverage"]
+    residues = [c["residue"] for c in cov]
+    assert len(residues) == 20 and len(set(residues)) == 20
+    assert set(residues) == set("ACDEFGHIKLMNPQRSTVWY")
+    lib = set(mechanisms())
+    for c in cov:
+        for key in c.get("characteristic") or []:
+            assert key in lib, (c["residue"], key)
+    # 惰性侧链残基显式标无特征副反应，不编造机理
+    inert = {"A", "V", "I", "L", "F"}
+    by_res = {c["residue"]: c for c in cov}
+    for r in inert:
+        assert by_res[r]["characteristic"] == [], r
+        assert "无特征侧链副反应" in by_res[r]["note"], r
+    # Gly 无手性中心、侧链 H，仅参与 DKP
+    assert by_res["G"]["characteristic"] == ["diketopiperazine"]
+
+
+def test_coverage_rendered_in_report() -> None:
+    md = render_markdown(analyze("NG", AnalysisContext()))
+    assert "残基特征机理覆盖" in md
+    assert "无特征侧链副反应" in md
+    assert "asn_succinimide" in md
 
 
 def test_related_links_are_rendered() -> None:

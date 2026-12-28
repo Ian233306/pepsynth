@@ -3909,8 +3909,8 @@ def test_direction4_overlay_cache_isolation(tmp_path: Path) -> None:
 
 def test_direction5_templates_add_branched_peg_counterions_and_resins() -> None:
     tpl = _tpl()
-    assert tpl["version"] == "2026-12-16.4"
-    assert depiction_template_version() == "2026-12-16.4"
+    assert tpl["version"] == "2026-12-29.1"
+    assert depiction_template_version() == "2026-12-29.1"
 
     fams = tpl["branched_label_families"]
     assert set(fams) == {"2armPEG", "3armPEG"}
@@ -3943,8 +3943,8 @@ def test_direction5_templates_add_branched_peg_counterions_and_resins() -> None:
         assert entry["name"] and entry["source"] and entry["note"]
 
     resins = tpl["resins"]
-    assert set(resins) == {"wang", "2-ctc", "rink-amide"}
-    expected_formulas = {"wang": "C8H9O2", "2-ctc": "C19H14ClO", "rink-amide": "C16H18NO3"}
+    assert set(resins) == {"wang", "2-ctc", "rink-amide", "sieber"}
+    expected_formulas = {"wang": "C8H9O2", "2-ctc": "C19H14ClO", "rink-amide": "C16H18NO3", "sieber": "C14H12NO2"}
     for key, entry in resins.items():
         mol = Chem.MolFromSmiles(entry["smiles"])
         assert mol is not None and entry["smiles"].count("*") == 1, key
@@ -3955,6 +3955,11 @@ def test_direction5_templates_add_branched_peg_counterions_and_resins() -> None:
     assert "C 端为游离羧酸" in resins["wang"]["cleavage"]
     assert "C 端为酰胺" in resins["rink-amide"]["cleavage"]
     assert "2-氯三苯甲基" in resins["2-ctc"]["description"]
+    assert resins["sieber"]["reactive"] == "amine"
+    assert "C 端为酰胺" in resins["sieber"]["cleavage"] and "1% TFA" in resins["sieber"]["cleavage"]
+    assert "Sieber" in resins["sieber"]["source"] and "10.1016/S0040-4039(00)96055-6" in resins["sieber"]["source"]
+    assert "氧杂蒽" in resins["sieber"]["description"]
+    assert "四种连接子" in tpl["resin_notes"]["scope"] and "sieber" in tpl["resin_notes"]["scope"]
     assert tpl["resin_notes"]["scope"]
     assert "protonation" in tpl["salt_notes"] and "counterion" in tpl["salt_notes"]["combination"]
 
@@ -4534,7 +4539,7 @@ def test_direction5_resin_linkers_attach_and_refuse(tmp_path: Path, capsys) -> N
         ("GK-[Amidated]", DepictOptions(resin="wang"), "树脂结合态需要 C 端游离羧基（-COOH），当前 C 端不是游离羧酸"),
         ("GK", DepictOptions(resin="wang", cyclization="head-to-tail"), "头尾成环占用 C 端羧基，与树脂结合态冲突"),
         ("KK", DepictOptions(lactams=("2-C",), resin="wang"), "侧链-主链内酰胺（i-C）占用 C 端羧基，与树脂结合态冲突"),
-        ("GK", DepictOptions(resin="tentagel"), "未内置树脂 tentagel（可选：wang、2-ctc、rink-amide；不猜测树脂/连接子结构）"),
+        ("GK", DepictOptions(resin="tentagel"), "未内置树脂 tentagel（可选：wang、2-ctc、rink-amide、sieber；不猜测树脂/连接子结构）"),
         ("GK", DepictOptions(resin="wang", salts=("tfa:1",)), "树脂结合态只能与共价修饰组合"),
         ("GK", DepictOptions(labels=("DOTA@N",), metals=("Ga@N",), resin="wang"), "树脂结合态只能与共价修饰组合"),
         (

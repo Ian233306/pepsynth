@@ -22,6 +22,25 @@ EXPECTED = [
     "acyl_migration",
 ]
 
+# 2026-12-29 补齐剩余氨基酸特征机理：3 张新图为草稿，待 Ian 人工复核签署
+NEW_DRAFT = ["asn_succinimide", "lys_acylation", "tyr_acylation"]
+
+
+def test_new_batch_diagrams_are_drafts() -> None:
+    lib = mechanisms()
+    for key in NEW_DRAFT:
+        assert key in lib, key
+        diagram = lib[key]["diagram"]
+        assert diagram["reviewed"] is False, key
+        assert not diagram.get("reviewed_by") and not diagram.get("reviewed_on"), key
+        path = RULES_DIR / diagram["file"]
+        assert path.is_file(), key
+        ET.parse(path)
+        text = path.read_text(encoding="utf-8")
+        assert "mechanisms@2026-12-29.1" in text, key
+        assert "草稿—待人工复核" in text, key
+        assert "已复核" not in text, key
+
 
 def test_all_mechanisms_have_parseable_svg_diagrams() -> None:
     lib = mechanisms()

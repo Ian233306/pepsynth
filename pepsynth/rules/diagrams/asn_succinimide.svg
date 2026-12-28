@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="760" height="440" fill="#ffffff"/>
+  <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">天冬酰胺琥珀酰亚胺化（Asn succinimide / 脱酰胺）</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+
+  <!-- 左侧：Asn 残基（侧链酰胺 CH2-C(=O)NH2），后位主链酰胺 N 进攻侧链羰基 -->
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="105" y1="150" x2="150" y2="150"/>
+    <line x1="150" y1="150" x2="150" y2="192"/>
+    <line x1="150" y1="228" x2="150" y2="255"/>
+    <line x1="143" y1="262" x2="143" y2="295"/>
+    <line x1="157" y1="262" x2="157" y2="295"/>
+    <line x1="150" y1="255" x2="196" y2="274"/>
+    <line x1="150" y1="150" x2="205" y2="120"/>
+    <line x1="205" y1="120" x2="205" y2="86"/>
+    <line x1="199" y1="118" x2="199" y2="86"/>
+    <line x1="205" y1="120" x2="255" y2="150"/>
+    <line x1="267" y1="150" x2="285" y2="150"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="92" y="155" text-anchor="end">NH</text>
+    <text x="150" y="212" text-anchor="middle">CH₂</text>
+    <text x="150" y="312" text-anchor="middle">O</text>
+    <text x="208" y="283">NH₂</text>
+    <text x="205" y="76" text-anchor="middle">O</text>
+    <text x="292" y="155">NH—R</text>
+  </g>
+  <text x="150" y="140" font-size="12" fill="#6b7280" text-anchor="middle">Cα</text>
+  <text x="24" y="346" font-size="12" fill="#6b7280">主链片段：—NH–Cα–C(=O)–NH–R（R 为后续肽链）</text>
+  <text x="24" y="364" font-size="12" fill="#6b7280">Asn 侧链为酰胺 —CH₂–C(=O)NH₂；NH—R 的 N 为后位酰胺氮</text>
+  <text x="24" y="382" font-size="12" fill="#6b7280">（去质子化后进攻 Asn 侧链羰基碳，脱 NH3 成环）</text>
+
+  <!-- 电子流：① 后位酰胺 N → 侧链羰基 C；② C–N 断裂脱 NH3；③ 羰基 O 电子回推复原 C=O -->
+  <path d="M 299 170 Q 262 236 174 247" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="284" y="230" font-size="12" fill="#2563eb">① 后位酰胺 N 进攻侧链羰基 C</text>
+  <path d="M 176 264 Q 190 256 204 270" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="200" y="304" font-size="12" fill="#2563eb">② C–N 断裂，脱去 NH₃</text>
+  <path d="M 168 305 Q 186 292 164 273" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="176" y="324" font-size="12" fill="#2563eb">③ 羰基 O 电子回推，复原 C=O</text>
+
+  <!-- 指向右侧中间体 -->
+  <path d="M 330 190 Q 400 190 455 205" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowGray)"/>
+  <text x="356" y="176" font-size="12" fill="#6b7280">成环（脱去 NH₃）</text>
+
+  <!-- 右侧：五元琥珀酰亚胺中间体 -->
+  <g stroke="#111827" stroke-width="1.6" fill="none">
+    <line x1="500" y1="210" x2="545" y2="150"/>
+    <line x1="545" y1="150" x2="610" y2="170"/>
+    <line x1="610" y1="170" x2="620" y2="245"/>
+    <line x1="620" y1="245" x2="545" y2="270"/>
+    <line x1="545" y1="270" x2="500" y2="210"/>
+    <line x1="610" y1="170" x2="640" y2="132"/>
+    <line x1="617" y1="175" x2="647" y2="137"/>
+    <line x1="545" y1="270" x2="545" y2="306"/>
+    <line x1="539" y1="272" x2="539" y2="308"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="545" y="140" text-anchor="middle">CH₂</text>
+    <text x="650" y="122">O</text>
+    <text x="540" y="324" text-anchor="middle">O</text>
+    <text x="632" y="250">N—R</text>
+    <text x="492" y="214" text-anchor="end">Cα</text>
+  </g>
+  <text x="560" y="90" font-size="14" fill="#111827" text-anchor="middle">五元琥珀酰亚胺中间体</text>
+  <text x="560" y="346" font-size="12" fill="#6b7280" text-anchor="middle">水解开环 → α-Asp / β-Asp（isoAsp）肽</text>
+  <text x="560" y="364" font-size="12" fill="#6b7280" text-anchor="middle">（脱酰胺，可伴消旋）；与 aspartimide 共用中间体</text>
+
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-29.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成</text>
+</svg>

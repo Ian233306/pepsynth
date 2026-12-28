@@ -1,4 +1,8 @@
-version: "2026-12-17.1"
+version: "2026-12-29.1"
+
+# 2026-12-29：补齐 Asn/Lys/Tyr 特征副反应风险 RSK-SID-08（Asn 琥珀酰亚胺化，motif）、
+# RSK-LYS-01（Lys ε-酰化/支化，residue_count，保护依赖）、RSK-TYR-01（Tyr O-酰化/裂解烷基化，
+# residue_count），分别关联 asn_succinimide / lys_acylation / tyr_acylation 机理。
 
 # 序列—风险规则。detector 名称必须能在 scan.DETECTORS 中找到，否则启动即报错。
 # level 为命中时的风险等级；detector 也可以按命中情况覆盖等级。
@@ -612,3 +616,88 @@ rules:
     to_verify:
       - 标记引入方式与正交性
       - 标记后纯化与稳定性
+
+  # ---------------------------------------------------------------- 特征副反应（补齐 Asn/Lys/Tyr）
+  - id: RSK-SID-08
+    detector: motif
+    name: 天冬酰胺琥珀酰亚胺化/脱酰胺（Asn-小侧链后位）
+    category: 特征副反应
+    level: 中
+    params:
+      motifs:
+        - motif: NG
+        - motif: NS
+        - motif: NN
+        - motif: NA
+        - motif: NT
+    mechanism_keys: [asn_succinimide]
+    description: >
+      Asn 后接小侧链残基（尤其 Gly）时，后位主链酰胺氮易进攻 Asn 侧链酰胺羰基，脱 NH3 成
+      五元琥珀酰亚胺，水解开环得 α/β-Asp（isoAsp）脱酰胺产物，可伴消旋；Asn-Gly 最易。
+    countermeasures:
+      - 缩短 Asn 位点碱暴露时间、降低脱保护温度
+      - Asn-Gly 评估骨架酰胺保护（Dmb/Hmb）
+      - 纯化/储存避免长时间中性/碱性水相
+    evidence:
+      - type: literature
+        ref: "Geiger T & Clarke S (1987) J. Biol. Chem. DOI:10.1016/S0021-9258(19)75855-4；Clarke S (1987) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1987.tb03390.x"
+        boundary: 支撑琥珀酰亚胺机理与 Asn-Gly 序列依赖性；未给出本工具采用的基序分级与 SPPS 条件下的实际比例
+      - type: rule
+        ref: RSK-SID-08
+        boundary: 序列基序触发，未考虑具体反应条件
+        confidence: medium
+    to_verify:
+      - 脱酰胺/isoAsp 产物比例（MS +0.984 Da / RP-HPLC）
+
+  - id: RSK-LYS-01
+    detector: residue_count
+    name: Lys ε-氨基酰化/支化（保护依赖）
+    category: 特征副反应
+    level: 低
+    params:
+      residues: K
+      min_count: 1
+    mechanism_keys: [lys_acylation]
+    description: >
+      含 Lys 时提醒：侧链 ε-氨基若保护不当（缺失/提前脱除/正交性失败）会在偶联时被酰化形成
+      支化肽。属保护依赖风险，保护完整时不必然发生。
+    countermeasures:
+      - 确保 ε-氨基正交保护完整（Boc/Alloc/ivDde/Mtt）
+      - 偶联前核对保护状态与脱除选择性
+    evidence:
+      - type: literature
+        ref: "Isidro-Llobet A et al. (2009) Chem. Rev. DOI:10.1021/cr800323s；Aguilar et al. (2024) Org. Lett. DOI:10.1021/acs.orglett.4c03389"
+        boundary: 支撑 ε-保护策略与支化后果；未给出本序列支化比例
+      - type: rule
+        ref: RSK-LYS-01
+        boundary: 仅按残基种类提醒，保护完整时不必然发生
+        confidence: low
+    to_verify:
+      - 支化肽杂质（MS 质量分支 / 氨基酸分析）
+
+  - id: RSK-TYR-01
+    detector: residue_count
+    name: Tyr 酚氧 O-酰化与裂解烷基化/叔丁基化
+    category: 特征副反应
+    level: 中
+    params:
+      residues: Y
+      min_count: 1
+    mechanism_keys: [tyr_acylation]
+    description: >
+      Tyr 酚羟基在活化偶联中可被 O-酰化；TFA 裂解时酚环易被叔丁基阳离子等烷基化/叔丁基化。
+      tBu 保护与裂解清除剂可抑制。磺化来源待补，本条不主张磺化机理。
+    countermeasures:
+      - Tyr 酚羟基 tBu 保护
+      - 裂解加清除剂（酚/水/TIS/EDT，如 Reagent K）
+      - 控制活化试剂与酸处理时间
+    evidence:
+      - type: literature
+        ref: "King DS et al. (1990) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1990.tb00976.x；Martinez J et al. (1979) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x"
+        boundary: 支撑裂解烷基化与 O-酰化；未给出本序列条件下的实际比例
+      - type: rule
+        ref: RSK-TYR-01
+        boundary: 仅按残基种类判定，未考虑操作条件
+        confidence: medium
+    to_verify:
+      - 烷基化/叔丁基化副产物（MS +56 Da 等）与 O-酰化异肽

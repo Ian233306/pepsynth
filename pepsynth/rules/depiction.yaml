@@ -1,4 +1,8 @@
-version: "2026-12-16.4"
+version: "2026-12-29.1"
+
+# 2026-12-29：resins 新增 sieber（Sieber amide 树脂，氧杂蒽型酸敏锚定基，C14H12NO2，
+# 稀 TFA 裂解得 C 端酰胺、侧链保护基保留）；resin_notes.scope 三种→四种。来源 Sieber 1987
+# Tetrahedron Lett 28:2107（DOI:10.1016/S0040-4039(00)96055-6，Crossref 核验 2026-12-29）。
 
 # 整肽二维结构式渲染（pepsynth/depict.py）的残基/修饰结构模板。
 #
@@ -1648,9 +1652,18 @@ resins:
     cleavage: "TFA 裂解后 C 端为酰胺（-CONH2）"
     source: 内置连接子结构模板（Rink amide 型；聚合物载体以 * 表示）
     note: 肽 C 端羧基与连接子芳甲胺成酰胺键并脱去 H2O（净增连接子 − H2O）；不表示聚苯乙烯载体链/交联度/粒径/载量。
+  sieber:
+    name: Sieber amide 树脂
+    description: 氧杂蒽型酸敏锚定基连接子（9H-xanthen-9-yl，C3 经苄醚连载体；Sieber amide 树脂）
+    smiles: "*COc1ccc2c(c1)Oc1ccccc1C2N"
+    reactive: amine
+    formula: C14H12NO2
+    cleavage: "稀 TFA（约 1% TFA/DCM）裂解后 C 端为酰胺（-CONH2），侧链保护基保留"
+    source: "Sieber P (1987) A new acid-labile anchor group for the solid-phase synthesis of C-terminal peptide amides by the Fmoc method. Tetrahedron Lett. 28:2107-2110. DOI:10.1016/S0040-4039(00)96055-6；连接子核心 9H-xanthen-9-amine（PubChem CID 602451，C13H11NO）"
+    note: 肽 C 端羧基与氧杂蒽 C9 氨基成酰胺并脱去 H2O（净增连接子 − H2O）；C9–N 键经稳定氧杂蒽-9-基阳离子在稀酸下断裂，释放 C 端酰胺且侧链保护基（tBu/Trt/Boc/Pbf）保留，可用于片段缩合/环化前体；不表示聚苯乙烯载体链/交联度/粒径/载量。优点极酸敏（约 1% TFA 即可裂解，远温和于 Rink amide）、减少酸催化副反应、得保护肽酰胺；缺点载量偏低、对酸极敏感（合成中酸性步骤会提前裂解）、连接子成本较高、裂解阳离子仍需清除剂（酚/水/TIS/EDT）。
 
 resin_notes:
-  scope: 树脂结合态只支持 resins 中内置的三种连接子（wang、2-ctc、rink-amide），未收录树脂一律拒绝（不猜测连接子结构）；只与共价修饰组合，盐形式/金属螯合/反离子/显式质子化/轴向水不适用于树脂结合态；头尾成环或侧链-主链内酰胺（i-C）占用 C 端羧基、或 C 端非游离羧基时拒绝；保护形式（--protected）在 C 端保持游离羧基时可与树脂结合态组合（表示保护肽-树脂前体）。
+  scope: 树脂结合态只支持 resins 中内置的四种连接子（wang、2-ctc、rink-amide、sieber），未收录树脂一律拒绝（不猜测连接子结构）；只与共价修饰组合，盐形式/金属螯合/反离子/显式质子化/轴向水不适用于树脂结合态；头尾成环或侧链-主链内酰胺（i-C）占用 C 端羧基、或 C 端非游离羧基时拒绝；保护形式（--protected）在 C 端保持游离羧基时可与树脂结合态组合（表示保护肽-树脂前体）。sieber 为氧杂蒽型酸敏酰胺树脂，稀 TFA（约 1%）裂解得 C 端酰胺且侧链保护基保留。
 
 # 环化反应模板（reactions）：成键原子唯一的环加成/加成反应；具体配对由 --triazole / --thioether 显式给出。
 # 字段：name 反应名；partners 参与标记/残基（必须按该类型连接）；bonding_atoms 新生成键的原子对说明；

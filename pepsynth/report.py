@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from .models import Level, Report, StructureDepiction
 from .overlay import custom_kind_label
+from .rules.loader import load as _load_rules
 
 
 def _yaml_str(value: str) -> str:
@@ -402,6 +403,20 @@ def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str
                 out.append(f"- 核实说明：{m.verification_note}")
         else:
             out.append("- 来源文献：待补（进入人工标注队列）")
+        out.append("")
+
+    coverage = _load_rules("mechanisms").get("residue_mechanism_coverage") or []
+    if coverage:
+        out.append(f"### 残基特征机理覆盖（{len(coverage)} 种天然氨基酸）")
+        out.append("")
+        out.append("惰性侧链残基显式标「无特征侧链副反应」，仅一般偶联/消旋/疏水风险，不编造特征机理。")
+        out.append("")
+        out.append("| 残基 | 名称 | 特征机理 | 说明 |")
+        out.append("| --- | --- | --- | --- |")
+        for c in coverage:
+            keys = c.get("characteristic") or []
+            mech_cell = "、".join(keys) if keys else "（无特征侧链副反应）"
+            out.append(f"| {c.get('residue', '')} | {c.get('name', '')} | {mech_cell} | {c.get('note', '')} |")
         out.append("")
 
     # 6 性质预测（适用域）

@@ -600,6 +600,22 @@ def evidence_catalog(manual_path: Path | None = None) -> dict[str, Any]:
             ],
         },
         {
+            "key": "residue_coverage",
+            "title": "残基特征机理覆盖",
+            "version": _as_text(mechs.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(c.get("residue")),
+                    _as_text(c.get("name")),
+                    [
+                        ("特征机理", c.get("characteristic")),
+                        ("说明", c.get("note")),
+                    ],
+                )
+                for c in mechs.get("residue_mechanism_coverage", [])
+            ],
+        },
+        {
             "key": "strategies",
             "title": "合成策略模板",
             "version": _as_text(strats.get("version")),
