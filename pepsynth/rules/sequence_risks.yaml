@@ -677,7 +677,7 @@ rules:
 
   - id: RSK-TYR-01
     detector: residue_count
-    name: Tyr 酚氧 O-酰化与裂解烷基化/叔丁基化
+    name: Tyr 酚氧 O-酰化、裂解烷基化/叔丁基化与 O-磺化
     category: 特征副反应
     level: 中
     params:
@@ -685,19 +685,21 @@ rules:
       min_count: 1
     mechanism_keys: [tyr_acylation]
     description: >
-      Tyr 酚羟基在活化偶联中可被 O-酰化；TFA 裂解时酚环易被叔丁基阳离子等烷基化/叔丁基化。
-      tBu 保护与裂解清除剂可抑制。磺化来源待补，本条不主张磺化机理。
+      Tyr 酚羟基在活化偶联中可被 O-酰化；TFA 裂解时酚环易被叔丁基阳离子等烷基化/叔丁基化；
+      Arg 磺酰基保护基裂解释放的 SO3 类亲电体可致酚 O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da）。
+      tBu 保护与裂解清除剂可抑制。酚环 C-磺化非裂解副反应（无专门原始文献），本条不主张。
     countermeasures:
       - Tyr 酚羟基 tBu 保护
       - 裂解加清除剂（酚/水/TIS/EDT，如 Reagent K）
       - 控制活化试剂与酸处理时间
+      - 评估 Arg 磺酰基保护基（Pbf/Pmc/Mtr）与含 Tyr 序列的裂解副反应
     evidence:
       - type: literature
-        ref: "King DS et al. (1990) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1990.tb00976.x；Martinez J et al. (1979) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x"
-        boundary: 支撑裂解烷基化与 O-酰化；未给出本序列条件下的实际比例
+        ref: "King DS et al. (1990) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1990.tb00976.x；Martinez J et al. (1979) Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x；Yang Yi (2016) Side Reactions in Peptide Synthesis ch.3 DOI:10.1016/B978-0-12-801009-9.00003-3"
+        boundary: 支撑裂解烷基化、O-酰化与羟基 O-磺化框架；未给出本序列条件下的实际比例
       - type: rule
         ref: RSK-TYR-01
         boundary: 仅按残基种类判定，未考虑操作条件
         confidence: medium
     to_verify:
-      - 烷基化/叔丁基化副产物（MS +56 Da 等）与 O-酰化异肽
+      - 烷基化/叔丁基化副产物（MS +56 Da 等）、O-酰化异肽与 O-磺化硫酸酯（MS +80 Da）

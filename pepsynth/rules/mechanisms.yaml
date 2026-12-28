@@ -7,7 +7,9 @@ version: "2026-12-29.1"
 # 页脚 mechanisms@2026-12-29.1）。原 7 条机理图文与签署状态未改动（页脚仍 mechanisms@2026-12-17.10）。
 # 新增 residue_mechanism_coverage 全 20 残基覆盖表：Asn/Lys/Tyr 指向上述特征机理；
 # Gly/Ala/Val/Leu/Ile/Phe 侧链惰性，显式标「无特征侧链副反应，仅一般偶联/消旋/疏水」，不编造机理。
-# Tyr 磺化无专门原始文献，框定为裂解烷基化/叔丁基化（King 1990 / Guy 1997），磺化来源标待补。
+# Tyr 磺化核验（2026-12-29）：酚环 C-磺化作为 SPPS 裂解副反应无专门原始文献（环磺化需 SO3/H2SO4/ClSO3H，
+# 非裂解条件）；裂解语境下相关的是酚 O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da），框架来源 Yang Yi 2016 书章
+# （DOI:10.1016/B978-0-12-801009-9.00003-3），原始磺化锚点 Beck-Sickinger 1991（Arg）/Stierandová 1994（Trp）非 Tyr 专门。
 
 # 2026-12-17（第三轮审查修正）：修正 aspartimide / pyroglutamate / arg_sulfonyl_transfer /
 # oxidation / racemization / acyl_migration 六条的 description、pathway、caption、note 与
@@ -396,34 +398,43 @@ mechanisms:
     related_dimensions: [side_reactions, protection, coupling]
 
   - key: tyr_acylation
-    name: Tyr 酚羟基 O-酰化与裂解烷基化/叔丁基化
-    triggers: ["Tyr 酚羟基未保护", "活化偶联（active ester）", "TFA 裂解（阳离子烷基化）"]
+    name: Tyr 酚羟基 O-酰化、裂解烷基化/叔丁基化与 O-磺化
+    triggers: ["Tyr 酚羟基未保护", "活化偶联（active ester）", "TFA 裂解（阳离子烷基化）", "Arg 磺酰基保护基裂解释放 SO3 类亲电体（O-磺化）"]
     description: >
       Tyr 酚羟基在活化偶联（尤其 active ester）中可被 O-酰化形成 O-酰基异肽（Martinez 1979
       明确含 Tyr）；TFA 裂解时酚环易被叔丁基阳离子等亲电试剂烷基化/叔丁基化（King 1990），
-      生成烷基化副产物。Tyr 常用 tBu 保护酚羟基。磺化亦常被归入裂解副反应，但本库未核验到
-      专门原始文献，故本条框定为 O-酰化与裂解烷基化/叔丁基化，磺化来源标待补。
+      生成烷基化副产物。Tyr 常用 tBu 保护酚羟基。关于「磺化」：经文献核验（2026-12-29），
+      Tyr 酚环 C-磺化（环上 –SO3H，亲电芳香取代）需 SO3/H2SO4/ClSO3H 等磺化试剂，
+      **不是 TFA/TFMSA/MsOH/HF 裂解副反应，无专门原始实验文献**；裂解语境下所谓 Tyr 磺化
+      实为酚羟基 **O-磺化**（Tyr–O–SO3H 硫酸酯，+80 Da），归因于 Arg 磺酰基保护基
+      （Pbf/Pmc/Mtr）裂解释放 SO3 类亲电体进攻酚氧（Yang Yi 2016 书章含 Ser/Thr/Tyr 羟基磺化；
+      原始磺化副反应锚点为 Arg：Beck-Sickinger 1991、Trp：Stierandová 1994，均非 Tyr 专门）。
+      本条据此把磺化框定为 O-磺化（硫酸酯），不主张酚环 C-磺化裂解机理。
     pathway: >
       酚 O 进攻活化酰基 C → O-酰化（O-酰基异肽）；或 TFA 裂解产生的 tBu+ 等阳离子对酚环
-      亲电烷基化/叔丁基化 → 烷基化 Tyr 副产物。
+      亲电烷基化/叔丁基化 → 烷基化 Tyr 副产物；或 Arg 磺酰基保护基裂解释放的 SO3 类亲电体
+      被酚氧捕获 → Tyr–O–SO3H 硫酸酯（O-磺化，+80 Da）。
     diagram:
       file: diagrams/tyr_acylation.svg
       caption: "Tyr 酚羟基 O-酰化与裂解叔丁基化（酚环亲电烷基化）"
       reviewed: false
       reviewed_by: ""
       reviewed_on: ""
-      note: "静态预置草稿，运行时不生成箭头；待人工复核。左为酚 O-酰化，右为 tBu+ 对酚环的亲电烷基化；磺化未单独绘（来源待补）"
+      note: "静态预置草稿，运行时不生成箭头；待人工复核。左为酚 O-酰化，右为 tBu+ 对酚环的亲电烷基化；O-磺化（Tyr–O–SO3H 硫酸酯）见 pathway 文本与 Yang Yi 2016，未单独绘；酚环 C-磺化非裂解副反应，不绘"
     suppression:
       - Tyr 酚羟基用 tBu 保护，偶联前核对保护完整
-      - 裂解加入清除剂（酚/水/TIS/EDT，如 Reagent K）捕获阳离子
+      - 裂解加入清除剂（酚/水/TIS/EDT，如 Reagent K）捕获阳离子与 SO3 类亲电体
       - 控制活化试剂用量与酸处理时间，避免过强酸长时间处理
+      - 评估 Arg 磺酰基保护基（Pbf/Pmc/Mtr）与含 Tyr 序列的裂解副反应风险
     references:
       - "King DS, Fields CG, Fields GB (1990) A cleavage method which minimizes side reactions following Fmoc solid phase peptide synthesis. Int. J. Pept. Protein Res. 36:255-266. DOI:10.1111/j.1399-3011.1990.tb00976.x —— TFA 裂解致 Tyr/Trp/Met/Cys 烷基化、叔丁基化等；Reagent K（TFA/酚/水/硫代苯甲醚/EDT）抑制"
       - "Fields GB, Noble RL (1990) Solid phase peptide synthesis utilizing 9-fluorenylmethoxycarbonyl amino acids. Int. J. Pept. Protein Res. 35:161-214. DOI:10.1111/j.1399-3011.1990.tb00939.x —— 权威 Fmoc-SPPS 综述，含 Tyr 侧链 tBu 保护与合成/裂解副反应框架"
       - "Guy et al. (1997) [5] Trifluoroacetic acid cleavage and deprotection of resin-bound peptides following synthesis by Fmoc chemistry. Methods Enzymol. 289:67-83. DOI:10.1016/S0076-6879(97)89044-1 —— TFA 裂解/脱保护方案与副反应控制（Tyr/Trp 烷基化等）"
       - "Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Pept. Protein Res. DOI:10.1111/j.1399-3011.1979.tb01845.x; PMID:422321 —— Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被 O-酰化（Tyr O-酰化的直接文献来源）"
+      - "Yang Yi (2016) Peptide Global Deprotection/Scavenger-Induced Side Reactions. In: Side Reactions in Peptide Synthesis (Elsevier), ch.3, 43-75. DOI:10.1016/B978-0-12-801009-9.00003-3 —— 权威书章：全局脱保护/清除剂诱导副反应，含 Ser/Thr/Tyr 羟基磺化（O-磺化）与 Arg 磺酰基转移；Tyr O-磺化的框架来源"
+      - "Beck-Sickinger et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Pept. Protein Res. 38:25-31. DOI:10.1111/j.1399-3011.1991.tb01405.x —— 磺化副反应原始研究，对象是 Arg（磺酰基保护基裂解释放 SO3 亲电体），为 Tyr O-磺化的上游来源框架，非 Tyr 专门文献"
     references_verified: true
-    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；四篇均 verified。Tyr 磺化未核验到专门原始文献，本条不主张磺化机理，来源待补"
+    verification_note: "标题/作者/年份/期刊/DOI 经 Crossref 逐条核对（2026-12-29）；六篇均 verified。磺化核验结论：Tyr 酚环 C-磺化作为 SPPS 裂解副反应无专门原始实验文献（环磺化需 SO3/H2SO4/ClSO3H，非 TFA/TFMSA/MsOH/HF 裂解条件）；裂解语境下相关的是酚 O-磺化（Tyr–O–SO3H 硫酸酯，+80 Da），框架来源 Yang Yi 2016 书章，原始磺化锚点 Beck-Sickinger 1991（Arg）/Stierandová 1994（Trp）均非 Tyr 专门。sulfotyrosine 合成文献多为刻意 O-sulfation（硫酸酯），与酚环 C-磺化是两种化学，不作裂解副反应证据。本条不主张酚环 C-磺化裂解机理"
     related_risks: [RSK-TYR-01]
     related_dimensions: [side_reactions, cleavage_purification, protection]
 
@@ -506,7 +517,7 @@ residue_mechanism_coverage:
   - residue: Y
     name: 酪氨酸 Tyr
     characteristic: [tyr_acylation]
-    note: 酚羟基 O-酰化与裂解烷基化/叔丁基化（见 tyr_acylation）；tBu 保护；磺化来源待补。
+    note: 酚羟基 O-酰化、裂解烷基化/叔丁基化与 O-磺化（见 tyr_acylation）；tBu 保护；磺化为酚 O-磺化（硫酸酯，Yang Yi 2016），酚环 C-磺化非裂解副反应。
   - residue: W
     name: 色氨酸 Trp
     characteristic: [oxidation, arg_sulfonyl_transfer]

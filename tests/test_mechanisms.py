@@ -61,6 +61,19 @@ def test_tyr_triggers_acylation() -> None:
     assert mech.references and mech.references_verified
 
 
+def test_tyr_sulfonation_resolved_with_verified_source() -> None:
+    # 磺化核验结论：酚环 C-磺化非裂解副反应（无专门文献）；裂解相关的是酚 O-磺化（硫酸酯），
+    # 框架来源 Yang Yi 2016 书章 + Beck-Sickinger 1991（Arg 上游），均 Crossref 核验。
+    tyr = mechanisms()["tyr_acylation"]
+    refs = " ".join(tyr["references"])
+    assert "10.1016/B978-0-12-801009-9.00003-3" in refs  # Yang Yi 2016 书章
+    assert "10.1111/j.1399-3011.1991.tb01405.x" in refs  # Beck-Sickinger 1991（Arg）
+    assert tyr["references_verified"] is True
+    assert "O-磺化" in tyr["description"]
+    assert "C-磺化" in tyr["verification_note"]
+    assert "来源待补" not in tyr["description"] + tyr["verification_note"]
+
+
 def test_residue_coverage_covers_all_20() -> None:
     cov = load("mechanisms")["residue_mechanism_coverage"]
     residues = [c["residue"] for c in cov]
