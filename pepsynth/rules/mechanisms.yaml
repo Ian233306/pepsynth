@@ -3,8 +3,9 @@ version: "2026-12-29.1"
 # 2026-12-29（补齐剩余氨基酸特征机理 + 全残基覆盖表）：新增 3 类特征侧链副反应机理
 # asn_succinimide（Asn 琥珀酰亚胺化/脱酰胺）、lys_acylation（Lys ε-氨基酰化/支化）、
 # tyr_acylation（Tyr 酚氧 O-酰化与裂解烷基化/叔丁基化），各配关联风险规则与 Crossref 逐条
-# 核验文献（2026-12-29）；3 张新 SVG 电子流图为草稿（reviewed: false，待 Ian 人工复核签署，
-# 页脚 mechanisms@2026-12-29.1）。原 7 条机理图文与签署状态未改动（页脚仍 mechanisms@2026-12-17.10）。
+# 核验文献（2026-12-29）；3 张新 SVG 电子流图经 Ian 于 2026-12-31 逐张人工复核通过并签署
+# （reviewed: true，reviewed_by: Ian，reviewed_on: 2026-12-31；页脚 mechanisms@2026-12-29.1）。
+# 原 7 条机理图文与签署状态未改动（页脚仍 mechanisms@2026-12-17.10）。
 # 新增 residue_mechanism_coverage 全 20 残基覆盖表：Asn/Lys/Tyr 指向上述特征机理；
 # Gly/Ala/Val/Leu/Ile/Phe 侧链惰性，显式标「无特征侧链副反应，仅一般偶联/消旋/疏水」，不编造机理。
 # Tyr 磺化核验（2026-12-29）：酚环 C-磺化作为 SPPS 裂解副反应无专门原始文献（环磺化需 SO3/H2SO4/ClSO3H，
@@ -99,6 +100,11 @@ version: "2026-12-29.1"
 # reviewed: true / reviewed_by: Ian / reviewed_on: 2026-12-20；仅改签署标记与页脚状态，未改 pathway /
 # 抑制策略 / 文献 / 图形内容，按 rules/diagrams/review_checklist.md 0.5 不升 mechanisms 版本（仍 2026-12-17.10）。
 # 至此 7 张图全部已人工复核（reviewed: true）。
+
+# 2026-12-31（新增三张机理图人工复核签署，经复核人 Ian 确认）：asn_succinimide / lys_acylation /
+# tyr_acylation 经 Ian 按 review_checklist §3.8–3.10 逐项复核通过并签署 reviewed: true / reviewed_by: Ian /
+# reviewed_on: 2026-12-31；仅改签署标记与 SVG 页脚状态，未改 pathway / 抑制策略 / 文献 / 图形内容，
+# 按 review_checklist 0.5 不升 mechanisms 版本（仍 2026-12-29.1）；至此 10 张图全部已人工复核。
 
 # 特征副反应机理库（首批 7 类）。
 # 机理展示 = pathway 文本 + 静态预置电子流示意图 + 抑制策略 + 文献出处。
@@ -349,10 +355,10 @@ mechanisms:
     diagram:
       file: diagrams/asn_succinimide.svg
       caption: "天冬酰胺琥珀酰亚胺化：后位酰胺 N 进攻 Asn 侧链羰基成环、脱 NH3"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
-      note: "静态预置草稿，运行时不生成箭头；待人工复核。与 aspartimide 共用五元环中间体，离去基团为 NH3（Asn 侧链酰胺）而非 tBuO⁻"
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-31"
+      note: "静态预置，运行时不生成箭头。与 aspartimide 共用五元环中间体，离去基团为 NH3（Asn 侧链酰胺）而非 tBuO⁻"
     suppression:
       - 缩短 Asn 位点在碱性条件下的暴露时间、降低脱保护温度
       - Asn 后位（尤其 Asn-Gly）评估骨架酰胺保护（Dmb/Hmb）阻断环化
@@ -381,10 +387,10 @@ mechanisms:
     diagram:
       file: diagrams/lys_acylation.svg
       caption: "Lys ε-氨基酰化：游离 ε-NH2 进攻活化羧基成 ε-N-酰基支化肽"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
-      note: "静态预置草稿，运行时不生成箭头；待人工复核。R 为活化氨基酸残基，LG 为偶联试剂离去基团"
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-31"
+      note: "静态预置，运行时不生成箭头。R 为活化氨基酸残基，LG 为偶联试剂离去基团"
     suppression:
       - 确保 Lys ε-氨基正交保护完整（Boc/Alloc/ivDde/Mtt 等），偶联前核对保护状态
       - 监控保护基脱除选择性，避免 ε-保护在偶联前缺失
@@ -417,10 +423,10 @@ mechanisms:
     diagram:
       file: diagrams/tyr_acylation.svg
       caption: "Tyr 酚羟基 O-酰化与裂解叔丁基化（酚环亲电烷基化）"
-      reviewed: false
-      reviewed_by: ""
-      reviewed_on: ""
-      note: "静态预置草稿，运行时不生成箭头；待人工复核。左为酚 O-酰化，右为 tBu+ 对酚环的亲电烷基化；O-磺化（Tyr–O–SO3H 硫酸酯）见 pathway 文本与 Yang Yi 2016，未单独绘；酚环 C-磺化非裂解副反应，不绘"
+      reviewed: true
+      reviewed_by: "Ian"
+      reviewed_on: "2026-12-31"
+      note: "静态预置，运行时不生成箭头。左为酚 O-酰化，右为 tBu+ 对酚环的亲电烷基化；O-磺化（Tyr–O–SO3H 硫酸酯）见 pathway 文本与 Yang Yi 2016，未单独绘；酚环 C-磺化非裂解副反应，不绘"
     suppression:
       - Tyr 酚羟基用 tBu 保护，偶联前核对保护完整
       - 裂解加入清除剂（酚/水/TIS/EDT，如 Reagent K）捕获阳离子与 SO3 类亲电体

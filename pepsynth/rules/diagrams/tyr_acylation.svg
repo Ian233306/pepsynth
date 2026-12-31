@@ -9,7 +9,7 @@
   </defs>
   <rect width="760" height="440" fill="#ffffff"/>
   <text x="24" y="34" font-size="19" font-weight="600" fill="#111827">Tyr 酚羟基 O-酰化与裂解烷基化/叔丁基化</text>
-  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 草稿—待人工复核 · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">静态预置示意图 · 已复核（Ian，2026-12-31） · 非自动生成 · 依据 pathway 文本与所列文献绘制</text>
 
   <!-- ===== 左：酚 O-酰化（active ester 偶联） ===== -->
   <text x="40" y="92" font-size="14" font-weight="600" fill="#111827">① 酚 O-酰化（O-酰基异肽）</text>
@@ -66,5 +66,5 @@
   <text x="560" y="345" font-size="12" fill="#6b7280">叔丁基化 Tyr 副产物</text>
   <text x="560" y="363" font-size="12" fill="#6b7280">（清除剂酚/水/TIS/EDT 抑制）</text>
 
-  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-29.1 · 草稿—待人工复核；箭头为人工预置，运行时不生成；O-磺化未单独绘（见 pathway 与 Yang Yi 2016）</text>
+  <text x="24" y="428" font-size="11" fill="#9ca3af">pepsynth · mechanisms@2026-12-29.1 · 已复核（Ian，2026-12-31）；箭头为人工预置，运行时不生成；O-磺化未单独绘（见 pathway 与 Yang Yi 2016）</text>
 </svg>

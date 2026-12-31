@@ -40,7 +40,9 @@ def test_asn_gly_triggers_succinimide() -> None:
     assert "RSK-SID-08" in mech.related_risks
     assert mech.references and mech.references_verified
     assert mech.diagram_file == "diagrams/asn_succinimide.svg"
-    assert mech.diagram_reviewed is False  # 新图草稿，待人工复核
+    assert mech.diagram_reviewed is True  # 2026-12-31 Ian 人工复核签署
+    assert mech.diagram_reviewed_by == "Ian"
+    assert mech.diagram_reviewed_on == "2026-12-31"
 
 
 def test_lys_triggers_acylation() -> None:

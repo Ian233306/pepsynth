@@ -7,7 +7,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..\..")
 
-$version = "0.2.12"
+$version = "0.2.13"
 
 python -m pip install "pyinstaller>=6.0" "pywebview>=5.0" "rdkit>=2024.9" "peptacular>=5.0" "PyYAML>=6.0"
 
