@@ -28,7 +28,7 @@ packages = ["pepsynth", "pepsynth.rules"]
 
 [tool.setuptools.package-data]
 "pepsynth" = ["web/ketcher/*", "web/app/*"]
-"pepsynth.rules" = ["*.yaml"]
+"pepsynth.rules" = ["*.yaml", "diagrams/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

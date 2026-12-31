@@ -118,7 +118,7 @@ def zip_entry(path: Path, package_json: Path) -> dict | None:
 def main() -> None:
     manifest = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "base": str(BASE),
+        "base": BASE.relative_to(BASE.parents[1]).as_posix(),
         "databases": {},
         "checks": {},
         "known_gaps": [],
