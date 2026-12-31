@@ -10,7 +10,7 @@
 - 经适配器调用，报告与原始路线落盘：
 
 ```bash
-export PEPSYNTH_AIZYNTHCLI='D:\ai项目\多肽合成\.aizynth\Scripts\aizynthcli.exe'
+export PEPSYNTH_AIZYNTHCLI='<repo>\.aizynth\Scripts\aizynthcli.exe'
 export PEPSYNTH_AIZYNTH_CONFIG='D:\aizynth_data\config.yml'
 python -m pepsynth block "O=C(OCC1c2ccccc2-c2ccccc21)NCC(=O)O" --name fmoc-gly
 python -m pepsynth block "O=C(OCC1c2ccccc2-c2ccccc21)N[C@@H](C)C(=O)O" --name fmoc-ala

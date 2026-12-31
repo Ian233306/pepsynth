@@ -1,6 +1,6 @@
 # pepsynth 项目审查报告
 
-> 审查对象：`D:\ai项目\多肽合成`（pepsynth 0.1.0，多肽合成方案分析工具）
+> 审查对象：`<repo>`（pepsynth 0.1.0，多肽合成方案分析工具）
 > 审查基准：`合成方案分析工具-需求定义.md`（v2·多肽优先）、`多肽合成方案分析工具-需求汇总表.xlsx`
 > 审查日期：2026-12-11
 > 审查方式：全量源码静态审阅（19 个模块 + 5 份规则 YAML + 10 个测试文件）+ 产物核验（报告样例、回测数据、pytest 缓存、git 状态）
@@ -171,7 +171,7 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 
 | 项 | 整改要求 | 复核结果 | 判定 |
 |---|---|---|---|
-| P-1 第 5 条 | 持久化 `PEPSYNTH_AIZYNTHCLI` / `PEPSYNTH_AIZYNTH_CONFIG` | 已写入用户级环境变量并经注册表 `HKCU\Environment` 读回确认：`CLI=D:\ai项目\多肽合成\.aizynth\Scripts\aizynthcli.exe`、`CONFIG=D:\aizynth_data\config.yml`；两路径均真实存在。实测 `_route_status`：无变量时"未接入"，注入变量后"已运行"（子进程成功调用引擎）。**注意**：新开终端可继承；已在运行中的终端需重开或在新会话中生效。 | ✅ 完成 |
+| P-1 第 5 条 | 持久化 `PEPSYNTH_AIZYNTHCLI` / `PEPSYNTH_AIZYNTH_CONFIG` | 已写入用户级环境变量并经注册表 `HKCU\Environment` 读回确认：`CLI=<repo>\.aizynth\Scripts\aizynthcli.exe`、`CONFIG=D:\aizynth_data\config.yml`；两路径均真实存在。实测 `_route_status`：无变量时"未接入"，注入变量后"已运行"（子进程成功调用引擎）。**注意**：新开终端可继承；已在运行中的终端需重开或在新会话中生效。 | ✅ 完成 |
 | P-0 第 2 条 | 重跑 1–2 个代表性案例刷新报告版本 | `out/reports/long45-f5448b/v3.md`（45 残基长肽）与 `aib-demo-fd5e24/v3.md`（含 Aib 非天然残基）frontmatter 均为 `sequence_risks@2026-12-10.3 / mechanisms@2026-12-10.3 / blocks@2026-12-11.1`，`date` 为 2026-12-12T00:12，v1/v2 旧版保留未覆写（`supersedes` 链完整）。风险数由 v2 的 6 项变为 v3 的 7 项，证明为真实重算而非复制。两类代表性场景（长肽／非天然残基）均已覆盖。 | ✅ 完成 |
 | P-2 第 6 条 | 清理 pytest `lastfailed` 残留 | `.pytest_cache/v/cache/` 现仅存 `nodeids`，`lastfailed` 文件已不存在。 | ✅ 完成 |
 | P-2 第 8 条 | README 注明用例数口径 | `README.md:128` 已改为 `tests/  244 个用例（参数化展开后；109 个测试函数）`，与实测一致（静态函数 109 个，参数化后 244 条）。 | ✅ 完成 |
@@ -184,7 +184,7 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 
 ```
 环境：Python 3.13.14 + pytest 9.2.0 + PyYAML 6.0.4 + numpy 2.5.5 + rdkit 2026.09.3 + peptacular 5.2.0
-命令：cd D:\ai项目\多肽合成 && python -m pytest -q
+命令：cd <repo> && python -m pytest -q
 结果：244 passed in 1.89s
 ```
 
@@ -201,7 +201,7 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 
 ## 10. 第二轮全面审查（2026-12-13）
 
-> 审查对象：`D:\ai项目\多肽合成`，自 12-11 初审后新增的 4 个提交（`1fbc616` → `d843c5b`）。
+> 审查对象：`<repo>`，自 12-11 初审后新增的 4 个提交（`1fbc616` → `d843c5b`）。
 > 审查基准不变：需求定义 v2（多肽优先）+ 需求汇总表 + 本报告第 1–9 节。
 > 审查方式：全量源码审阅（新增 2 模块 + 2 测试文件 + 7 张 SVG）+ 全量 pytest 实测 + CLI 端到端验证 + 产物/版本核对。
 
@@ -241,7 +241,7 @@ python -m pepsynth analyze "DEVD" --stdout | head -40
 
 1. **历史报告再次与规则库版本脱节**：`out/` 下 `aib-demo-fd5e24/v3`、`long45-f5448b/v3`、`stage1-demo-c90f24/v2` 的 `rules_version` 均为 `mechanisms@2026-12-10.3`，当前已升至 `@2026-12-12.1`。经 `git show 464d013` 核实，本次升级仅新增 diagram 字段，未改 pathway／抑制策略／文献，**故风险与结论内容不受影响**，但报告缺少示意图一节且 frontmatter 版本显示旧值。建议重跑 1–2 个代表性案例刷新版本（旧版自动保留）。
 
-2. **PeptiVerse 环境变量作用域**：注册表已持久化 `PEPSYNTH_PEPTIVERSE_PYTHON=D:\ai项目\多肽合成\.peptiverse\python.exe`、`PEPSYNTH_PEPTIVERSE_ROOT=D:\peptiverse`，路径均存在；但当前运行中的终端未继承（与 AiZynthFinder 同类现象）。需新开终端验证 `python -m pepsynth analyze ACDEFGHIK --peptiverse`；首次运行需下载 ESM-2 650M ≈2.5 GB，超时默认值 1800 s。
+2. **PeptiVerse 环境变量作用域**：注册表已持久化 `PEPSYNTH_PEPTIVERSE_PYTHON=<repo>\.peptiverse\python.exe`、`PEPSYNTH_PEPTIVERSE_ROOT=D:\peptiverse`，路径均存在；但当前运行中的终端未继承（与 AiZynthFinder 同类现象）。需新开终端验证 `python -m pepsynth analyze ACDEFGHIK --peptiverse`；首次运行需下载 ESM-2 650M ≈2.5 GB，超时默认值 1800 s。
 
 3. **PeptiVerse 文献 DOI 表述待核实**：`property_models.py:53` 与 `tools/peptiverse_predict.py:53` 写入 `paper_doi = 10.64898/2025.12.31.697180`（预印本平台前缀），而 README:188/192 称「Nat Commun 2026」。两处表述不一致，本轮未独立核验 DOI 真伪。建议确认到底是预印本还是正式发表，并统一表述——这关系到"每条结论带来源"的可信度。
 

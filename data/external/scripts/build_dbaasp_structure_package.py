@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/dbaasp")
+BASE = Path(__file__).resolve().parents[3] / "data/external/dbaasp"
 SRC = BASE / "dbaasp_details.jsonl"
 OUT = BASE / "structures"
 SMI = OUT / "dbaasp_smiles_top_level.smi"

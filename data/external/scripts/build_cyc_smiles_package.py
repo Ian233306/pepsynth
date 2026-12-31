@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/cycpeptmpdb")
+BASE = Path(__file__).resolve().parents[3] / "data/external/cycpeptmpdb"
 SRC = BASE / "CycPeptMPDB_Peptide_All.csv"
 OUT = BASE / "structures"
 SMI = OUT / "cycpeptmpdb_smiles.smi"

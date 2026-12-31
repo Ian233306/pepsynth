@@ -6,6 +6,18 @@
 > 工具生成候选、计算可计算项、暴露数据缺口；机理判断与工业判断由人做。
 > 每条结论都带来源标识；安全与放行字段不填推测值。
 
+## 获取与许可
+
+- GitHub 仓库：<https://github.com/Ian233306/pepsynth>
+- Windows 桌面发行包：[Releases](https://github.com/Ian233306/pepsynth/releases)（`pepsynth-<版本>-windows.zip`，解压双击 `pepsynth.exe`，需系统已有 WebView2 Runtime）
+- 许可：[MIT](LICENSE)
+
+```bash
+git clone https://github.com/Ian233306/pepsynth.git
+cd pepsynth
+pip install -e .          # 基础 CLI（更多可选依赖见下节）
+```
+
 ## 安装
 
 ```bash
@@ -625,7 +637,7 @@ RDKit 未安装时状态为「未渲染（RDKit 未安装…）」，报告正�
 
 | 变量 | 说明 |
 | --- | --- |
-| `PEPSYNTH_PEPTIVERSE_PYTHON` | 独立环境 python 路径（如 `D:/ai项目/多肽合成/.peptiverse/python.exe`） |
+| `PEPSYNTH_PEPTIVERSE_PYTHON` | 独立环境 python 路径（如 `<repo>/.peptiverse/python.exe`） |
 | `PEPSYNTH_PEPTIVERSE_ROOT` | PeptiVerse 仓库/权重目录（含 `inference.py` 与 `training_classifiers/`；建议纯 ASCII 路径如 `D:/peptiverse`） |
 | `PEPSYNTH_PEPTIVERSE_TIMEOUT` | 超时秒数，默认 1800；首次运行需下载 ESM-2 650M ≈2.5GB，网络慢时建议调大 |
 | `PEPSYNTH_PEPTIVERSE_WRAPPER` | 包装脚本路径，默认仓库内 `tools/peptiverse_predict.py` |

@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external")
+BASE = Path(__file__).resolve().parents[3] / "data/external"
 EXCLUDE_DIRS = {".probe", "scripts"}
 
 

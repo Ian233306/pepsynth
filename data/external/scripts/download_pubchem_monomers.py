@@ -51,7 +51,7 @@ from rdkit.Chem import rdMolDescriptors
 
 RDLogger.DisableLog("rdApp.*")
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/pubchem_monomers")
+BASE = Path(__file__).resolve().parents[3] / "data/external/pubchem_monomers"
 RAW = BASE / "raw" / "pubchem_monomers.jsonl"
 CSV = BASE / "monomers.csv"
 PROV = BASE / "provenance.json"
@@ -64,7 +64,7 @@ SDF3D = BASE / "sdf_3d"
 SDF2D = BASE / "sdf_2d"
 
 API = "https://pubchem.ncbi.nlm.nih.gov/rest/pug"
-UA = "pepsynth-external-data/0.1 (contact: 2940472601@qq.com)"
+UA = "pepsynth-external-data/0.1 (contact: https://github.com/Ian233306/pepsynth)"
 RATE = 0.35          # PUG REST limit is 5 req/s; stay below
 RETRIES = 5
 BACKOFF = [5, 10, 20, 40, 80]

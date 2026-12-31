@@ -17,7 +17,7 @@ from pathlib import Path
 
 import requests
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/cycpeptmpdb")
+BASE = Path(__file__).resolve().parents[3] / "data/external/cycpeptmpdb"
 SRC = BASE / "CycPeptMPDB_Peptide_All.csv"
 OUT = BASE / "structures"
 INV = BASE / "structures_inventory.csv"

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import requests
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/dbaasp")
+BASE = Path(__file__).resolve().parents[3] / "data/external/dbaasp"
 RAW = BASE / "raw"
 RAW.mkdir(parents=True, exist_ok=True)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36"

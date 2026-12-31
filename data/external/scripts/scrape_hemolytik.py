@@ -16,7 +16,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-BASE = Path(r"D:/ai项目/多肽合成/data/external/hemolytik")
+BASE = Path(__file__).resolve().parents[3] / "data/external/hemolytik"
 DETAILS = BASE / "details"
 DETAILS.mkdir(parents=True, exist_ok=True)
 OUT = BASE / "hemolytik_details.jsonl"
