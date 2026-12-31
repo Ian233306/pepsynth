@@ -8,7 +8,7 @@ version = "0.2.13"
 description = "多肽合成方案分析工具 · 证据工作台（序列风险 + 策略候选 + 工业困难点清单）"
 license = { text = "MIT" }
 authors = [{ name = "Ian" }]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "peptacular>=5.0",
     "PyYAML>=6.0",

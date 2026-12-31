@@ -20,6 +20,8 @@ pip install -e .          # 基础 CLI（更多可选依赖见下节）
 
 ## 安装
 
+> 需要 Python ≥3.12（依赖 `peptacular>=5.0`，其 5.x 要求 Python ≥3.12）。
+
 ```bash
 pip install -e .          # 依赖：peptacular>=5.0、PyYAML>=6.0
 pip install -e ".[dev]"   # 另装 pytest
