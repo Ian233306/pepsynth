@@ -183,6 +183,7 @@ data/external/    外部数据资源（来源/SHA-256/覆盖统计/缺口见 MAN
   npmmpd/             NPMMPD：大环肽渗透性数据（6,585 行 / 4,776 唯一肽）
   hemolytik/          Hemolytik 残存快照（官方站点已关闭，记为不可用）
   lpps_solubility/    受保护中间体溶解度自建表（322 行，三篇 WIPO 专利，human_verified，Ian 2026-12-27 签署）
+docs/literature/  参考书结构化目录（Yang 2016《Side Reactions in Peptide Synthesis》14 章 / 127 节 / 附录 / DOI / PDF 页 / 中文译名；书目事实索引，不含原文）
 ```
 
 ## 公开数据回测

@@ -1,0 +1,741 @@
+meta:
+  version: 1
+  extracted_on: '2027-01-02'
+  source_pdf: Side Reactions in Peptide Synthesis (Yang, Yi) (Z-Library).pdf
+  page_numbering: PDF 顺序页（1-based；含封面/版权/前言 5 页，故与书内页眉印刷页码不一致，清单统一用 PDF 页）
+  extraction_method: PyMuPDF 文本层按字体提取章节标题（Optima 11pt Bold 识别节/小节标题，22pt 识别章标题，章首页提取章节 DOI 10.1016/B978-0-12-801009-9.000NN-X）
+  note: 本文件仅为书目录/节标题/PDF 页码/自有中文译名的结构化索引（事实性书目信息），不含原文段落或图片；原文受 Elsevier/清华大学出版社版权保护，引用时只写书目与自写摘要。
+book:
+  title: Side Reactions in Peptide Synthesis
+  author: Yi Yang
+  affiliation: Ferring Pharmaceuticals A/S, Copenhagen S, Denmark
+  publisher: Academic Press (Elsevier) / Tsinghua University Press
+  year: 2016
+  isbn: 978-0-12-801009-9
+  doi: 10.1016/B978-0-12-801009-9
+  pdf_pages: 361
+  front_matter_pages:
+    preface:
+    - 4
+    - 5
+back_matter:
+- name: Appendix I
+  title: Molecular Weight Deviation of Peptide Impurity
+  title_zh: 肽杂质分子量偏差表（按 Δmass 反查修饰与副反应方案）
+  pdf_pages:
+  - 322
+  - 345
+- name: Appendix II
+  title: List of Abbreviations
+  title_zh: 缩写表
+  pdf_pages:
+  - 346
+  - 351
+- name: Subject Index
+  title: Subject Index
+  title_zh: 主题索引
+  pdf_pages:
+  - 352
+  - 361
+chapters:
+- num: 1
+  title: Peptide Fragmentation/Deletion Side Reactions
+  title_zh: 肽断裂/缺失副反应
+  doi: 10.1016/B978-0-12-801009-9.00001-X
+  pdf_pages:
+  - 6
+  - 36
+  sections:
+  - num: '1.1'
+    page: 6
+    title: ACIDOLYSIS OF PEPTIDES CONTAINING N-Ac-N-alkyl-Xaa MOTIF
+    title_zh: N-端 N-Ac-N-烷基-Xaa 基序的酸解（TFA 切割/脱保护时脱除）
+  - num: '1.2'
+    page: 8
+    title: Des-Ser/Thr IMPURITIES INDUCED BY O-acyl ISODIPEPTIDE Boc-Ser/Thr(Fmoc-Xaa)-OH AS BUILDING BLOCK FOR PEPTIDE SYNTHESIS
+    title_zh: O-酰基异肽 Boc-Ser/Thr(Fmoc-Xaa)-OH 砌块致 des-Ser/Thr 杂质
+  - num: '1.3'
+    page: 11
+    title: ACIDOLYSIS OF -N-acyl-N-alkyl-Aib-Xaa- BOND
+    title_zh: N-酰基-N-烷基-Aib-Xaa 键的酸解
+  - num: '1.4'
+    page: 14
+    title: ACIDOLYSIS OF -Asp-Pro- BOND
+    title_zh: Asp-Pro 键的酸解
+  - num: '1.5'
+    page: 15
+    title: AUTODEGRADATION OF PEPTIDE N-TERMINAL H-His-Pro-Xaa- MOIETY
+    title_zh: N-端 His-Pro-Xaa 肽的自降解
+  - num: '1.6'
+    page: 16
+    title: ACIDOLYSIS OF THE PEPTIDE C-TERMINAL N-Me-Xaa
+    title_zh: C-端 N-Me-Xaa 肽的酸解
+  - num: '1.7'
+    page: 17
+    title: ACIDOLYSIS OF PEPTIDES WITH N-TERMINAL FITC MODIFICATION
+    title_zh: N-端 FITC 修饰肽的酸解
+  - num: '1.8'
+    page: 19
+    title: ACIDOLYSIS OF THIOAMIDE PEPTIDE
+    title_zh: 硫代酰胺肽的酸解
+  - num: '1.9'
+    page: 23
+    title: DEGUANIDINATION SIDE REACTION ON Arg
+    title_zh: Arg 去胍基副反应
+  - num: '1.10'
+    page: 27
+    title: DKP (2,5-DIKETOPIPERAZINE) FORMATION
+    title_zh: DKP（2,5-二酮哌嗪）形成
+    pepsynth:
+      risks:
+      - RSK-SID-04
+      mechanisms:
+      - diketopiperazine
+- num: 2
+  title: b-Elimination Side Reactions
+  title_zh: β-消除副反应
+  doi: 10.1016/B978-0-12-801009-9.00002-1
+  pdf_pages:
+  - 37
+  - 46
+  sections:
+  - num: '2.1'
+    page: 37
+    title: b-ELIMINATION OF Cys SULFHYDRYL SIDE CHAIN
+    title_zh: Cys 巯基侧链的 β-消除
+  - num: '2.2'
+    page: 41
+    title: b-ELIMINATION OF PHOSPHORYLATED Ser/Thr
+    title_zh: 磷酸化 Ser/Thr 的 β-消除
+- num: 3
+  title: Peptide Global Deprotection/ Scavenger-Induced Side Reactions
+  title_zh: 肽全局脱保护/清除剂诱导的副反应
+  doi: 10.1016/B978-0-12-801009-9.00003-3
+  pdf_pages:
+  - 47
+  - 79
+  sections:
+  - num: '3.1'
+    page: 48
+    title: TERT-BUTYLATION SIDE REACTION ON Trp DURING PEPTIDE GLOBAL DEPROTECTION
+    title_zh: 全局脱保护中 Trp 的叔丁基化
+  - num: '3.2'
+    page: 51
+    title: Trp ALKYLATION BY RESIN LINKER CATIONS DURING PEPTIDE CLEAVAGE/GLOBAL DEPROTECTION
+    title_zh: 树脂连接子阳离子致 Trp 烷基化（切割/全局脱保护）
+  - num: '3.3'
+    page: 57
+    title: FORMATION OF Trp-EDT AND Trp-EDT-TFA ADDUCT IN PEPTIDE GLOBAL DEPROTECTION
+    title_zh: Trp-EDT 与 Trp-EDT-TFA 加合物生成
+  - num: '3.4'
+    page: 59
+    title: Trp DIMERIZATION SIDE REACTION DURING PEPTIDE GLOBAL DEPROTECTION
+    title_zh: 全局脱保护中 Trp 二聚
+  - num: '3.5'
+    page: 61
+    title: Trp REDUCTION DURING PEPTIDE GLOBAL DEPROTECTION
+    title_zh: 全局脱保护中 Trp 被还原
+  - num: '3.6'
+    page: 62
+    title: Cys ALKYLATION DURING PEPTIDE GLOBAL DEPROTECTION
+    title_zh: 全局脱保护中 Cys 烷基化
+  - num: '3.7'
+    page: 63
+    title: FORMATION OF Cys-EDT ADDUCTS IN PEPTIDE GLOBAL DEPROTECTION REACTION
+    title_zh: 全局脱保护中 Cys-EDT 加合物
+  - num: '3.8'
+    page: 67
+    title: PEPTIDE SULFONATION IN SIDE CHAIN GLOBAL DEPROTECTION REACTION
+    title_zh: 全局脱保护中的肽磺化
+    pepsynth:
+      risks:
+      - RSK-ARG-01
+      - RSK-TYR-01
+      mechanisms:
+      - arg_sulfonyl_transfer
+      - tyr_acylation
+  - num: '3.9'
+    page: 71
+    title: PREMATURE Acm CLEAVAGE OFF Cys(Acm) AND Acm S→O MIGRATION DURING PEPTIDE GLOBAL DEPROTECTION
+    title_zh: Cys(Acm) 的 Acm 提前脱落与 Acm S→O 迁移
+  - num: '3.10'
+    page: 73
+    title: METHIONINE ALKYLATION DURING PEPTIDE SIDE CHAIN GLOBAL DEPROTECTION WITH DODT AS SCAVENGER
+    title_zh: 以 DODT 为清除剂时 Met 的烷基化
+  - num: '3.11'
+    page: 75
+    title: THIOANISOLE-INDUCED SIDE REACTIONS IN PEPTIDE SIDE CHAIN GLOBAL DEPROTECTION
+    title_zh: 硫代苯甲醚（thioanisole）清除剂引发的副反应
+- num: 4
+  title: Peptide Rearrangement Side Reactions
+  title_zh: 肽重排副反应
+  doi: 10.1016/B978-0-12-801009-9.00004-5
+  pdf_pages:
+  - 80
+  - 96
+  sections:
+  - num: '4.1'
+    page: 80
+    title: ACID CATALYZED ACYL N→O MIGRATION AND THE SUBSEQUENT PEPTIDE ACIDOLYSIS
+    title_zh: 酸催化 N→O 酰基迁移及后续肽酸解
+    pepsynth:
+      risks:
+      - RSK-SID-07
+      mechanisms:
+      - acyl_migration
+  - num: '4.2'
+    page: 83
+    title: BASE CATALYZED ACYL O→N MIGRATION
+    title_zh: 碱催化 O→N 酰基迁移
+  - num: '4.3'
+    page: 89
+    title: His-Nim- INDUCED ACYL MIGRATION
+    title_zh: His-Nim 诱导的酰基迁移
+- num: 5
+  title: Side Reactions Upon Amino Acid/Peptide Carboxyl Activation
+  title_zh: 氨基酸/肽羧基活化时的副反应
+  doi: 10.1016/B978-0-12-801009-9.00005-7
+  pdf_pages:
+  - 97
+  - 120
+  sections:
+  - num: '5.1'
+    page: 97
+    title: FORMATION OF N-ACYLUREA UPON PEPTIDE/AMINO ACID-CARBOXYL ACTIVATION BY DIC
+    title_zh: DIC 活化羧基时 N-酰基脲生成
+  - num: '5.2'
+    page: 99
+    title: URONIUM/GUANIDINIUM SALT COUPLING REAGENTS- INDUCED AMINO GROUP GUANIDINATION SIDE REACTIONS
+    title_zh: 脲盐/胍盐偶联试剂致氨基胍化
+  - num: '5.3'
+    page: 102
+    title: d-LACTAM FORMATION UPON Arg ACTIVATION REACTION
+    title_zh: Arg 活化时 δ-内酰胺生成
+  - num: '5.4'
+    page: 104
+    title: NCA FORMATION UPON Boc/Z-AMINO ACID ACTIVATION
+    title_zh: Boc/Z-氨基酸活化时 NCA 生成
+  - num: '5.5'
+    page: 105
+    title: DEHYDRATION OF SIDE CHAIN-UNPROTECTED Asn/Gln DURING CARBOXYL-ACTIVATION
+    title_zh: 羧基活化时侧链未保护 Asn/Gln 脱水
+  - num: '5.6'
+    page: 107
+    title: FORMATION OF H-b-Ala-OSu FROM HOSu- CARBODIIMIDE REACTION DURING AMINO ACID CARBOXYL-ACTIVATION
+    title_zh: HOSu-碳二亚胺反应生成 H-β-Ala-OSu
+  - num: '5.7'
+    page: 109
+    title: BENZOTRIAZINONE RING OPENING AND PEPTIDE CHAIN TERMINATION DURING CARBODIIMIDE/HOOBt MEDIATED COUPLING REACTIONS
+    title_zh: 碳二亚胺/HOOBt 体系中苯并三嗪酮开环与链终止
+  - num: '5.8'
+    page: 110
+    title: PEPTIDE CHAIN TERMINATION THROUGH THE FORMATION OF PEPTIDE N-TERMINAL UREA IN CDI- MEDIATED COUPLING REACTION
+    title_zh: CDI 偶联中 N-端脲生成致链终止
+  - num: '5.9'
+    page: 112
+    title: GUANIDINO OR HYDANTOIN-2-IMIDE FORMATION FROM CARBODIIMIDE AND Na GROUP ON AMINO ACID/ PEPTIDE
+    title_zh: 碳二亚胺与 Nα 生成胍基/乙内酰脲-2-亚胺
+  - num: '5.10'
+    page: 112
+    title: SIDE REACTIONS-INDUCED BY CURTIUS REARRANGEMENT ON PEPTIDE ACYL AZIDE
+    title_zh: 酰基叠氮的 Curtius 重排副反应
+  - num: '5.11'
+    page: 117
+    title: FORMATION OF PYRROLIDINAMIDE-INDUCED BY PYRROLIDINE IMPURITIES IN PHOSPHONIUM SALT
+    title_zh: 膦盐试剂中吡咯烷杂质致吡咯烷酰胺生成
+- num: 6
+  title: Intramolecular Cyclization Side Reactions
+  title_zh: 分子内环化副反应
+  doi: 10.1016/B978-0-12-801009-9.00006-9
+  pdf_pages:
+  - 121
+  - 163
+  sections:
+  - num: '6.1'
+    page: 121
+    title: ASPARTIMIDE FORMATION
+    title_zh: Aspartimide 形成
+    pepsynth:
+      risks:
+      - RSK-SID-01
+      - RSK-SID-02
+      - RSK-SID-03
+      mechanisms:
+      - aspartimide
+  - num: 6.1.1
+    page: 123
+    title: Factors That Influence Aspartimide Formation
+    title_zh: 影响 Aspartimide 形成的因素
+  - num: 6.1.2
+    page: 129
+    title: Solutions for Aspartimide Formation
+    title_zh: Aspartimide 形成的解决方案
+  - num: '6.2'
+    page: 139
+    title: Asn/Gln DEAMIDATION AND OTHER RELEVANT SIDE REACTIONS
+    title_zh: Asn/Gln 脱酰胺及其他相关副反应
+    pepsynth:
+      risks:
+      - RSK-SID-08
+      mechanisms:
+      - asn_succinimide
+  - num: 6.2.1
+    page: 139
+    title: Mechanism of Asn/Gln Deamidation
+    title_zh: Asn/Gln 脱酰胺机理
+  - num: 6.2.2
+    page: 142
+    title: Factors Impacting on Asn/Gln Deamidation
+    title_zh: 影响 Asn/Gln 脱酰胺的因素
+  - num: 6.2.3
+    page: 144
+    title: Influences of Asn/Gln Deamidation on Peptide Chemical Synthesis
+    title_zh: Asn/Gln 脱酰胺对肽化学合成的影响
+  - num: '6.3'
+    page: 146
+    title: PYROGLUTAMATE FORMATION
+    title_zh: 焦谷氨酸形成
+    pepsynth:
+      risks:
+      - RSK-SID-05
+      - RSK-SID-06
+      mechanisms:
+      - pyroglutamate
+  - num: '6.4'
+    page: 149
+    title: HYDANTOIN FORMATION
+    title_zh: 乙内酰脲形成
+  - num: '6.5'
+    page: 155
+    title: SIDE REACTIONS ON N-TERMINAL Cys(Cam) AND N-BROMOACETYLATED PEPTIDE
+    title_zh: N-端 Cys(Cam) 与 N-溴乙酰肽的副反应
+- num: 7
+  title: Side Reactions on Amino Groups in Peptide Synthesis
+  title_zh: 肽合成中氨基上的副反应
+  doi: 10.1016/B978-0-12-801009-9.00007-0
+  pdf_pages:
+  - 164
+  - 202
+  sections:
+  - num: '7.1'
+    page: 164
+    title: Na-ACETYLATION SIDE REACTIONS
+    title_zh: Nα-乙酰化副反应
+  - num: '7.2'
+    page: 167
+    title: TRIFLUOROACETYLATION SIDE REACTIONS
+    title_zh: 三氟乙酰化副反应
+  - num: '7.3'
+    page: 172
+    title: FORMYLATION SIDE REACTIONS
+    title_zh: 甲酰化副反应
+  - num: 7.3.1
+    page: 173
+    title: Trp(For)-Induced Peptide Formylation
+    title_zh: Trp(For) 诱导的肽甲酰化
+  - num: 7.3.2
+    page: 174
+    title: Formic Acid-Induced Peptide Formylation
+    title_zh: 甲酸诱导的肽甲酰化
+  - num: 7.3.3
+    page: 176
+    title: DMF-Induced Peptide Formylation
+    title_zh: DMF 诱导的肽甲酰化
+  - num: '7.4'
+    page: 180
+    title: PEPTIDE N-ALKYLATION SIDE REACTIONS
+    title_zh: 肽 N-烷基化副反应
+  - num: 7.4.1
+    page: 180
+    title: Chloromethyl Resin Induced Peptide N-Alkylation Side Reactions
+    title_zh: 氯甲基树脂诱导的肽 N-烷基化
+  - num: 7.4.2
+    page: 181
+    title: Peptide N-Alkylation During Deblocking of Na-Urethane Protecting Group
+    title_zh: Nα-氨基甲酸酯脱保护时的肽 N-烷基化
+  - num: 7.4.3
+    page: 184
+    title: Peptide N-Alkylation During Global Deprotection
+    title_zh: 全局脱保护时的肽 N-烷基化
+  - num: 7.4.4
+    page: 196
+    title: N-Alkylation Side Reaction on N-Terminal His via Acetone-Mediated Enamination
+    title_zh: 经丙酮介导烯胺化的 N-端 His N-烷基化
+  - num: '7.5'
+    page: 197
+    title: SIDE REACTIONS DURING AMINO ACID Na-PROTECTION (Fmoc-OSu INDUCED Fmoc-b-Ala-OH AND Fmoc-b-Ala-AA-OH DIPEPTIDE FORMATION)
+    title_zh: 氨基酸 Nα-保护时的副反应（Fmoc-OSu 致 Fmoc-β-Ala-OH 与二肽生成）
+- num: 8
+  title: Side Reactions on Hydroxyl and Carboxyl Groups in Peptide Synthesis
+  title_zh: 肽合成中羟基与羧基上的副反应
+  doi: 10.1016/B978-0-12-801009-9.00008-2
+  pdf_pages:
+  - 203
+  - 216
+  sections:
+  - num: '8.1'
+    page: 203
+    title: SIDE REACTIONS ON Asp/Glu SIDE CHAIN AND PEPTIDE BACKBONE CARBOXYLATE
+    title_zh: Asp/Glu 侧链与肽主链羧基上的副反应
+  - num: 8.1.1
+    page: 203
+    title: Base-Catalyzed Asp/Glu(OBzl) Transesterification Side Reaction During the Loading of Chloromethyl Resin
+    title_zh: 氯甲基树脂加载时碱催化的 Asp/Glu(OBzl) 酯交换
+  - num: 8.1.2
+    page: 204
+    title: Esterification Side Reactions on Asp/Glu During Peptidyl Resin Cleavage and Product Purification
+    title_zh: 肽树脂切割与产物纯化中 Asp/Glu 的酯化副反应
+  - num: '8.2'
+    page: 207
+    title: SIDE REACTIONS ON Ser/Thr SIDE CHAIN HYDROXYL GROUPS
+    title_zh: Ser/Thr 侧链羟基上的副反应
+  - num: 8.2.1
+    page: 207
+    title: Alkylation Side Reactions on Ser/Thr Side Chain Hydroxyl Groups
+    title_zh: Ser/Thr 侧链羟基的烷基化副反应
+  - num: 8.2.2
+    page: 208
+    title: Acylation Side Reactions on Ser/Thr Side Chain Hydroxyl Groups
+    title_zh: Ser/Thr 侧链羟基的酰化副反应
+    pepsynth:
+      risks:
+      - RSK-SID-07
+      mechanisms:
+      - acyl_migration
+  - num: 8.2.3
+    page: 210
+    title: b-Elimination Side Reactions on Ser/Thr
+    title_zh: Ser/Thr 的 β-消除副反应
+  - num: 8.2.4
+    page: 212
+    title: N-Terminal Ser/Thr-Induced Oxazolidone Formation Side Reactions
+    title_zh: N-端 Ser/Thr 诱导的噁唑烷酮形成副反应
+  - num: 8.2.5
+    page: 214
+    title: Ser/Thr-Induced Retro Aldol Cleavage Side Reaction
+    title_zh: Ser/Thr 诱导的逆羟醛裂解副反应
+- num: 9
+  title: Peptide Oxidation/Reduction Side Reactions
+  title_zh: 肽氧化/还原副反应
+  doi: 10.1016/B978-0-12-801009-9.00009-4
+  pdf_pages:
+  - 217
+  - 233
+  sections:
+  - num: '9.1'
+    page: 217
+    title: OXIDATION SIDE REACTIONS ON Cys
+    title_zh: Cys 的氧化副反应
+    pepsynth:
+      risks:
+      - RSK-OXI-03
+      mechanisms:
+      - oxidation
+  - num: '9.2'
+    page: 223
+    title: OXIDATION SIDE REACTIONS ON Met
+    title_zh: Met 的氧化副反应
+    pepsynth:
+      risks:
+      - RSK-OXI-01
+      mechanisms:
+      - oxidation
+  - num: '9.3'
+    page: 227
+    title: OXIDATION SIDE REACTIONS ON Trp
+    title_zh: Trp 的氧化副反应
+    pepsynth:
+      risks:
+      - RSK-OXI-02
+      mechanisms:
+      - oxidation
+  - num: '9.4'
+    page: 228
+    title: OXIDATION SIDE REACTIONS ON OTHER AMINO ACIDS AND AT NONSYNTHETIC STEPS
+    title_zh: 其他氨基酸及非合成步骤中的氧化
+  - num: '9.5'
+    page: 230
+    title: PEPTIDE REDUCTION SIDE REACTIONS
+    title_zh: 肽的还原副反应
+- num: 10
+  title: Redundant Amino Acid Coupling Side Reactions
+  title_zh: 重复氨基酸偶联副反应
+  doi: 10.1016/B978-0-12-801009-9.00010-0
+  pdf_pages:
+  - 234
+  - 255
+  sections:
+  - num: '10.1'
+    page: 234
+    title: DIPEPTIDE FORMATION DURING AMINO ACID Na-Fmoc DERIVATIZATION
+    title_zh: 氨基酸 Nα-Fmoc 衍生化中二肽生成
+  - num: '10.2'
+    page: 237
+    title: REDUNDANT AMINO ACID COUPLING VIA PREMATURE Fmoc DEPROTECTION
+    title_zh: Fmoc 提前脱保护导致的重复偶联
+  - num: 10.2.1
+    page: 238
+    title: Lys-Nε-Induced Fmoc Premature Cleavage
+    title_zh: Lys-Nε 诱导的 Fmoc 提前脱除
+  - num: 10.2.2
+    page: 241
+    title: Na-Proline-Induced Fmoc Premature Cleavage
+    title_zh: Nα-Pro 诱导的 Fmoc 提前脱除
+  - num: 10.2.3
+    page: 244
+    title: DMF/NMP-Induced Fmoc Premature Cleavage
+    title_zh: DMF/NMP 诱导的 Fmoc 提前脱除
+  - num: 10.2.4
+    page: 245
+    title: Residual Piperidine-Induced Fmoc Premature Cleavage
+    title_zh: 残留哌啶诱导的 Fmoc 提前脱除
+  - num: 10.2.5
+    page: 246
+    title: DMAP/DIEA-Induced Fmoc Premature Cleavage
+    title_zh: DMAP/DIEA 诱导的 Fmoc 提前脱除
+  - num: 10.2.6
+    page: 247
+    title: Hydrogenation-Induced Fmoc Premature Cleavage
+    title_zh: 氢化诱导的 Fmoc 提前脱除
+  - num: 10.2.7
+    page: 247
+    title: Fmoc Deblocking in the Starting Material
+    title_zh: 起始原料中 Fmoc 已脱除
+  - num: '10.3'
+    page: 248
+    title: REDUNDANT AMINO ACID COUPLING INDUCED BY NCA FORMATION
+    title_zh: NCA 形成导致的重复偶联
+  - num: '10.4'
+    page: 249
+    title: His-Nim PROMOTED Gly REDUNDANT INCORPORATION
+    title_zh: His-Nim 促进 Gly 重复引入
+  - num: '10.5'
+    page: 249
+    title: REDUNDANT COUPLING INDUCED BY THE UNDESIRED AMINO ACID-CTC RESIN CLEAVAGE
+    title_zh: 氨基酸-CTC 树脂非预期切割导致的重复偶联
+  - num: '10.6'
+    page: 251
+    title: REDUNDANT AMINO ACID COUPLING INDUCED BY INSUFFICIENT RESIN RINSING
+    title_zh: 树脂洗涤不充分导致的重复偶联
+  - num: '10.7'
+    page: 252
+    title: REDUNDANT AMINO ACID COUPLING INDUCED BY OVERACYLATION SIDE REACTION
+    title_zh: 过度酰化导致的重复偶联
+- num: 11
+  title: Peptide Racemization
+  title_zh: 肽消旋
+  doi: 10.1016/B978-0-12-801009-9.00011-2
+  pdf_pages:
+  - 256
+  - 291
+  sections:
+  - num: '11.1'
+    page: 256
+    title: PEPTIDE RACEMIZATION MECHANISM
+    title_zh: 肽消旋机理
+    pepsynth:
+      risks:
+      - RSK-RAC-01
+      - RSK-RAC-02
+      mechanisms:
+      - racemization
+  - num: 11.1.1
+    page: 256
+    title: Peptide Racemization via Oxazol-5(4H)-one Formation
+    title_zh: 经噁唑-5(4H)-酮形成的消旋
+  - num: 11.1.2
+    page: 257
+    title: Peptide Racemization via Enolate Formation
+    title_zh: 经烯醇形成的消旋
+  - num: 11.1.3
+    page: 258
+    title: Peptide Racemization via Direct Ha Abstraction
+    title_zh: 直接 Hα 攫取消旋
+  - num: 11.1.4
+    page: 259
+    title: Peptide Racemization via Aspartimide Formation
+    title_zh: 经 Aspartimide 形成的消旋
+  - num: 11.1.5
+    page: 259
+    title: Acid-Catalyzed Peptide Racemization
+    title_zh: 酸催化肽消旋
+  - num: '11.2'
+    page: 260
+    title: RACEMIZATION IN PEPTIDE SYNTHESIS
+    title_zh: 肽合成中的消旋
+    pepsynth:
+      risks:
+      - RSK-RAC-01
+      - RSK-RAC-02
+      mechanisms:
+      - racemization
+  - num: 11.2.1
+    page: 260
+    title: Amino Acids with a High Tendency of Racemization in Peptide Synthesis
+    title_zh: 易消旋的氨基酸
+  - num: 11.2.2
+    page: 266
+    title: DMAP-Induced Racemization
+    title_zh: DMAP 诱导的消旋
+  - num: 11.2.3
+    page: 267
+    title: Microwave Irradiation-Induced Racemization
+    title_zh: 微波辐射诱导的消旋
+  - num: 11.2.4
+    page: 267
+    title: Racemization During Peptide Segment Condensation
+    title_zh: 肽片段缩合中的消旋
+  - num: '11.3'
+    page: 268
+    title: STRATEGIES TO SUPPRESS RACEMIZATION IN PEPTIDE SYNTHESIS
+    title_zh: 抑制肽消旋的策略
+    pepsynth:
+      risks:
+      - RSK-RAC-01
+      - RSK-RAC-02
+      mechanisms:
+      - racemization
+  - num: 11.3.1
+    page: 268
+    title: Amino Acid Na-Protecting Group
+    title_zh: 氨基酸 Nα-保护基
+  - num: 11.3.2
+    page: 273
+    title: Amino Acid Side Chain Protecting Group
+    title_zh: 氨基酸侧链保护基
+  - num: 11.3.3
+    page: 275
+    title: Coupling Reagent
+    title_zh: 偶联试剂
+  - num: 11.3.4
+    page: 281
+    title: Coupling Tactics
+    title_zh: 偶联策略
+  - num: 11.3.5
+    page: 284
+    title: Solvent
+    title_zh: 溶剂
+  - num: 11.3.6
+    page: 284
+    title: Base
+    title_zh: 碱
+  - num: 11.3.7
+    page: 285
+    title: Amino Acid Activation Mode
+    title_zh: 氨基酸活化方式
+  - num: 11.3.8
+    page: 286
+    title: Temperature
+    title_zh: 温度
+  - num: 11.3.9
+    page: 286
+    title: Cu(II) Salt Additive
+    title_zh: Cu(II) 盐添加剂
+- num: 12
+  title: Side Reactions in Peptide Phosphorylation
+  title_zh: 肽磷酸化中的副反应
+  doi: 10.1016/B978-0-12-801009-9.00012-4
+  pdf_pages:
+  - 292
+  - 297
+  sections:
+  - num: '12.1'
+    page: 292
+    title: FORMATION OF H-PHOSPHONATE SIDE PRODUCT
+    title_zh: H-膦酸酯副产物形成
+  - num: '12.2'
+    page: 295
+    title: FORMATION OF PYROPHOSPHATE SIDE PRODUCT
+    title_zh: 焦磷酸副产物形成
+- num: 13
+  title: Cys Disulfide-Related Side Reactions in Peptide Synthesis
+  title_zh: 肽合成中 Cys 二硫键相关副反应
+  doi: 10.1016/B978-0-12-801009-9.00013-6
+  pdf_pages:
+  - 298
+  - 309
+  sections:
+  - num: '13.1'
+    page: 298
+    title: DISULFIDE SCRAMBLING VIA THIOL-DISULFIDE EXCHANGE
+    title_zh: 硫醇-二硫交换导致的二硫键错配
+    pepsynth:
+      risks:
+      - RSK-CYS-01
+      mechanisms: []
+  - num: '13.2'
+    page: 301
+    title: DISULFIDE DEGRADATION AND CONSEQUENT TRISULFIDE AND LANTHIONINE FORMATION
+    title_zh: 二硫键降解及三硫/羊毛硫氨酸形成
+    pepsynth:
+      risks:
+      - RSK-CYS-01
+      mechanisms: []
+  - num: 13.2.1
+    page: 301
+    title: Disulfide Degradation Pattern
+    title_zh: 二硫键降解模式
+  - num: 13.2.2
+    page: 302
+    title: Trisulfide Formation
+    title_zh: 三硫化物形成
+  - num: 13.2.3
+    page: 307
+    title: Lanthionine Formation
+    title_zh: 羊毛硫氨酸形成
+- num: 14
+  title: Solvent-Induced Side Reactions in Peptide Synthesis
+  title_zh: 肽合成中溶剂诱导的副反应
+  doi: 10.1016/B978-0-12-801009-9.00014-8
+  pdf_pages:
+  - 310
+  - 321
+  sections:
+  - num: '14.1'
+    page: 310
+    title: DCM-INDUCED SIDE REACTION
+    title_zh: DCM 诱导的副反应
+  - num: '14.2'
+    page: 311
+    title: DMF-INDUCED SIDE REACTION
+    title_zh: DMF 诱导的副反应
+  - num: 14.2.1
+    page: 311
+    title: DMF-Induced N-Formylpiperidine Formation
+    title_zh: DMF 诱导的 N-甲酰哌啶形成
+  - num: 14.2.2
+    page: 312
+    title: DMF-Induced Formylation Side Reactions
+    title_zh: DMF 诱导的甲酰化副反应
+  - num: 14.2.3
+    page: 312
+    title: DMF-Induced Acid Chloride Formation Side Reactions
+    title_zh: DMF 诱导的酰氯形成副反应
+  - num: '14.3'
+    page: 314
+    title: METHANOL/ETHANOL-INDUCED SIDE REACTIONS
+    title_zh: 甲醇/乙醇诱导的副反应
+  - num: 14.3.1
+    page: 314
+    title: Methanol-Induced Esterification Side Reactions
+    title_zh: 甲醇诱导的酯化副反应
+  - num: 14.3.2
+    page: 314
+    title: Methanol-Induced N-Alkylation Side Reactions in Catalytic Hydrogenation
+    title_zh: 催化氢化中甲醇诱导的 N-烷基化副反应
+  - num: '14.4'
+    page: 315
+    title: ACETONITRILE-INDUCED SIDE REACTION
+    title_zh: 乙腈诱导的副反应
+  - num: '14.5'
+    page: 316
+    title: ACETONE-INDUCED SIDE REACTION
+    title_zh: 丙酮诱导的副反应
+  - num: '14.6'
+    page: 318
+    title: MTBE-INDUCED SIDE REACTION
+    title_zh: MTBE 诱导的副反应
+  - num: '14.7'
+    page: 318
+    title: TFE-INDUCED SIDE REACTION
+    title_zh: TFE 诱导的副反应
