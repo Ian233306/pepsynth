@@ -18,6 +18,7 @@ _FILES = (
     "dimensions",
     "blocks",
     "coupling_solvency",
+    "literature",
 )
 
 # YAML 折叠标量（>）会把换行替换成空格，中文句子中间因此多出空格。
@@ -54,6 +55,10 @@ def risk_rules() -> list[dict[str, Any]]:
 
 def mechanisms() -> dict[str, dict[str, Any]]:
     return {m["key"]: m for m in load("mechanisms")["mechanisms"]}
+
+
+def literature_entries() -> list[dict[str, Any]]:
+    return list(load("literature").get("entries") or [])
 
 
 def strategy_templates() -> list[dict[str, Any]]:
@@ -103,5 +108,26 @@ def validate_cross_links() -> None:
                         problems.append(f"机理 {key} 的示意图文件不存在：{rel}")
                     elif target.suffix.lower() not in {".svg", ".png"}:
                         problems.append(f"机理 {key} 的示意图仅支持 svg/png：{rel}")
+    lit_ids: set[str] = set()
+    for entry in load("literature").get("entries") or []:
+        eid = str(entry.get("id") or "").strip()
+        if not eid:
+            problems.append("literature 条目缺少 id")
+            continue
+        if eid in lit_ids:
+            problems.append(f"literature 条目 id 重复：{eid}")
+        lit_ids.add(eid)
+        if not str(entry.get("doi") or "").strip():
+            problems.append(f"literature {eid} 缺少 doi")
+        points = entry.get("points") or []
+        if not points or not all(isinstance(p, dict) and str(p.get("text") or "").strip() for p in points):
+            problems.append(f"literature {eid} 的 points 为空或缺少 text")
+        applies = entry.get("applies_to") or {}
+        for key in applies.get("mechanisms") or []:
+            if key not in mech_lib:
+                problems.append(f"literature {eid} 引用了不存在的机理 {key}")
+        for rid in applies.get("risks") or []:
+            if rid not in rule_ids:
+                problems.append(f"literature {eid} 引用了不存在的规则 {rid}")
     if problems:
         raise RuntimeError("机理交叉关联校验失败：" + "；".join(problems))

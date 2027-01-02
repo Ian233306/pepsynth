@@ -51,6 +51,45 @@ def _bullets(items: list[str], indent: str = "") -> list[str]:
     return [f"{indent}- {item}" for item in items] if items else [f"{indent}- （无）"]
 
 
+def _literature_lines(report: Report, *, risk_id: str = "", mech_key: str = "") -> list[str]:
+    """按触发的风险/机理附文献要点；content_reviewed 只在人工签署后成立，否则标草稿。"""
+    entries = _load_rules("literature").get("entries") or []
+    signed = {
+        e.key: e
+        for e in report.manual_entries
+        if e.target == "literature" and e.field == "content_reviewed"
+    }
+    matched = []
+    for ent in entries:
+        applies = ent.get("applies_to") or {}
+        if risk_id and risk_id in (applies.get("risks") or []):
+            matched.append(ent)
+        elif mech_key and mech_key in (applies.get("mechanisms") or []):
+            matched.append(ent)
+    if not matched:
+        return []
+    lines: list[str] = []
+    for ent in matched:
+        eid = str(ent.get("id") or "")
+        rev = signed.get(eid)
+        status = f"已人工核对（{rev.author}，{rev.date}）" if rev else "草稿—待人工核对"
+        citation = str(ent.get("citation") or "")
+        for point in ent.get("points") or []:
+            parts = [str(point.get("text") or "")]
+            cond = point.get("conditions") or {}
+            if isinstance(cond, dict):
+                cond_txt = "；".join(f"{k}={v}" for k, v in cond.items() if str(v).strip())
+            else:
+                cond_txt = str(cond).strip()
+            if cond_txt:
+                parts.append(f"条件：{cond_txt}")
+            scope = str(point.get("scope") or "").strip()
+            if scope:
+                parts.append(f"范围：{scope}")
+            lines.append(f"{eid} [{status}] {citation}：{'；'.join(parts)}")
+    return lines
+
+
 def _diagram_lines(m, asset_path: str | None) -> list[str]:
     if not m.diagram_file:
         return ["- 电子流示意图：未提供—待人工提供（本工具不自动生成箭头）"]
@@ -266,6 +305,10 @@ def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str
         out.extend(_bullets(risk.countermeasures, "  "))
         out.append("- 来源：")
         out.extend(_bullets([e.render() for e in risk.evidence], "  "))
+        lit_lines = _literature_lines(report, risk_id=risk.id)
+        if lit_lines:
+            out.append("- 文献要点（草稿不构成结论；已人工核对须经 manual.yaml 签署）：")
+            out.extend(_bullets(lit_lines, "  "))
         out.append("- 待验证：")
         out.extend(_bullets(risk.to_verify, "  "))
         out.append("")
@@ -403,6 +446,10 @@ def render_markdown(report: Report, assets: dict[str, str] | None = None) -> str
                 out.append(f"- 核实说明：{m.verification_note}")
         else:
             out.append("- 来源文献：待补（进入人工标注队列）")
+        lit_lines = _literature_lines(report, mech_key=m.key)
+        if lit_lines:
+            out.append("- 文献要点（草稿—待人工核对；已人工核对须经 manual.yaml 签署）：")
+            out.extend(_bullets(lit_lines, "  "))
         out.append("")
 
     coverage = _load_rules("mechanisms").get("residue_mechanism_coverage") or []

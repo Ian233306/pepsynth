@@ -418,6 +418,7 @@ _SIGN_TARGETS_BY_SECTION = {
     "dimensions": "dimension",
     "protecting_groups": "protecting_group",
     "chelation_metals": "chelation_metal",
+    "literature": "literature",
 }
 
 
@@ -555,6 +556,7 @@ def evidence_catalog(manual_path: Path | None = None) -> dict[str, Any]:
     dims = _load_rules("dimensions")
     solv = _load_rules("coupling_solvency")
     tpl = _load_rules("depiction")
+    lit = _load_rules("literature")
 
     sections = [
         {
@@ -613,6 +615,45 @@ def evidence_catalog(manual_path: Path | None = None) -> dict[str, Any]:
                     ],
                 )
                 for c in mechs.get("residue_mechanism_coverage", [])
+            ],
+        },
+        {
+            "key": "literature",
+            "title": "文献要点库",
+            "version": _as_text(lit.get("version")),
+            "items": [
+                _evidence_item(
+                    _as_text(entry.get("id")),
+                    _as_text(entry.get("citation")),
+                    [
+                        ("DOI", entry.get("doi")),
+                        ("PMID", entry.get("pmid")),
+                        ("类型", entry.get("kind")),
+                        ("要点", [p.get("text") for p in (entry.get("points") or [])]),
+                        ("条件", [p.get("conditions") for p in (entry.get("points") or [])]),
+                        ("范围", [p.get("scope") for p in (entry.get("points") or [])]),
+                        ("关联机理", (entry.get("applies_to") or {}).get("mechanisms")),
+                        ("关联风险", (entry.get("applies_to") or {}).get("risks")),
+                        ("残基", (entry.get("applies_to") or {}).get("residues")),
+                        (
+                            "原文锚点",
+                            [
+                                "Yang 2016 §" + "、".join(anchor.get("sections") or [])
+                                + (
+                                    f"（PDF p.{anchor['pdf_pages'][0]}–{anchor['pdf_pages'][-1]}）"
+                                    if anchor.get("pdf_pages")
+                                    else ""
+                                )
+                                for anchor in (entry.get("anchors") or [])
+                            ],
+                        ),
+                    ],
+                    verified=(entry.get("status") or {}).get("content_reviewed"),
+                    verified_by=(entry.get("status") or {}).get("content_reviewed_by"),
+                    verified_on=(entry.get("status") or {}).get("content_reviewed_on"),
+                    note=(entry.get("status") or {}).get("draft_source"),
+                )
+                for entry in lit.get("entries", [])
             ],
         },
         {

@@ -1,70 +1,62 @@
-# `literature.yaml` 草案：schema 与 20 条样例（待确认后实施）
+# 文献要点库（`pepsynth/rules/literature.yaml`）设计（已实施 2027-01-02）
 
-> 目的：把规则库现有文献从「书目引用」升级为**可操作的文献要点 + 条件**，让报告能按实际触发的风险给出「具体情况」的文献依据。
-> 本目录的 `literature.sample.yaml` 是**草案**（未接入 `pepsynth/rules/`、未改代码/测试），先请确认 schema 与样例。
+> 状态：已实施（v1）。本文件为设计与验收说明；数据文件位于 `pepsynth/rules/literature.yaml`（`literature@2027-01-02.1`）。
 
-## 1. Schema（每条文献一条 entry）
+## 1. 目标与原则
+
+- 把规则库现有文献从「书目引用」升级为**可操作要点 + 条件 + 适用范围**，报告按实际触发的风险/机理给出对应文献要点。
+- 结构化与自由文本**混合**：
+  - `points[].conditions` 是**结构化 dict**（键必须在 `condition_keys` 白名单内：`sequence_context / resin / linker / protection / coupling_reagent / base / additive / acid / cleavage / solvent / temperature / time / stage`）——只填文献明确给出的条件，未提及留空 `{}`，不推测；
+  - `points[].text`（一句话自写中文摘要）与 `points[].scope`（适用范围/边界）是自由文本。
+- 两层核验分开：`status.metadata_verified`（书目元数据 Crossref/PubMed 已核）≠ `status.content_reviewed`（要点是否对照原文核对）。**初始全部 `content_reviewed: false`**（要点由现有规则库 pathway/references 注释回填，AI 整理草稿，待 Ian 对照原文签署）。
+- 不摘录原文段落/图/表；仅存自写摘要与书目。`anchors` 只指 `docs/literature/yang2016_side_reactions_toc.yaml` 的章节/PDF 页作交叉核对，不表示该书是原文献出处。
+
+## 2. Schema
 
 ```yaml
-- id: LIT-ASP-02                    # 稳定唯一；LIT-<主题>-NN
-  citation: "Michels T et al. (2012) ... Organic Letters."
-  doi: "10.1021/ol3007925"          # 必填；与 mechanisms.yaml 已核 DOI 一致
-  pmid: "23025410"                  # 可选；无记录写「无 PMID（检索来源+日期）」；书章写「不适用（专著章节）」
-  kind: primary                     # primary | review | book_chapter | patent | dataset
-  points:                           # 要点列表（自写中文，不抄原文；每条一句）
-    - text: "在哌啶 Fmoc 脱除液中加入少量有机酸可显著抑制 aspartimide，且效果与酸强度几乎无关。"
-      conditions: "哌啶 Fmoc 脱除液 + 少量有机酸"   # 文献明确给出的条件；无则留空
-      scope: "Fmoc-SPPS 抑制策略"                  # 适用范围 / 边界
-  applies_to:                       # 绑定现行规则 id（校验引用闭合）
-    mechanisms: [aspartimide]
-    risks: [RSK-SID-01, RSK-SID-02, RSK-SID-03]
-    residues: [Asp]
-  anchors:                          # 可选：参考书交叉定位（人工核对用，不是原文献出处）
-    - book: yang2016
-      sections: ["6.1.2"]
-      pdf_pages: [129]
-      note: "相关章节（交叉核对）"
-  status:
-    metadata_verified: true         # 书目元数据已 Crossref/PubMed 核对
-    metadata_verified_on: "2026-12-29"
-    content_reviewed: false         # 要点内容待 Ian 对照原文核对并签署
-    content_reviewed_by: ""
-    content_reviewed_on: ""
-    draft_source: "规则库 pathway/注释回填（AI 整理草稿，待 Ian 对照原文）"
+version: "2027-01-02.1"
+condition_keys: [sequence_context, resin, linker, protection, coupling_reagent, base, additive, acid, cleavage, solvent, temperature, time, stage]
+entries:
+  - id: LIT-ASP-02                     # 稳定唯一，LIT-<主题>-NN
+    citation: "Michels T et al. (2012) ... Organic Letters."
+    doi: "10.1021/ol3007925"           # 必填，与 mechanisms.yaml 已核 DOI 一致
+    pmid: "23025410"                   # 可选；无记录写说明；书章写「不适用（专著章节）」
+    kind: primary                      # primary | review | book_chapter | patent | dataset
+    points:
+      - text: "在哌啶 Fmoc 脱除液中加入少量有机酸可显著抑制 aspartimide，且效果与酸强度几乎无关。"
+        conditions: {base: 哌啶, additive: 少量有机酸}
+        scope: "Fmoc-SPPS 抑制策略"
+    applies_to: {mechanisms: [aspartimide], risks: [RSK-SID-01, RSK-SID-02, RSK-SID-03], residues: [Asp]}
+    anchors: [{book: yang2016, sections: ["6.1.2"], pdf_pages: [129], note: "相关章节（交叉核对，非原文出处）"}]
+    status:
+      metadata_verified: true
+      metadata_verified_on: "2026-12-29"
+      content_reviewed: false
+      content_reviewed_by: ""
+      content_reviewed_on: ""
+      draft_source: "规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）"
 ```
 
-设计要点：
-- **两层核验分开**：`metadata_verified`（现有 38 条已做过）≠ `content_reviewed`（要点是否有原文依据）。未签署前报告只标「文献要点（草稿，待人工核对）」，**不进结论**。
-- `conditions` / `scope` 是「具体情况分析」的核心：报告按触发的 `risks` / `mechanisms` / 序列残基筛出对应 `points`，把条件与适用范围一起展示。
-- `anchors` 只做交叉核对定位；节号/PDF 页来自 `docs/literature/yang2016_side_reactions_toc.yaml`（已逐条回验）。
-- 版权：只存自写摘要与书目，不存原文段落/图片。
+## 3. 覆盖（35 条唯一 DOI，覆盖机理库 38 处引用）
 
-## 2. 样例覆盖（20 条，全部取自现有 10 个机理的 38 条已核验文献）
+- 10 个机理的 references 共 38 条引用，去重后 35 条唯一 DOI（Martinez 1979、Beck-Sickinger 1991、Stierandová 1994 各被 2 个机理共享，合并为一条、`applies_to` 多挂）。
+- 每机理条数：aspartimide 4、diketopiperazine 3、pyroglutamate 3、racemization 4、oxidation 3、arg_sulfonyl_transfer 4、acyl_migration 5、asn_succinimide 3、lys_acylation 2、tyr_acylation 4（共享条目计入两处）。
+- 测试 `tests/test_literature.py::test_literature_covers_all_mechanism_references` 锁定「机理库 DOI 集合 == literature DOI 集合」。
 
-| 机理 | 样例 entry | 要点/条件示例 |
-| --- | --- | --- |
-| aspartimide | LIT-ASP-01 Kong 2025（综述）、LIT-ASP-02 Michels 2012、LIT-ASP-03 Lauer 1995 | 哌啶脱保护液 + 少量有机酸抑制；序列依赖（Asp-Gly/Asp-Ser 易感） |
-| diketopiperazine | LIT-DKP-01 Yang 2022、LIT-DKP-02 Wang 2022 | 2% DBU/5% 哌嗪/NMP 替代哌啶；Pro 在倒数第二位最易 DKP |
-| pyroglutamate | LIT-PYR-01 DiMarchi 1982、LIT-PYR-02 Orlowska 1987 | 弱酸催化 N 端 Gln 环化；序列依赖 |
-| racemization | LIT-RAC-01 Ye 2005、LIT-RAC-02 Palasek 2007 | DEPBT 低消旋；微波增强下需同时控消旋与 aspartimide |
-| oxidation | LIT-OXI-01 Huang 1999、LIT-OXI-02 Nandhini 2023 | K/R/B 裂解液 15–55% Met 亚砜；TFA 裂解可伴 S-烷基化 |
-| arg_sulfonyl_transfer | LIT-ARG-01 Stierandová 1994、LIT-ARG-02 Beck-Sickinger 1991 | Pmc→Trp 转移程度取决于残基间距；Arg 磺化原始报道 |
-| acyl_migration | LIT-ACYL-01 Martinez 1979、LIT-ACYL-02 Carpino 2005 | active ester 偶联 O-酰化（His 肽更明显）；TFA 脱保护促 N→O 迁移 |
-| asn_succinimide | LIT-ASN-01 Geiger & Clarke 1987、LIT-ASN-02 Clarke 1987 | 五元琥珀酰亚胺中间体；Asn-Gly 最易自发形成 |
-| lys_acylation | LIT-LYS-01 Isidro-Llobet 2009 | Lys ε-NH2 保护与正交性；保护不当致酰化支化 |
-| tyr_acylation | LIT-TYR-01 King 1990、LIT-TYR-02 Yang 2016 ch.3 | Reagent K（TFA/酚/水/苯硫甲醚/EDT）抑制烷基化；Tyr O-磺化框架 |
+## 4. 接入点（已实施）
 
-## 3. 确认后怎么接入（计划，未开始）
+| 位置 | 行为 |
+| --- | --- |
+| `rules/loader.py` | `_FILES` 加 `literature` → `rules_version` 以 ` / literature@2027-01-02.1` 结尾；`literature_entries()`；`validate_cross_links()` 校验 id/doi/points/`applies_to` 引用闭合 |
+| `report.py` | 每个触发的风险（第 2 节）与机理（第 5 节）下追加「文献要点」；每条显示 `id [状态] citation：要点；条件：k=v；范围：…`；状态为 `草稿—待人工核对` 或 `已人工核对（签署人，日期）` |
+| `store.py` | `MANUAL_TARGETS` 加 `literature`；`build_manual_entry` 对 `target=literature` 强制 `field=content_reviewed` 且 `author/note` 必填 |
+| `pipeline.py` | `apply_manual` 识别 `target=literature`（key 为存在的文献 id）并计入 `manual_entries`（第 7 节留痕）；不改写 `literature.yaml` |
+| `desktop_server.py` | `/api/evidence` 新增 `literature` 分节（35 条，`sign_target=literature`，fields 含 要点/条件/范围/关联机理/关联风险/原文锚点，`verified` = `content_reviewed`）；`/api/annotate` 复用同一校验 |
+| `web/app/evidence.js` | 签署表单对 `literature` 固定 `content_reviewed`（`SIGN_FIELDS`），placeholder 适配 |
+| `cli.py` | `annotate --target literature --key LIT-… --field content_reviewed --value … --author … --note …` |
 
-1. 文件迁到 `pepsynth/rules/literature.yaml`；`loader._FILES` 增加之，版本进入 `rules_version`（会改变现有断言，需要同步测试/README/桌面测试）。
-2. `report.py`：在触发机理/风险的「证据」处按 `applies_to` 附「文献要点」；草稿带「草稿—待人工核对」标签，已核对显示「已核对（Ian，日期）」。
-3. `/evidence/` 证据库新增 literature 分节；是否把 `content_reviewed` 纳入 `annotate` 签署（需确认）。
-4. CLI：`python -m pepsynth literature [--id/--doi/--mechanism]` 查询。
-5. 测试：id/DOI 唯一、`applies_to` 引用闭合、`content_reviewed` 与签署字段一致、`anchors.sections` 存在于 toc YAML。
+## 5. 验证
 
-## 4. 待确认
-
-- schema 字段名与粒度是否 OK（尤其 `points[].conditions/scope` 用自由文本还是结构化字段）？
-- 首版只做 20 条样例，还是把剩余 18 条一并补齐（共 38 条）？
-- `content_reviewed` 是否接入 `/evidence/` 签署流程？
-- 是否让 `literature@...` 进入 `rules_version`？
+- `pytest`：**567 passed, 1 skipped**（新增 `tests/test_literature.py` 8 项 + `tests/test_desktop.py` 签署/证据库同步）。
+- `/api/evidence`：10 个分节 161 条，其中 6 个可签署分节共 123 条（新增 literature 35 条）。
+- 报告 `analyze NGKY`：`LIT-ASN-01` 等对应条目以「草稿—待人工核对」出现并带结构化条件；签署 `LIT-ASN-01` 后该条翻「已人工核对（Ian，2027-01-02）」，其余仍草稿；未触发的 aspartimide 对应条目（LIT-ASP-*）不出现。

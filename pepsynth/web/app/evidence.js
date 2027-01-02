@@ -2,7 +2,8 @@
    并可在条目上人工签署（POST /api/annotate，只向工作区 manual.yaml 追加）。 */
 "use strict";
 
-var SIGN_TARGETS = ["protecting_group", "chelation_metal"];
+var SIGN_TARGETS = ["protecting_group", "chelation_metal", "literature"];
+var SIGN_FIELDS = { protecting_group: "verified", chelation_metal: "verified", literature: "content_reviewed" };
 
 var state = { sections: [], meta: null, depictionVersion: "" };
 
@@ -108,18 +109,20 @@ function renderSignForm(item, section) {
   var target = section.sign_target;
   if (!target) return null;
   var isSign = SIGN_TARGETS.indexOf(target) >= 0;
+  var isLit = target === "literature";
+  var signField = SIGN_FIELDS[target] || (isSign ? "verified" : "");
 
   var box = el("details", "sign");
   box.appendChild(el("summary", "", "人工签署（追加到 manual.yaml）"));
 
-  var field = textInput("text", isSign ? "verified" : "");
+  var field = textInput("text", isSign ? signField : "");
   field.readOnly = isSign;
-  field.placeholder = isSign ? "签署类固定 verified" : "字段名，如 实测值";
-  var value = textArea(isSign ? "核实结论（脱除条件/正交性）" : "填写内容");
+  field.placeholder = isSign ? "签署类固定 " + signField : "字段名，如 实测值";
+  var value = textArea(isSign ? (isLit ? "核对结论（要点/条件与原文一致等）" : "核实结论（脱除条件/正交性）") : "填写内容");
   var author = textInput("text");
   author.placeholder = isSign ? "必填：签署人" : "签署人（可空）";
   var date = textInput("date");
-  var note = textArea(isSign ? "必填：依据/来源（DOI/PMID/CSD/厂商）" : "依据/来源（可空）");
+  var note = textArea(isSign ? (isLit ? "必填：依据/来源（原文页码/节或 DOI）" : "必填：依据/来源（DOI/PMID/CSD/厂商）") : "依据/来源（可空）");
   var sequence = textInput("text", "*");
   var status = el("div", "status");
   var button = el("button", "primary", "追加签署");

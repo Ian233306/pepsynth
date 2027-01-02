@@ -24,9 +24,10 @@ MANUAL_FILENAME = "manual.yaml"
 INDEX_FILENAME = "index.json"
 
 MANUAL_TARGETS = (
-    "dimension", "risk", "mechanism", "profile", "protecting_group", "chelation_metal",
+    "dimension", "risk", "mechanism", "profile", "protecting_group", "chelation_metal", "literature",
 )
 SIGN_TARGETS = ("protecting_group", "chelation_metal")
+LITERATURE_SIGN_FIELD = "content_reviewed"
 
 MANUAL_TEMPLATE = """# 人工填写层：实测数据、文献先例、内部工艺参数。
 # 工具不会自动生成这些值；本文件由人维护，报告生成时合入并保留填写痕迹。
@@ -43,6 +44,10 @@ entries:
   #       value 写核实结论（脱除条件/正交性），note 写依据/来源（DOI/PMID/CSD/厂商），
   #       author/date 为签署人与日期，全部非空才生效；analyze 时已核实内容写成结论，
   #       未核实仍列入「待验证」（不写成结论）。签署只作用于该次报告，不改写 depiction.yaml。
+  #   literature → 文献要点人工核对签署：key 填文献条目 id（见 rules/literature.yaml，如 LIT-ASP-02），
+  #       field 固定填 content_reviewed，value 写核对结论（要点/条件与原文一致等），
+  #       note 写依据/来源（原文页码/节或 DOI），author/date 为签署人与日期，全部非空才生效；
+  #       未签署前报告中该条文献要点标「草稿—待人工核对」，不构成结论。
   # sequence 填裸序列或 ProForma 字符串；填 "*" 表示对所有序列生效。
   # 也可用 `python -m pepsynth annotate ...` 追加条目（自动留痕）。
   - sequence: "*"
@@ -134,6 +139,16 @@ def build_manual_entry(
             raise ValueError(
                 "protecting_group / chelation_metal 人工核实签署必须填写 --note（依据/来源，如 DOI/PMID/CSD/厂商）"
             )
+    elif target == "literature":
+        if field != LITERATURE_SIGN_FIELD:
+            raise ValueError(
+                "literature 用于文献要点人工核对签署，--field 固定填 content_reviewed；"
+                "--value 写核对结论（要点/条件与原文一致等），--note 写依据/来源（原文页码/节或 DOI）"
+            )
+        if not author.strip():
+            raise ValueError("literature 人工核对签署必须填写 --author（签署人）")
+        if not note.strip():
+            raise ValueError("literature 人工核对签署必须填写 --note（依据/来源，如原文页码/节或 DOI）")
     return {
         "sequence": (sequence or "").strip() or "*",
         "target": target,

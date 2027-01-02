@@ -743,7 +743,7 @@ def test_api_evidence_catalog(base: str) -> None:
     status, data = _get_json(_auth_url(base, "/api/evidence"))
     assert status == 200 and data["ok"] is True
     assert [section["key"] for section in data["sections"]] == [
-        "sequence_risks", "mechanisms", "residue_coverage", "strategies", "dimensions",
+        "sequence_risks", "mechanisms", "residue_coverage", "literature", "strategies", "dimensions",
         "coupling_reagents", "swelling_solvents", "protecting_groups", "chelation_metals",
     ]
     sections = {section["key"]: section for section in data["sections"]}
@@ -755,6 +755,12 @@ def test_api_evidence_catalog(base: str) -> None:
     assert first["to_verify"]
     assert len(sections["mechanisms"]["items"]) == 10
     assert len(sections["residue_coverage"]["items"]) == 20
+    lit_items = sections["literature"]["items"]
+    assert len(lit_items) == 35
+    assert sections["literature"]["sign_target"] == "literature"
+    # 文献要点 content_reviewed 初始全部为 false：证据库如实展示，不伪造已核对
+    assert all(item["verified"] is False for item in lit_items)
+    assert all(any(f["label"] == "要点" for f in item["fields"]) for item in lit_items)
     assert len(sections["strategies"]["items"]) == 11
     assert len(sections["dimensions"]["items"]) == 11
     assert len(sections["coupling_reagents"]["items"]) == 5
@@ -915,6 +921,37 @@ def test_api_annotate_appends_manual_entry(base: str, ws: Path) -> None:
     assert all(i["manual"] == [] for i in sections["strategies"]["items"])
 
 
+def test_api_annotate_literature_signing(base: str, ws: Path) -> None:
+    before = (ws / "manual.yaml").read_text(encoding="utf-8")
+    status, data = _post_json(
+        base,
+        "/api/annotate",
+        {
+            "target": "literature",
+            "key": "LIT-ASP-02",
+            "field": "content_reviewed",
+            "value": "要点/条件与原文 6.1.2 一致",
+            "author": "Ian",
+            "note": "SRC p.129",
+        },
+    )
+    assert status == 200 and data["ok"] is True
+    entry = data["entry"]
+    assert entry["target"] == "literature" and entry["key"] == "LIT-ASP-02"
+    assert entry["field"] == "content_reviewed" and entry["author"] == "Ian"
+    assert entry["note"] == "SRC p.129" and entry["date"] and entry["sequence"] == "*"
+    text = (ws / "manual.yaml").read_text(encoding="utf-8")
+    assert text.startswith(before.rstrip())  # 只追加
+    assert "LIT-ASP-02" in text and "content_reviewed" in text
+
+    status, catalog = _get_json(_auth_url(base, "/api/evidence"))
+    assert status == 200
+    sections = {section["key"]: section for section in catalog["sections"]}
+    item = next(i for i in sections["literature"]["items"] if i["id"] == "LIT-ASP-02")
+    assert [m["author"] for m in item["manual"]] == ["Ian"]
+    assert item["verified"] is False  # 签署只作用于报告，不改写 literature.yaml
+
+
 def test_api_annotate_rejects_invalid_payloads(base: str, ws: Path) -> None:
     before = (ws / "manual.yaml").read_text(encoding="utf-8")
     cases = [
@@ -931,6 +968,16 @@ def test_api_annotate_rejects_invalid_payloads(base: str, ws: Path) -> None:
             "verified",
         ),
         ({"target": "bogus", "key": "Mtt", "field": "verified", "value": "x"}, "target"),
+        # literature 文献要点人工核对签署：field 固定 content_reviewed，author/note 必填
+        (
+            {"target": "literature", "key": "LIT-ASP-01", "field": "verified", "value": "x", "author": "Ian", "note": "n"},
+            "content_reviewed",
+        ),
+        ({"target": "literature", "key": "LIT-ASP-01", "field": "content_reviewed", "value": "x", "note": "n"}, "--author"),
+        (
+            {"target": "literature", "key": "LIT-ASP-01", "field": "content_reviewed", "value": "x", "author": "Ian"},
+            "--note",
+        ),
         ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": "  "}, "不能为空"),
         ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": 5}, "必须是字符串"),
         ({"target": "risk", "key": "RSK-SID-01", "field": "f", "value": "x" * 2001}, "超过"),
@@ -966,6 +1013,7 @@ def test_evidence_page_offers_signing(base: str) -> None:
     assert status == 200
     assert "/api/annotate" in js and "人工签署" in js
     assert "sign_target" in js
+    assert "content_reviewed" in js and "literature" in js
 
     status, _, body = _get(_auth_url(base, "/evidence/"))
     html = body.decode("utf-8")

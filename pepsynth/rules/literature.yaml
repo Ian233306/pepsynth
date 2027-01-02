@@ -1,0 +1,1175 @@
+# 文献要点库（literature）。
+# 原则：
+# - 每条只收录规则库 mechanisms.yaml 已核验 DOI 的文献（35 条唯一 DOI，覆盖 38 处引用）；
+# - points[].text 是自写中文要点，不抄原文；conditions 只填文献明确给出的条件（键见 condition_keys），
+#   未提及则留空 {}，不推测；scope 写适用范围/边界；
+# - status.metadata_verified 表示书目元数据已 Crossref/PubMed 核对；
+#   status.content_reviewed 表示要点内容已由人对照原文核对并签署——本条文件初始全部为 false，
+#   签署通过 manual.yaml（annotate --target literature --field content_reviewed）追加，不改写本文件；
+# - anchors 指向 docs/literature/yang2016_side_reactions_toc.yaml 的章节/PDF 页，仅作交叉核对定位。
+version: 2027-01-02.1
+condition_keys:
+- sequence_context
+- resin
+- linker
+- protection
+- coupling_reagent
+- base
+- additive
+- acid
+- cleavage
+- solvent
+- temperature
+- time
+- stage
+entries:
+- id: LIT-ACYL-01
+  citation: Sohma Y et al. (2013) Synthesis of O-Acyl Isopeptides. The Chemical Record.
+  doi: 10.1002/tcr.201200023
+  pmid: '23512813'
+  kind: primary
+  points:
+  - text: O-酰基异肽在 Ser/Thr 羟基上形成 O-酰基键，可在中性水相下经 O→N 酰基迁移迅速转化为天然肽。
+    conditions:
+      stage: 中性水相 O→N 迁移
+    scope: O-酰基异肽化学
+  applies_to:
+    mechanisms:
+    - acyl_migration
+    risks:
+    - RSK-SID-07
+    residues:
+    - Ser
+    - Thr
+  anchors:
+  - book: yang2016
+    sections:
+    - '4.2'
+    pdf_pages:
+    - 83
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ACYL-02
+  citation: Panda SS et al. (2014) Traceless Chemical Ligation from S-, O-, and N-Acyl Isopeptides. Acc. Chem. Res.
+  doi: 10.1021/ar400242q
+  pmid: '24617996'
+  kind: review
+  points:
+  - text: 综述系统覆盖 S-/O-/N-酰基异肽的酰基迁移化学。
+    conditions: {}
+    scope: 酰基迁移综述
+  applies_to:
+    mechanisms:
+    - acyl_migration
+    risks:
+    - RSK-SID-07
+    residues:
+    - Ser
+    - Thr
+  anchors:
+  - book: yang2016
+    sections:
+    - '4.1'
+    - '4.2'
+    pdf_pages:
+    - 80
+    - 83
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ACYL-03
+  citation: Fischer PM et al. (1991) Solid-phase peptide synthesis without side-chain hydroxyl protection of threonine. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1991.tb01531.x
+  pmid: '1802865'
+  kind: primary
+  points:
+  - text: Thr 侧链未保护条件下的合成可行性研究；结论为所用条件下 Thr 侧链保护并非必需（仅 Thr、不含 Ser，未报告 O-酰化风险）。
+    conditions:
+      protection: Thr 侧链未保护
+    scope: 仅 Thr；边界明确不含 Ser
+  applies_to:
+    mechanisms:
+    - acyl_migration
+    risks:
+    - RSK-SID-07
+    residues:
+    - Thr
+  anchors:
+  - book: yang2016
+    sections:
+    - 8.2.2
+    pdf_pages:
+    - 208
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ACYL-04
+  citation: Martinez J et al. (1979) Side reactions in peptide synthesis. X. Prevention of O-acylation during coupling with active esters. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1979.tb01845.x
+  pmid: '422321'
+  kind: primary
+  points:
+  - text: Ser/Thr/Tyr 侧链羟基在 active ester 偶联中可被 O-酰化（His 肽中尤其明显）；2,4-二硝基苯酚/五氯苯酚可有效抑制。
+    conditions:
+      coupling_reagent: active ester 偶联
+      additive: 2,4-二硝基苯酚 / 五氯苯酚（抑制）
+      sequence_context: His 肽中更明显
+    scope: Ser/Thr/Tyr O-酰化与抑制
+  applies_to:
+    mechanisms:
+    - acyl_migration
+    - tyr_acylation
+    risks:
+    - RSK-SID-07
+    - RSK-TYR-01
+    residues:
+    - Ser
+    - Thr
+    - Tyr
+  anchors:
+  - book: yang2016
+    sections:
+    - 8.2.2
+    - '4.1'
+    pdf_pages:
+    - 208
+    - 80
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ACYL-05
+  citation: Carpino LA et al. (2005) Dramatically enhanced N→O acyl migration during the trifluoroacetic acid-based deprotection step in solid phase peptide synthesis. Tetrahedron Letters.
+  doi: 10.1016/j.tetlet.2004.12.089
+  kind: primary
+  points:
+  - text: Ser/Thr 的 N→O 酰基迁移程度依赖序列，在 Fmoc/Bsmoc SPPS 的 TFA 脱保护条件下即可产生大量 depsipeptide 副产物。
+    conditions:
+      protection: Fmoc/Bsmoc
+      cleavage: TFA 脱保护
+    scope: N→O 酰基迁移
+  applies_to:
+    mechanisms:
+    - acyl_migration
+    risks:
+    - RSK-SID-07
+    residues:
+    - Ser
+    - Thr
+  anchors:
+  - book: yang2016
+    sections:
+    - '4.1'
+    pdf_pages:
+    - 80
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ARG-01
+  citation: Stierandova A et al. (1994) Sequence-dependent modification of Trp by the Pmc protecting group of Arg during TFA deprotection. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1994.tb00373.x
+  pmid: '8138350'
+  kind: primary
+  points:
+  - text: Pmc 保护基在 TFA 脱保护时可向 Trp 侧链转移，转移程度取决于两残基间距，现用清除剂不能完全阻止。
+    conditions:
+      cleavage: TFA 脱保护
+      sequence_context: Arg(Pmc) 与 Trp 邻近（间距相关）
+    scope: Arg 磺酰基转移
+  applies_to:
+    mechanisms:
+    - arg_sulfonyl_transfer
+    - tyr_acylation
+    risks:
+    - RSK-ARG-01
+    - RSK-TYR-01
+    residues:
+    - Arg
+    - Trp
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.8'
+    pdf_pages:
+    - 67
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ARG-02
+  citation: Beck-Sickinger AG et al. (1991) Sulfonation of arginine residues as side reaction in Fmoc-peptide synthesis. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1991.tb01405.x
+  pmid: '1938103'
+  kind: primary
+  points:
+  - text: Fmoc 合成中 Arg 残基被磺酰化修饰副反应的原始报道。
+    conditions:
+      stage: Fmoc-SPPS
+    scope: Arg 磺化
+  applies_to:
+    mechanisms:
+    - arg_sulfonyl_transfer
+    - tyr_acylation
+    risks:
+    - RSK-ARG-01
+    - RSK-TYR-01
+    residues:
+    - Arg
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.8'
+    pdf_pages:
+    - 67
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ARG-03
+  citation: Carpino LA et al. (1993) The 2,2,4,6,7-pentamethyldihydrobenzofuran-5-sulfonyl group (Pbf) as arginine side chain protectant. Tetrahedron Letters.
+  doi: 10.1016/s0040-4039(00)61487-9
+  kind: primary
+  points:
+  - text: Pbf 保护基的原始引入文献，可作为该保护基化学行为的基准来源。
+    conditions:
+      protection: Pbf
+    scope: Arg 侧链保护基基准
+  applies_to:
+    mechanisms:
+    - arg_sulfonyl_transfer
+    risks:
+    - RSK-ARG-01
+    residues:
+    - Arg
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.8'
+    pdf_pages:
+    - 67
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ARG-04
+  citation: 'Haug BE et al. (2002) Synthesis of a 2-arylsulphonylated tryptophan: the antibacterial activity of bovine lactoferricin peptides containing Trp(2-Pmc). J. Peptide Sci.'
+  doi: 10.1002/psc.404
+  pmid: '12148780'
+  kind: primary
+  points:
+  - text: 合成并鉴定 Trp(2-Pmc)：Pmc 连接在吲哚 C2（2-位磺酰化），吲哚 N–H 保留。
+    conditions:
+      sequence_context: Trp(2-Pmc) 结构
+    scope: Pmc→Trp C2 磺酰化结构证据
+  applies_to:
+    mechanisms:
+    - arg_sulfonyl_transfer
+    risks:
+    - RSK-ARG-01
+    residues:
+    - Arg
+    - Trp
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.8'
+    pdf_pages:
+    - 67
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASN-01
+  citation: Geiger T & Clarke S (1987) Deamidation, isomerization, and racemization at asparaginyl and aspartyl residues in peptides. Succinimide-linked reactions that contribute to protein degradation. J. Biol. Chem. 262:785-794.
+  doi: 10.1016/S0021-9258(19)75855-4
+  kind: primary
+  points:
+  - text: Asn/Asp 经五元琥珀酰亚胺中间体发生脱酰胺、α/β-Asp（isoAsp）异构与消旋（奠基机理）。
+    conditions: {}
+    scope: 琥珀酰亚胺路径
+  applies_to:
+    mechanisms:
+    - asn_succinimide
+    risks:
+    - RSK-SID-08
+    residues:
+    - Asn
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - '6.2'
+    - 6.2.1
+    pdf_pages:
+    - 139
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASN-02
+  citation: Clarke S (1987) Propensity for spontaneous succinimide formation from aspartyl and asparaginyl residues in cellular proteins. Int. J. Pept. Protein Res. 30:808-821.
+  doi: 10.1111/j.1399-3011.1987.tb03390.x
+  kind: primary
+  points:
+  - text: Asn-Gly 最易自发形成琥珀酰亚胺（序列依赖）。
+    conditions:
+      sequence_context: Asn-Gly
+    scope: 序列依赖
+  applies_to:
+    mechanisms:
+    - asn_succinimide
+    risks:
+    - RSK-SID-08
+    residues:
+    - Asn
+  anchors:
+  - book: yang2016
+    sections:
+    - 6.2.1
+    - 6.2.2
+    pdf_pages:
+    - 139
+    - 142
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASN-03
+  citation: Patel K & Borchardt RT (1990) Chemical pathways of peptide degradation. III. Effect of primary sequence on the pathways of deamidation of asparaginyl residues in hexapeptides. Pharm. Res. 7:787-793.
+  doi: 10.1023/A:1015999012852
+  kind: primary
+  points:
+  - text: 六肽模型证明一级序列（Asn-Gly 最快）决定脱酰胺路径与速率。
+    conditions:
+      sequence_context: 六肽模型（Asn-Gly 最快）
+    scope: 一级序列决定路径与速率
+  applies_to:
+    mechanisms:
+    - asn_succinimide
+    risks:
+    - RSK-SID-08
+    residues:
+    - Asn
+  anchors:
+  - book: yang2016
+    sections:
+    - 6.2.1
+    - 6.2.2
+    pdf_pages:
+    - 139
+    - 142
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASP-01
+  citation: Kong MJW et al. (2025) Aspartimide Formation and Its Prevention in Fmoc Chemistry Solid Phase Peptide Synthesis. ChemBioChem.
+  doi: 10.1002/cbic.202500490
+  pmid: '40857621'
+  kind: review
+  points:
+  - text: 综述覆盖酯型/非酯型 Asp 侧链保护基、主链保护基（Dmb/Hmb）以及非碱性条件下可脱除的 Fmoc 替代基团。
+    conditions: {}
+    scope: aspartimide 形成与抑制综述
+  applies_to:
+    mechanisms:
+    - aspartimide
+    risks:
+    - RSK-SID-01
+    - RSK-SID-02
+    - RSK-SID-03
+    residues:
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - '6.1'
+    - 6.1.1
+    - 6.1.2
+    pdf_pages:
+    - 121
+    - 123
+    - 129
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASP-02
+  citation: Michels T et al. (2012) Acid-Mediated Prevention of Aspartimide Formation in Solid Phase Peptide Synthesis. Organic Letters.
+  doi: 10.1021/ol3007925
+  pmid: '23025410'
+  kind: primary
+  points:
+  - text: 在哌啶 Fmoc 脱除液中加入少量有机酸可显著抑制 aspartimide，且效果与酸强度几乎无关。
+    conditions:
+      base: 哌啶
+      additive: 少量有机酸
+    scope: Fmoc-SPPS 抑制策略
+  applies_to:
+    mechanisms:
+    - aspartimide
+    risks:
+    - RSK-SID-01
+    - RSK-SID-02
+    - RSK-SID-03
+    residues:
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - 6.1.2
+    pdf_pages:
+    - 129
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASP-03
+  citation: Packman LC et al. (1995) N-2-hydroxy-4-methoxybenzyl (Hmb) backbone protection strategy prevents double aspartimide formation in a 'difficult' peptide sequence. Tetrahedron Letters.
+  doi: 10.1016/0040-4039(95)01522-1
+  kind: primary
+  points:
+  - text: Hmb 主链酰胺保护可防止困难序列中的双 aspartimide 形成（原始证据）。
+    conditions:
+      protection: Hmb 主链酰胺保护
+    scope: 困难序列
+  applies_to:
+    mechanisms:
+    - aspartimide
+    risks:
+    - RSK-SID-01
+    - RSK-SID-02
+    - RSK-SID-03
+    residues:
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - 6.1.2
+    pdf_pages:
+    - 129
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-ASP-04
+  citation: Lauer JL et al. (1995) Sequence dependence of aspartimide formation during 9-fluorenylmethoxycarbonyl solid-phase peptide synthesis. Letters in Peptide Science.
+  doi: 10.1007/bf00117955
+  kind: primary
+  points:
+  - text: aspartimide 形成具序列依赖性，Asp-Gly/Asp-Ser 等易感基序更易发生。
+    conditions:
+      sequence_context: Asp-Gly/Asp-Ser 等易感基序
+    scope: -Asp-Xaa- 序列依赖
+  applies_to:
+    mechanisms:
+    - aspartimide
+    risks:
+    - RSK-SID-01
+    - RSK-SID-02
+    - RSK-SID-03
+    residues:
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - 6.1.1
+    pdf_pages:
+    - 123
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-DKP-01
+  citation: Yang Y et al. (2022) Optimized Fmoc-Removal Strategy to Suppress the Traceless and Conventional Diketopiperazine Formation in Solid-Phase Peptide Synthesis. ACS Omega.
+  doi: 10.1021/acsomega.2c00214
+  pmid: '35449974'
+  kind: primary
+  points:
+  - text: DKP 高度序列依赖，仲氨基酸（Pro）极易发生，主要由仲胺介导的 Fmoc 脱除引发；改用 2% DBU/5% 哌嗪/NMP 可显著降低。
+    conditions:
+      base: 2% DBU / 5% 哌嗪（NMP）
+      sequence_context: 倒数第二位 Pro
+    scope: 二肽阶段 DKP 抑制
+  applies_to:
+    mechanisms:
+    - diketopiperazine
+    risks:
+    - RSK-SID-04
+    - RSK-NNA-03
+    residues:
+    - Pro
+  anchors:
+  - book: yang2016
+    sections:
+    - '1.10'
+    pdf_pages:
+    - 27
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-DKP-02
+  citation: Wang J et al. (2022) Mechanistic Study of Diketopiperazine Formation during Solid-Phase Peptide Synthesis of Tirzepatide. ACS Omega.
+  doi: 10.1021/acsomega.2c05915
+  pmid: '36570276'
+  kind: primary
+  points:
+  - text: DKP 主要发生在 Fmoc 脱保护与偶联后陈化阶段；倒数第二位为 Pro 的中间体最易发生；给出 DFT 过渡态解释与抑制策略（Bsmoc、Oxyma 添加剂）。
+    conditions:
+      stage: Fmoc 脱保护与偶联后陈化
+      sequence_context: 倒数第二位 Pro
+    scope: Tirzepatide SPPS
+  applies_to:
+    mechanisms:
+    - diketopiperazine
+    risks:
+    - RSK-SID-04
+    - RSK-NNA-03
+    residues:
+    - Pro
+  anchors:
+  - book: yang2016
+    sections:
+    - '1.10'
+    pdf_pages:
+    - 27
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-DKP-03
+  citation: Pedroso E et al. (1986) Diketopiperazine formation in solid phase peptide synthesis using p-alkoxybenzyl ester resins and Fmoc-amino acids. Tetrahedron Letters.
+  doi: 10.1016/s0040-4039(00)84089-7
+  kind: primary
+  points:
+  - text: 使用 p-烷氧基苄酯型树脂与 Fmoc-氨基酸时，二肽树脂上可发生 DKP 成环（经典情形）。
+    conditions:
+      resin: p-烷氧基苄酯型树脂（Fmoc-AA）
+    scope: 二肽树脂/苄酯型 linker
+  applies_to:
+    mechanisms:
+    - diketopiperazine
+    risks:
+    - RSK-SID-04
+    - RSK-NNA-03
+    residues:
+    - Pro
+  anchors:
+  - book: yang2016
+    sections:
+    - '1.10'
+    pdf_pages:
+    - 27
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-LYS-01
+  citation: Isidro-Llobet A, Alvarez M, Albericio F (2009) Amino Acid-Protecting Groups. Chem. Rev. 109:2455-2504.
+  doi: 10.1021/cr800323s
+  kind: review
+  points:
+  - text: 权威侧链保护综述：Lys ε-NH2 的 Boc/Fmoc/Alloc/ivDde/Mtt 等保护与正交性；ε-保护不当即致酰化支化。
+    conditions:
+      protection: Boc/Fmoc/Alloc/ivDde/Mtt
+    scope: Lys ε-保护与正交性
+  applies_to:
+    mechanisms:
+    - lys_acylation
+    risks:
+    - RSK-LYS-01
+    residues:
+    - Lys
+  anchors:
+  - book: yang2016
+    sections:
+    - '7.4'
+    pdf_pages:
+    - 180
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-LYS-02
+  citation: 'Aguilar et al. (2024) N-Substituted Iminothiolane (NIT): A Promising Strategy for Protecting Lysine Side Chains for Solid-Phase Peptide Chemistry. Org. Lett. 26:8922-8927.'
+  doi: 10.1021/acs.orglett.4c03389
+  kind: primary
+  points:
+  - text: 新型 Lys ε-氨基保护基 NIT，Fmoc 兼容、防 ε-酰化/支化、无 DDE 类迁移。
+    conditions:
+      protection: NIT（N-取代亚氨基硫烷）
+    scope: Lys 侧链保护新策略
+  applies_to:
+    mechanisms:
+    - lys_acylation
+    risks:
+    - RSK-LYS-01
+    residues:
+    - Lys
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-OXI-01
+  citation: 'Nandhini KP et al. (2023) Methionine-Containing Peptides: Avoiding Secondary Reactions in the Final Global Deprotection. ACS Omega.'
+  doi: 10.1021/acsomega.3c01058
+  pmid: '37151509'
+  kind: primary
+  points:
+  - text: TFA 裂解可伴随 Met(O) 与 S-烷基化（依裂解液/清除剂条件而异）；新裂解液对含 Cys 与 Trp 的敏感序列同样适用。
+    conditions:
+      cleavage: TFA 全局脱保护（依裂解液/清除剂）
+    scope: 含 Met/Cys/Trp 序列
+  applies_to:
+    mechanisms:
+    - oxidation
+    risks:
+    - RSK-OXI-01
+    - RSK-OXI-02
+    - RSK-OXI-03
+    residues:
+    - Met
+    - Cys
+    - Trp
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.10'
+    - '9.2'
+    pdf_pages:
+    - 73
+    - 223
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-OXI-02
+  citation: Huang H et al. (1999) A cleavage cocktail for methionine-containing peptides. J. Peptide Res.
+  doi: 10.1034/j.1399-3011.1999.00059.x
+  pmid: '10424350'
+  kind: primary
+  points:
+  - text: 常用裂解液 K/R/B 所得粗肽有 15%–55% 为甲硫氨酸亚砜形式；新配方（Reagent H）可消除。
+    conditions:
+      cleavage: TFA 裂解液 K/R/B（对比 Reagent H）
+    scope: 含 Met 肽裂解
+  applies_to:
+    mechanisms:
+    - oxidation
+    risks:
+    - RSK-OXI-01
+    - RSK-OXI-02
+    - RSK-OXI-03
+    residues:
+    - Met
+  anchors:
+  - book: yang2016
+    sections:
+    - '9.2'
+    pdf_pages:
+    - 223
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-OXI-03
+  citation: Yang Y (2016) Peptide Oxidation/Reduction Side Reactions. Side Reactions in Peptide Synthesis (Elsevier), pp. 217–233.
+  doi: 10.1016/b978-0-12-801009-9.00009-4
+  pmid: 不适用（专著章节）
+  kind: book_chapter
+  points:
+  - text: 书章系统覆盖 Met/Trp/Cys 氧化还原副反应。
+    conditions: {}
+    scope: 氧化/还原副反应综述
+  applies_to:
+    mechanisms:
+    - oxidation
+    risks:
+    - RSK-OXI-01
+    - RSK-OXI-02
+    - RSK-OXI-03
+    residues:
+    - Met
+    - Trp
+    - Cys
+  anchors:
+  - book: yang2016
+    sections:
+    - '9.1'
+    - '9.2'
+    - '9.3'
+    - '9.4'
+    - '9.5'
+    pdf_pages:
+    - 217
+    - 230
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-PYR-01
+  citation: DiMarchi RD et al. (1982) Weak acid-catalyzed pyrrolidone carboxylic acid formation from glutamine during solid phase peptide synthesis. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1982.tb03027.x
+  pmid: '7118385'
+  kind: primary
+  points:
+  - text: SPPS 中 Gln 在弱酸催化下环化为焦谷氨酸的直接证据。
+    conditions:
+      acid: 弱酸催化
+      sequence_context: N 端 Gln
+    scope: N 端 Gln 焦谷氨酸化
+  applies_to:
+    mechanisms:
+    - pyroglutamate
+    risks:
+    - RSK-SID-05
+    - RSK-SID-06
+    residues:
+    - Gln
+  anchors:
+  - book: yang2016
+    sections:
+    - '6.3'
+    pdf_pages:
+    - 146
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-PYR-02
+  citation: Orlowska A et al. (1987) Sequence dependence in the formation of pyroglutamyl peptides in solid phase peptide synthesis. Int. J. Peptide Protein Res.
+  doi: 10.1111/j.1399-3011.1987.tb03322.x
+  kind: primary
+  points:
+  - text: 确认 N 端 Gln 焦谷氨酰化具有序列依赖性。
+    conditions:
+      sequence_context: N 端 Gln
+    scope: 序列依赖
+  applies_to:
+    mechanisms:
+    - pyroglutamate
+    risks:
+    - RSK-SID-05
+    - RSK-SID-06
+    residues:
+    - Gln
+  anchors:
+  - book: yang2016
+    sections:
+    - '6.3'
+    pdf_pages:
+    - 146
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-PYR-03
+  citation: D'Hondt M et al. (2014) Related impurities in peptide medicines. J. Pharm. Biomed. Anal.
+  doi: 10.1016/j.jpba.2014.06.012
+  pmid: '25044089'
+  kind: review
+  points:
+  - text: 综述把 pyroglutamate、DKP、succinimide（aspartimide）与 β-消除并列为典型多肽杂质，并覆盖 Fmoc 脱除导致的消旋与侧链氧化。
+    conditions: {}
+    scope: 多肽药物相关杂质综述
+  applies_to:
+    mechanisms:
+    - pyroglutamate
+    risks:
+    - RSK-SID-05
+    - RSK-SID-06
+    residues:
+    - Gln
+    - Glu
+  anchors:
+  - book: yang2016
+    sections:
+    - '6.2'
+    - '6.3'
+    - '1.10'
+    pdf_pages:
+    - 139
+    - 146
+    - 27
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-RAC-01
+  citation: Kaiser T et al. (1996) Racemization studies of Fmoc-Cys(Trt)-OH during stepwise Fmoc-Solid phase peptide synthesis. Tetrahedron Letters.
+  doi: 10.1016/0040-4039(95)02406-9
+  kind: primary
+  points:
+  - text: Fmoc-Cys(Trt)-OH 在逐步 Fmoc-SPPS 中消旋的专门研究。
+    conditions:
+      sequence_context: Cys
+      protection: Trt
+    scope: Cys 位点消旋
+  applies_to:
+    mechanisms:
+    - racemization
+    risks:
+    - RSK-RAC-01
+    - RSK-RAC-02
+    residues:
+    - Cys
+  anchors:
+  - book: yang2016
+    sections:
+    - 11.2.1
+    pdf_pages:
+    - 260
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-RAC-02
+  citation: Yang Y et al. (2022) Suppression of Simultaneous Fmoc-His(Trt)-OH Racemization and Nα-DIC-Endcapping in Solid-Phase Peptide Synthesis through Design of Experiments and Its Implication for an Amino Acid Activation Strategy in Peptide Synthesis. Org. Process Res. Dev.
+  doi: 10.1021/acs.oprd.2c00144
+  kind: primary
+  points:
+  - text: His 位点消旋及其与 Nα-DIC 封端/偶联活化策略的关联（DoE 研究）。
+    conditions:
+      sequence_context: His
+      stage: 偶联活化
+    scope: His 消旋与活化策略
+  applies_to:
+    mechanisms:
+    - racemization
+    risks:
+    - RSK-RAC-01
+    - RSK-RAC-02
+    residues:
+    - His
+  anchors:
+  - book: yang2016
+    sections:
+    - '11.2'
+    - 11.3.3
+    pdf_pages:
+    - 260
+    - 275
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-RAC-03
+  citation: Ye YH et al. (2005) DEPBT as an efficient coupling reagent for amide bond formation with remarkable resistance to racemization. Biopolymers (Peptide Science).
+  doi: 10.1002/bip.20201
+  pmid: '15627282'
+  kind: primary
+  points:
+  - text: DEPBT 作偶联试剂对消旋有显著抗性，支撑「偶联试剂种类显著影响消旋程度」。
+    conditions:
+      coupling_reagent: DEPBT
+    scope: 低消旋偶联试剂选择
+  applies_to:
+    mechanisms:
+    - racemization
+    risks:
+    - RSK-RAC-01
+    - RSK-RAC-02
+    residues:
+    - His
+    - Cys
+  anchors:
+  - book: yang2016
+    sections:
+    - 11.3.3
+    pdf_pages:
+    - 275
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-RAC-04
+  citation: Palasek SA et al. (2007) Limiting racemization and aspartimide formation in microwave-enhanced Fmoc solid phase peptide synthesis. J. Peptide Sci.
+  doi: 10.1002/psc.804
+  pmid: '17121420'
+  kind: primary
+  points:
+  - text: 微波增强 Fmoc-SPPS 中需同时控制消旋与 aspartimide 形成。
+    conditions:
+      stage: 微波增强 Fmoc-SPPS
+    scope: 消旋与 aspartimide 两类副反应
+  applies_to:
+    mechanisms:
+    - racemization
+    risks:
+    - RSK-RAC-01
+    - RSK-RAC-02
+    residues:
+    - His
+    - Cys
+    - Asp
+  anchors:
+  - book: yang2016
+    sections:
+    - 11.2.3
+    - '6.1'
+    pdf_pages:
+    - 267
+    - 121
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-TYR-01
+  citation: King DS, Fields CG, Fields GB (1990) A cleavage method which minimizes side reactions following Fmoc solid phase peptide synthesis. Int. J. Pept. Protein Res. 36:255-266.
+  doi: 10.1111/j.1399-3011.1990.tb00976.x
+  kind: primary
+  points:
+  - text: TFA 裂解致 Tyr/Trp/Met/Cys 烷基化、叔丁基化等；Reagent K（TFA/酚/水/硫代苯甲醚/EDT）抑制。
+    conditions:
+      cleavage: TFA 裂解
+      additive: Reagent K（TFA/酚/水/硫代苯甲醚/EDT）
+    scope: Tyr/Trp/Met/Cys 裂解副反应
+  applies_to:
+    mechanisms:
+    - tyr_acylation
+    risks:
+    - RSK-TYR-01
+    residues:
+    - Tyr
+    - Trp
+    - Met
+    - Cys
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.1'
+    - '3.6'
+    - '3.11'
+    pdf_pages:
+    - 48
+    - 62
+    - 75
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-TYR-02
+  citation: Fields GB, Noble RL (1990) Solid phase peptide synthesis utilizing 9-fluorenylmethoxycarbonyl amino acids. Int. J. Pept. Protein Res. 35:161-214.
+  doi: 10.1111/j.1399-3011.1990.tb00939.x
+  kind: review
+  points:
+  - text: 权威 Fmoc-SPPS 综述：Tyr 侧链 tBu 保护与合成/裂解副反应框架。
+    conditions:
+      protection: Tyr 侧链 tBu
+    scope: Fmoc-SPPS 综述
+  applies_to:
+    mechanisms:
+    - tyr_acylation
+    risks:
+    - RSK-TYR-01
+    residues:
+    - Tyr
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-TYR-03
+  citation: Guy et al. (1997) [5] Trifluoroacetic acid cleavage and deprotection of resin-bound peptides following synthesis by Fmoc chemistry. Methods Enzymol. 289:67-83.
+  doi: 10.1016/S0076-6879(97)89044-1
+  kind: review
+  points:
+  - text: TFA 裂解/脱保护方案与副反应控制（Tyr/Trp 烷基化等）。
+    conditions:
+      cleavage: TFA 裂解/脱保护
+    scope: 裂解方案与副反应控制
+  applies_to:
+    mechanisms:
+    - tyr_acylation
+    risks:
+    - RSK-TYR-01
+    residues:
+    - Tyr
+    - Trp
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）
+- id: LIT-TYR-04
+  citation: 'Yang Yi (2016) Peptide Global Deprotection/Scavenger-Induced Side Reactions. In: Side Reactions in Peptide Synthesis (Elsevier), ch.3, 43-75.'
+  doi: 10.1016/B978-0-12-801009-9.00003-3
+  pmid: 不适用（专著章节）
+  kind: book_chapter
+  points:
+  - text: 权威书章：全局脱保护/清除剂诱导副反应，含 Ser/Thr/Tyr 羟基磺化（O-磺化）与 Arg 磺酰基转移；Tyr O-磺化的框架来源。
+    conditions:
+      cleavage: TFA 全局脱保护/清除剂
+    scope: Tyr O-磺化、Arg 磺酰基转移框架
+  applies_to:
+    mechanisms:
+    - tyr_acylation
+    risks:
+    - RSK-TYR-01
+    residues:
+    - Tyr
+    - Ser
+    - Thr
+    - Arg
+  anchors:
+  - book: yang2016
+    sections:
+    - '3.1'
+    - '3.2'
+    - '3.3'
+    - '3.4'
+    - '3.5'
+    - '3.6'
+    - '3.7'
+    - '3.8'
+    - '3.9'
+    - '3.10'
+    - '3.11'
+    pdf_pages:
+    - 48
+    - 75
+    note: 相关章节（交叉核对，非原文出处）
+  status:
+    metadata_verified: true
+    metadata_verified_on: '2026-12-29'
+    content_reviewed: false
+    content_reviewed_by: ''
+    content_reviewed_on: ''
+    draft_source: 规则库 mechanisms.yaml 的 pathway/description 与 references 注释回填（AI 整理草稿，待 Ian 对照原文核对并签署）

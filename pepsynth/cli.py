@@ -147,6 +147,7 @@ def _cmd_annotate(args: argparse.Namespace) -> int:
         sequence=args.sequence,
     )
     sign_target = args.target in SIGN_TARGETS
+    lit_sign = args.target == "literature"
     store = ReportStore(Path(args.out))
     append_manual_entry(store.manual_path, entry)
     print(f"已追加到 {store.manual_path}")
@@ -154,6 +155,8 @@ def _cmd_annotate(args: argparse.Namespace) -> int:
     print("下次 analyze 时合入报告并保留痕迹（第 6 节）。")
     if sign_target:
         print("  保护基/金属元数据：已核实内容写成结论，未核实仍列入「待验证」。")
+    elif lit_sign:
+        print("  文献要点：签署后报告中该条标「已人工核对（签署人，日期）」，未签署前为「草稿—待人工核对」。")
     return 0
 
 
@@ -464,16 +467,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_annotate = sub.add_parser(
         "annotate",
-        help="向 manual.yaml 追加人工填写/标注（自动留痕）；target=protecting_group|chelation_metal 为保护基/金属元数据核实签署",
+        help="向 manual.yaml 追加人工填写/标注（自动留痕）；target=protecting_group|chelation_metal 为保护基/金属元数据核实签署，target=literature 为文献要点人工核对签署",
     )
     p_annotate.add_argument("--target", required=True,
                             choices=["dimension", "risk", "mechanism", "profile",
-                                     "protecting_group", "chelation_metal"],
-                            help="填写对象类型（protecting_group/chelation_metal：保护基/金属元数据人工核实签署）")
+                                     "protecting_group", "chelation_metal", "literature"],
+                            help="填写对象类型（protecting_group/chelation_metal：保护基/金属元数据人工核实签署；literature：文献要点人工核对签署）")
     p_annotate.add_argument("--key", required=True,
-                            help="维度 key / 风险编号 / 机理 key / 档案字段名 / 保护基名（如 Mtt）/ 金属元素（如 Ga）")
+                            help="维度 key / 风险编号 / 机理 key / 档案字段名 / 保护基名（如 Mtt）/ 金属元素（如 Ga）/ 文献条目 id（如 LIT-ASP-02）")
     p_annotate.add_argument("--field", required=True,
-                            help="字段名，如 实测裂解收率；protecting_group/chelation_metal 固定填 verified")
+                            help="字段名，如 实测裂解收率；protecting_group/chelation_metal 固定填 verified；literature 固定填 content_reviewed")
     p_annotate.add_argument("--value", required=True,
                             help="填写内容；protecting_group/chelation_metal 写核实结论（脱除条件/正交性）")
     p_annotate.add_argument("--author", default="", help="填写人（protecting_group/chelation_metal 必填，作为签署人）")

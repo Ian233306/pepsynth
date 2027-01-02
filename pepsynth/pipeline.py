@@ -12,7 +12,7 @@ from .models import AnalysisContext, ManualEntry, MechanismRef, Report
 from .parsing import parse_sequence
 from .physchem import build_profile
 from .properties import build_property_section
-from .rules.loader import mechanisms, rules_version
+from .rules.loader import literature_entries, mechanisms, rules_version
 from .scan import scan
 from .strategy import select
 
@@ -96,6 +96,9 @@ def apply_manual(
             applied.append(entry)
         elif entry.target in ("protecting_group", "chelation_metal"):
             if structure is not None and sign_structure_metadata(structure, entry):
+                applied.append(entry)
+        elif entry.target == "literature":
+            if entry.key in {str(e.get("id", "")) for e in literature_entries()}:
                 applied.append(entry)
     return applied
 
