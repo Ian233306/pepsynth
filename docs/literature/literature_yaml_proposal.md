@@ -57,6 +57,6 @@ entries:
 
 ## 5. 验证
 
-- `pytest`：**567 passed, 1 skipped**（新增 `tests/test_literature.py` 8 项 + `tests/test_desktop.py` 签署/证据库同步）。
+- `pytest`：**568 passed, 1 skipped**（新增 `tests/test_literature.py` 9 项 + `tests/test_desktop.py` 签署/证据库同步）；loader `validate_cross_links` 强制 `conditions` 为结构化字典且键属于 `condition_keys` 白名单、`scope` 非空（非法条件键即拒）。
 - `/api/evidence`：10 个分节 161 条，其中 6 个可签署分节共 123 条（新增 literature 35 条）。
 - 报告 `analyze NGKY`：`LIT-ASN-01` 等对应条目以「草稿—待人工核对」出现并带结构化条件；签署 `LIT-ASN-01` 后该条翻「已人工核对（Ian，2027-01-02）」，其余仍草稿；未触发的 aspartimide 对应条目（LIT-ASP-*）不出现。

@@ -143,3 +143,21 @@ def test_literature_unknown_key_not_applied() -> None:
     )
     rep = analyze("NGKY", AnalysisContext(), manual=[bad])
     assert rep.manual_entries == []
+
+
+def test_validate_cross_links_rejects_unstructured_condition(monkeypatch) -> None:
+    import copy
+
+    from pepsynth.rules import loader as loader_mod
+
+    real_load = loader_mod.load
+
+    def fake_load(name: str):
+        doc = copy.deepcopy(real_load(name))
+        if name == "literature":
+            doc["entries"][0]["points"][0]["conditions"] = {"unknown_key": "x"}
+        return doc
+
+    monkeypatch.setattr(loader_mod, "load", fake_load)
+    with pytest.raises(RuntimeError, match="白名单"):
+        loader_mod.validate_cross_links()

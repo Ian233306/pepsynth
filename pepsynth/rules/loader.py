@@ -109,7 +109,9 @@ def validate_cross_links() -> None:
                     elif target.suffix.lower() not in {".svg", ".png"}:
                         problems.append(f"机理 {key} 的示意图仅支持 svg/png：{rel}")
     lit_ids: set[str] = set()
-    for entry in load("literature").get("entries") or []:
+    lit_doc = load("literature")
+    cond_keys = set(lit_doc.get("condition_keys") or [])
+    for entry in lit_doc.get("entries") or []:
         eid = str(entry.get("id") or "").strip()
         if not eid:
             problems.append("literature 条目缺少 id")
@@ -122,6 +124,20 @@ def validate_cross_links() -> None:
         points = entry.get("points") or []
         if not points or not all(isinstance(p, dict) and str(p.get("text") or "").strip() for p in points):
             problems.append(f"literature {eid} 的 points 为空或缺少 text")
+        for point in points:
+            if not isinstance(point, dict):
+                continue
+            cond = point.get("conditions", {})
+            if cond is None:
+                cond = {}
+            if not isinstance(cond, dict):
+                problems.append(f"literature {eid} 的 conditions 必须是结构化字典")
+            elif set(cond) - cond_keys:
+                problems.append(
+                    f"literature {eid} 的 conditions 键不在 condition_keys 白名单：{sorted(set(cond) - cond_keys)}"
+                )
+            if not str(point.get("scope") or "").strip():
+                problems.append(f"literature {eid} 的 points 缺少 scope")
         applies = entry.get("applies_to") or {}
         for key in applies.get("mechanisms") or []:
             if key not in mech_lib:

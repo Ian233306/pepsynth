@@ -172,7 +172,7 @@ pepsynth/
   web/ketcher/    Ketcher 前端离线产物（index.html、ui.js、app.js、app.css、第三方声明与许可）
   rules/          sequence_risks / mechanisms / literature / strategies / dimensions / blocks / depiction / coupling_solvency（YAML）
   rules/diagrams/ 机理电子流示意图（静态预置 SVG；10 张：首批 7 张全部已人工复核——aspartimide Ian / 2026-12-17、diketopiperazine 沿用 Ian / 2026-12-13、arg_sulfonyl_transfer 与 acyl_migration Ian / 2026-12-20、pyroglutamate 与 racemization 与 oxidation Ian / 2026-12-20；2026-12-29 新增 asn_succinimide / lys_acylation / tyr_acylation 3 张于 2026-12-31 经 Ian 复核通过并签署 reviewed: true / Ian / 2026-12-31，至此 10 张全部已人工复核）
-tests/            568 个用例（参数化展开后；368 个测试函数）
+tests/            569 个用例（参数化展开后；369 个测试函数）
 tools/            公开数据回测与结构校验脚本
   ketcher_ui/     Ketcher 前端构建源码（React 外壳 + esbuild），运行时不需要 Node
 data/public/      公开数据清单与回测结果
